@@ -256,6 +256,35 @@ Recent feature work:
     origin ~33%, hard 9–13%, legendary 0.7–3.3% for the reference side; hold-the-cauldron re-tiered
     hard, kids-crusade re-tiered legendary, Immortal Territory now NSW +8).
 
+- **The Fortnight** (2026-07-12) — the between-games layer. The club round already simulated
+  everything (form regression + swings, club injuries, HIA/foul-play/send-off carryover) but told the
+  player none of it; the gap between games was a silent hub. Now it's a news cycle:
+  - **The news wire** (`series/newsWire.ts`) — built once at fold time inside `applyGameResult` from
+    the before/after condition maps, persisted as structured facts (`SeriesState.newsWire`, optional
+    field, lenient validation like `nswDamage`), rendered from authored tabloid-wire pools
+    (`renderNewsWire`, seeded picks, stable per story). Stories: ruled out (cause-specific — failed
+    HIA / foul play / club knock), the judiciary, fresh doubts, returns ("strapped, sore, and
+    desperately needed"), served bans, form surges/slumps with the club named (Origin-night
+    attribution when `originPerformanceDelta` earned it), door-knockers outside the last 19, and
+    capped Blues-camp leaks (outs always told; ONE form whisper max — the fog of war holds).
+    `NewsWirePanel` leads the hub between games, above the compact form guide.
+  - **The Blues cop the fortnight too** (`series/nswVacancies.ts`) — previously an NSW man who failed
+    his HIA or got sent off STILL ran out next game (availability only gated QLD). `fillBluesVacancies`
+    re-seats the drawn sheet around its OUT/SUSPENDED men (best natural-fit cover promoted, bench
+    backfilled from reserves, kicker handover, ruled-out danger men off the scouting billing; a fully
+    fit sheet returns reference-identical). Wired once in App — selection scouting, the matchup read,
+    the engine lineup, and the live team panel all field the same re-seated side, and the wire names
+    the exact call-up.
+  - **Injury causes surfaced** — `InjuryState.cause` existed but was never rendered anywhere; now the
+    selection team-news banner and the hub form guide say WHY ("out · failed HIA", "doubtful · club
+    injury") via `INJURY_CAUSE_LABEL`.
+  - **Form-aware matchup read** — `matchupRead` always supported a `youForm` map; the selection panel
+    now passes live `conditionFormDelta`s so the bars reflect who's actually hot/hurt, and the at-risk
+    headlines name the DRAWN side's danger men (were hardcoded to the classic sheet's).
+  - **Tension-aware pacing** (`useMatchPlayback`) — the ticker breathes with the match: a one-score
+    game slows from the 65th (crawls inside the last five), garbage time hurries up, and a try / card /
+    failed HIA holds a ~0.9s beat before the next line. Purely presentational; engine untouched.
+
 ## Deferred backlog
 
 Paused 2026-06-16 — no committed dates. Roughly highest-leverage first.
