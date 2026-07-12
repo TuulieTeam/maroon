@@ -285,6 +285,22 @@ Recent feature work:
     game slows from the 65th (crawls inside the last five), garbage time hurries up, and a try / card /
     failed HIA holds a ~0.9s beat before the next line. Purely presentational; engine untouched.
 
+- **The booth recast + the selection overhaul** (2026-07-12):
+  - **The booth is a three-man box** — Mat Thompson calls every play-by-play line solo (Peter
+    Psaltis removed; `callerFor()` is now a constant voice), with expert comments from Andrew Johns
+    and Cameron Smith only (`colorCommentary.ts` pools re-authored: Joey's excitable
+    halves/kicking-game read + Smithy's dry forwards/game-management read cover all six moments,
+    6–9 lines each, side-neutral). The studio desk around the match (broadcast.ts — Gus, Freddy,
+    Locky, JT, Bracey, Danika) is untouched. Pinned by `booth.test.ts`; `contentPools.test.ts`
+    floors re-based for the two-man panel.
+  - **Selection screen overhaul** — every card now leads with an honest **OVR badge** (the exact
+    5-attr mean the auto-picker, storyline engine, and NSW re-seat rank by — `data/rating.ts
+    playerOverall`, tiered gold ≥85 / plain ≥78 / dim below); **sort chips** (Squad / Overall /
+    Form) + **role filter** (All / Backs / Halves / Forwards) on the pool, composing with the
+    natural-fit float; a **live team rating** line on the sheet ("Starting XIII 82.2 · Bench
+    76.6") so every pick moves a visible aggregate; GK shown only when the boot is real (≥40);
+    injury chips carry their cause as a tooltip. Verified at 375px (no horizontal scroll).
+
 ## Deferred backlog
 
 Paused 2026-06-16 — no committed dates. Roughly highest-leverage first.
