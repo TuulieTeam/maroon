@@ -10,6 +10,22 @@
   margin-bottom: 10px;
 }
 
+/* The sheet's live class read — average overall of the assigned XIII / bench. */
+.lineup-rating {
+  display: flex;
+  gap: 14px;
+  font-size: var(--fs-label);
+  text-transform: uppercase;
+  letter-spacing: var(--track-1);
+  color: var(--text-dim);
+  margin: -4px 0 10px;
+}
+
+.lineup-rating strong {
+  color: var(--gold);
+  font-variant-numeric: tabular-nums;
+}
+
 .lineup-slots {
   display: flex;
   flex-direction: column;

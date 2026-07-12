@@ -1,9 +1,17 @@
 import type { Player } from '../../data/types'
+import { playerOverall } from '../../data/rating'
 import type { PlayerCondition } from '../../series'
-import { formBand, formRatingToDelta } from '../../series'
+import { formBand, formRatingToDelta, INJURY_CAUSE_LABEL } from '../../series'
 import './PlayerCard.css'
 
 const INJURY_LABEL: Record<string, string> = { out: 'OUT', doubtful: 'DOUBTFUL', suspended: 'SUSPENDED' }
+
+/** OVR badge tier — a quick visual class read before the number lands. */
+function ovrTier(ovr: number): string {
+  if (ovr >= 85) return 'ovr-elite'
+  if (ovr >= 78) return 'ovr-solid'
+  return 'ovr-depth'
+}
 
 const ATTR_DEFS: Array<{ key: keyof Player['attrs']; label: string; color: string }> = [
   { key: 'attack', label: 'Attack', color: 'var(--bar-attack)' },
@@ -71,10 +79,15 @@ export function PlayerCard({ player, used, active, fits, faded, condition, onCli
       aria-label={ariaLabel}
     >
       <div className="player-card-head">
-        <div>
+        <div className={`player-card-ovr ${ovrTier(playerOverall(player))}`} aria-label={`Overall ${Math.round(playerOverall(player))}`}>
+          <span className="ovr-num">{Math.round(playerOverall(player))}</span>
+          <span className="ovr-label">OVR</span>
+        </div>
+        <div className="player-card-title">
           <div className="player-card-name">{player.name}</div>
           <div className="player-card-meta">
-            {player.club} · GK {player.goalKicking}
+            {player.club}
+            {player.goalKicking >= 40 && ` · GK ${player.goalKicking}`}
           </div>
         </div>
         <div className="player-card-chips">
@@ -85,7 +98,12 @@ export function PlayerCard({ player, used, active, fits, faded, condition, onCli
             </span>
           )}
           {condition && injuryKind !== 'fit' && (
-            <span className={`player-card-injury injury-${injuryKind}`}>{INJURY_LABEL[injuryKind]}</span>
+            <span
+              className={`player-card-injury injury-${injuryKind}`}
+              title={condition.injury.cause ? INJURY_CAUSE_LABEL[condition.injury.cause] : undefined}
+            >
+              {INJURY_LABEL[injuryKind]}
+            </span>
           )}
           {!condition && player.status && player.status !== 'available' && (
             <span className={`player-card-status status-${player.status}`}>{player.status}</span>

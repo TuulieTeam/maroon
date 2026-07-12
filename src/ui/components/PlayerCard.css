@@ -45,9 +45,51 @@
 
 .player-card-head {
   display: flex;
-  justify-content: space-between;
-  align-items: baseline;
-  gap: 8px;
+  align-items: flex-start;
+  gap: 10px;
+}
+
+.player-card-title {
+  flex: 1;
+  min-width: 0;
+}
+
+/* The overall badge — the one-glance class read. Squared plate, big VT323 numeral, tiered colour. */
+.player-card-ovr {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  min-width: 44px;
+  padding: 3px 6px 2px;
+  border: 2px solid var(--surface-line);
+  background: var(--surface-2);
+}
+
+.player-card-ovr .ovr-num {
+  font-size: 1.35rem;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+
+.player-card-ovr .ovr-label {
+  font-size: var(--fs-fine);
+  letter-spacing: var(--track-1);
+  color: var(--text-dim);
+}
+
+.player-card-ovr.ovr-elite {
+  border-color: var(--gold);
+}
+.player-card-ovr.ovr-elite .ovr-num {
+  color: var(--gold);
+}
+.player-card-ovr.ovr-solid .ovr-num {
+  color: var(--text);
+}
+.player-card-ovr.ovr-depth .ovr-num {
+  color: var(--text-dim);
 }
 
 .player-card-name {
@@ -160,7 +202,10 @@
   display: flex;
   gap: 5px;
   align-items: center;
-  flex-shrink: 0;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  flex-shrink: 1;
+  min-width: 0;
 }
 
 .player-card-status {

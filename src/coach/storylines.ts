@@ -1,6 +1,7 @@
 import type { Player, Position } from '../data/types'
 import { STARTING_POSITIONS, MATCHDAY_POSITIONS } from '../data/positions'
 import { buildAutoLineup } from '../data/autoSelect'
+import { playerOverall as overall } from '../data/rating'
 import type { SelectedTeam } from '../engine'
 import type { ConditionMap } from '../series'
 
@@ -37,8 +38,6 @@ const BOLDNESS: StorylineKind[] = [
   'kept-faith',
 ]
 
-const overall = (p: Player) =>
-  (p.attrs.attack + p.attrs.defence + p.attrs.speed + p.attrs.hands + p.attrs.composure) / 5
 
 export interface StorylineInputs {
   /** The locked team about to run out. */

@@ -1,10 +1,8 @@
 import type { Player, Position } from './types'
 import { BENCH_POSITIONS, POSITION_META, RESERVE_POSITIONS, STARTING_POSITIONS } from './positions'
+import { playerOverall as overall } from './rating'
 
 export type AutoLineup = Partial<Record<Position, string>>
-
-const overall = (p: Player) =>
-  (p.attrs.attack + p.attrs.defence + p.attrs.speed + p.attrs.hands + p.attrs.composure) / 5
 
 // Static real-world standing — injured/suspended/dropped drop down the order.
 const statusPenalty = (p: Player) => (p.status && p.status !== 'available' ? 25 : 0)

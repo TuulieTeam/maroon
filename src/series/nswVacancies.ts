@@ -1,6 +1,7 @@
 import type { BluesTeamSheet } from '../data/bluesVariants'
 import type { Player, Position } from '../data/types'
 import { BENCH_POSITIONS, RESERVE_POSITIONS, STARTING_POSITIONS } from '../data/positions'
+import { playerOverall as overall } from '../data/rating'
 import { isAvailable } from './conditions'
 import type { ConditionMap } from './types'
 
@@ -28,9 +29,6 @@ export interface AdjustedBluesSheet {
   /** One entry per ruled-out MATCHDAY man: who he was, and who now wears his slot. */
   changes: NswVacancyChange[]
 }
-
-const overall = (p: Player) =>
-  (p.attrs.attack + p.attrs.defence + p.attrs.speed + p.attrs.hands + p.attrs.composure) / 5
 
 /** Best cover for a slot: natural fit first (same +8 nudge as autoSelect), then quality, then id. */
 function coverScore(p: Player, pos: Position): number {
