@@ -21,12 +21,15 @@ import {
   applyGameResult,
   concludeSeries,
   conditionFormDelta,
+  conditionSeed,
   decidingGame,
+  fillBluesVacancies,
   gameSeed,
   loadCareer,
   nswDifficultyDelta,
   pickSeriesMvp,
   reinjuryMult,
+  renderNewsWire,
   returningNemesis,
 } from './series'
 import type { GameNo, SeriesState } from './series'
@@ -94,6 +97,22 @@ export default function App() {
   )
   const { state, currentContext, careerSummary, recordResult, skipDeadRubber, setDifficulty, newSeries } =
     useSeries(rootSeedFactory, dynasty.roster, nswFor)
+
+  // The Blues cop the fortnight too: their OUT/SUSPENDED men are re-seated off the drawn sheet
+  // BEFORE anything downstream sees it — the scouting report, the matchup read, the engine's
+  // lineup, and the live team panel all field the same re-seated side.
+  const blues = useMemo(
+    () => fillBluesVacancies(dynasty.blues(state.opponentId), state.playerConditions),
+    [dynasty, state.opponentId, state.playerConditions],
+  )
+
+  // The Fortnight — the club round's stories, rendered from the persisted wire. The Blues-out
+  // stories name the exact man the re-seated sheet promotes, so the news and the field agree.
+  const wireLines = useMemo(() => {
+    if (!state.newsWire) return []
+    const replacements = new Map(blues.changes.map((c) => [c.outId, c.inName]))
+    return renderNewsWire(state.newsWire, conditionSeed(state.rootSeed, state.newsWire.forGame), replacements)
+  }, [state.newsWire, state.rootSeed, blues])
 
   // A mate's ?g= link jumps straight into the Gauntlet (browsing costs nothing — it's ephemeral).
   // Otherwise: resume mid-series straight to the hub; a fresh series opens on the Origin I picker.
@@ -241,7 +260,7 @@ export default function App() {
         const mult = reinjuryMult(cond)
         if (mult !== 1) reinjury[id] = mult
       }
-      const nsw = nswTeamFrom(dynasty.blues(state.opponentId))
+      const nsw = nswTeamFrom(blues.sheet)
       // Difficulty dial: a uniform effective-attr nudge to the drawn Blues side, folded into the form
       // map (pure arithmetic, no rng — never perturbs the seeded play stream). Origin = 0 = unchanged.
       const diffDelta = nswDifficultyDelta(state.difficulty)
@@ -282,7 +301,6 @@ export default function App() {
     [
       state.currentGame,
       state.rootSeed,
-      state.opponentId,
       state.difficulty,
       state.playerConditions,
       state.games,
@@ -290,6 +308,7 @@ export default function App() {
       usedSpeechTitles,
       dynasty,
       coach,
+      blues.sheet,
     ],
   )
 
@@ -676,7 +695,7 @@ export default function App() {
         onPlayDaily={daily.todayRecord ? undefined : () => setPhase('daily-select')}
         squad={dynasty.roster}
         grudgeLine={grudgeLine}
-        opponent={dynasty.blues(state.opponentId)}
+        opponent={blues.sheet}
       />
     )
   }
@@ -702,7 +721,7 @@ export default function App() {
         gameLabel={originLabel(playingGame)}
         venueName={currentContext.venue.stadium}
         stakesLabel={STAKES_SHORT[currentContext.stakes]}
-        startingLineups={{ QLD: lockedTeam.lineup, NSW: dynasty.blues(state.opponentId).lineup }}
+        startingLineups={{ QLD: lockedTeam.lineup, NSW: blues.sheet.lineup }}
         onComplete={handleMatchComplete}
       />
     )
@@ -746,6 +765,7 @@ export default function App() {
       coachEras={coach.state.eras}
       currentEraShields={coach.state.eraShields}
       grudgeLine={grudgeLine}
+      wireLines={wireLines}
       streak={streak}
       eraLine={
         state.status === 'complete'

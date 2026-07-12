@@ -2,7 +2,7 @@ import { originLabel } from '../../engine'
 import type { PlayerOfMatch, SeriesContext } from '../../engine'
 import { bluesById } from '../../data/bluesVariants'
 import { buildShareCard } from '../../series'
-import type { CareerSummary, SeriesState } from '../../series'
+import type { CareerSummary, SeriesState, WireLine } from '../../series'
 import type { CoachEra } from '../../coach'
 import type { Player } from '../../data/types'
 import type { UseDaily } from '../../daily/useDaily'
@@ -16,6 +16,7 @@ import { TheEight } from '../components/TheEight'
 import { hubSpotlight } from '../hubOrder'
 import { SeriesScoreboard } from '../components/SeriesScoreboard'
 import { ClubFormReport } from '../components/ClubFormReport'
+import { NewsWirePanel } from '../components/NewsWirePanel'
 import { ShareCard } from '../components/ShareCard'
 import { CareerLedger } from '../components/CareerLedger'
 import { DailyPanel } from '../components/DailyPanel'
@@ -60,6 +61,8 @@ interface SeriesHubScreenProps {
   currentEraShields: number
   /** The grudge callback — a past nemesis returning in this series' Blues sheet. */
   grudgeLine?: string | null
+  /** The Fortnight — the between-games news wire, already rendered (empty = quiet fortnight). */
+  wireLines?: WireLine[]
   /** The shield streak — current outright run + best, fills the 8-in-a-row strip. */
   streak: ShieldStreak
   /** The dynasty's long-arc line for the completed-series share card. */
@@ -94,6 +97,7 @@ export function SeriesHubScreen({
   coachEras,
   currentEraShields,
   grudgeLine,
+  wireLines = [],
   streak,
   eraLine,
 }: SeriesHubScreenProps) {
@@ -148,6 +152,8 @@ export function SeriesHubScreen({
         </p>
       )}
       {!complete && grudgeLine && <p className="hub-grudge">{grudgeLine}</p>}
+
+      {!complete && <NewsWirePanel lines={wireLines} gameLabel={nextLabel} />}
 
       {!complete && <ClubFormReport state={state} squad={roster} />}
 

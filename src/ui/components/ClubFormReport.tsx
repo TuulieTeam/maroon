@@ -1,6 +1,6 @@
 import { QLD_SQUAD } from '../../data/qldSquad'
 import type { Player } from '../../data/types'
-import { formBand } from '../../series'
+import { formBand, INJURY_CAUSE_LABEL } from '../../series'
 import type { SeriesState } from '../../series'
 import './ClubFormReport.css'
 
@@ -51,7 +51,10 @@ export function ClubFormReport({ state, squad = QLD_SQUAD }: { state: SeriesStat
             {news.map((x) => (
               <div key={x.p.id} className="club-row">
                 <span className="club-name">{x.p.name}</span>
-                <span className={`club-injury injury-${x.c.injury.kind}`}>{INJURY_LABEL[x.c.injury.kind]}</span>
+                <span className={`club-injury injury-${x.c.injury.kind}`}>
+                  {INJURY_LABEL[x.c.injury.kind]}
+                  {x.c.injury.cause ? ` · ${INJURY_CAUSE_LABEL[x.c.injury.cause]}` : ''}
+                </span>
               </div>
             ))}
           </div>

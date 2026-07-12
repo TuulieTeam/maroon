@@ -104,6 +104,26 @@ function isValidDamageTally(v: unknown): boolean {
   return true
 }
 
+const NEWS_KINDS = new Set([
+  'ruled-out', 'suspended', 'doubtful', 'returning', 'cleared',
+  'form-surge', 'form-slump', 'door-knock', 'nsw-out', 'nsw-doubt', 'nsw-whisper',
+])
+
+/** The Fortnight wire: structured facts only — every item needs a kind/side/name; rest is optional. */
+function isValidNewsWire(v: unknown): boolean {
+  if (!v || typeof v !== 'object' || Array.isArray(v)) return false
+  const w = v as Record<string, unknown>
+  if (w.forGame !== 1 && w.forGame !== 2 && w.forGame !== 3) return false
+  if (!Array.isArray(w.items)) return false
+  return w.items.every((item) => {
+    if (!item || typeof item !== 'object') return false
+    const i = item as Record<string, unknown>
+    if (typeof i.kind !== 'string' || !NEWS_KINDS.has(i.kind)) return false
+    if (i.side !== 'QLD' && i.side !== 'NSW') return false
+    return typeof i.playerId === 'string' && typeof i.playerName === 'string' && typeof i.club === 'string'
+  })
+}
+
 function isValidSeries(v: unknown, validIds: ReadonlySet<string> = SQUAD_IDS): v is SeriesState {
   if (!v || typeof v !== 'object') return false
   const s = v as Record<string, unknown>
@@ -120,6 +140,8 @@ function isValidSeries(v: unknown, validIds: ReadonlySet<string> = SQUAD_IDS): v
   if (!isValidConditionMap(s.playerConditions)) return false
   // The nemesis tally is optional (pre-drop-7 saves omit it); reject only a present-but-bad value.
   if (s.nswDamage !== undefined && !isValidDamageTally(s.nswDamage)) return false
+  // The Fortnight wire is optional (older saves omit it); reject only a present-but-bad value.
+  if (s.newsWire !== undefined && !isValidNewsWire(s.newsWire)) return false
   if (!Array.isArray(s.games)) return false
   return s.games.every((g) => isValidGameRecord(g, validIds))
 }

@@ -5,6 +5,7 @@ import type { Player, Position } from '../data/types'
 import type { IconicMoment, MatchEvent, MatchStats, Score, Side } from '../engine'
 import { advanceConditions, extractCarryover, initConditions } from './conditions'
 import { foldNswDamage } from './nemesis'
+import { buildNewsWire } from './newsWire'
 import type { Difficulty } from './difficulty'
 import { gameSeed } from './seed'
 import type { GameNo, SeriesGameRecord, SeriesState } from './types'
@@ -96,17 +97,31 @@ export function applyGameResult(
   const nextGame: GameNo = playedAll ? 3 : ((game + 1) as GameNo)
   // The club round runs only when there's a next game to play — fold this game's performance + any
   // injuries into every player's form/injury for the upcoming match.
+  const players = allPlayersFor(state.opponentId, qldPool, nswFor)
   const playerConditions = playedAll
     ? state.playerConditions
     : advanceConditions(state.playerConditions, {
         rootSeed: state.rootSeed,
         nextGameNumber: nextGame,
-        players: allPlayersFor(state.opponentId, qldPool, nswFor),
+        players,
         lines: played.stats.players,
         carryover: extractCarryover(played.events),
       })
+  // The Fortnight — narrate what the club round just did, while both condition maps are in hand.
+  const qldIds = new Set((qldPool ?? QLD_SQUAD).map((p) => p.id))
+  const newsWire = playedAll
+    ? undefined
+    : buildNewsWire(state.playerConditions, playerConditions, {
+        forGame: nextGame,
+        players,
+        nswIds: new Set(players.filter((p) => !qldIds.has(p.id)).map((p) => p.id)),
+        priorQldLineup: played.qldLineup,
+        lines: played.stats.players,
+      })
+  const rest = { ...state }
+  delete rest.newsWire
   return {
-    ...state,
+    ...rest,
     games,
     seriesScore,
     currentGame: nextGame,
@@ -114,6 +129,8 @@ export function applyGameResult(
     playerConditions,
     // The nemesis tally — who is hurting you, accumulating toward the series-end crowning.
     nswDamage: foldNswDamage(state.nswDamage, played.stats, played.iconicMoment),
+    // A completed series has no next fortnight — the stale wire never survives the last fold.
+    ...(newsWire ? { newsWire } : {}),
     ...(seriesWinner ? { seriesWinner } : {}),
   }
 }

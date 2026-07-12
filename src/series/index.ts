@@ -28,6 +28,10 @@ export { summariseSeries, pickSeriesMvp, decidingGame } from './summary'
 export { buildShareCard } from './shareCard'
 export { NEMESIS_TUNING, foldNswDamage, crownNemesis, returningNemesis } from './nemesis'
 export type { NemesisTally } from './nemesis'
+export { INJURY_CAUSE_LABEL, WIRE_TUNING, buildNewsWire, renderNewsWire } from './newsWire'
+export type { NewsItem, NewsKind, NewsWire, WireLine } from './newsWire'
+export { fillBluesVacancies } from './nswVacancies'
+export type { AdjustedBluesSheet, NswVacancyChange } from './nswVacancies'
 export { addCompletedSeries, summariseCareer, EMPTY_LEDGER } from './career'
 export type {
   CareerLedger,

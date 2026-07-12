@@ -5,7 +5,7 @@ import { QLD_SQUAD } from '../../data/qldSquad'
 import { bluesById } from '../../data/bluesVariants'
 import type { BluesTeamSheet } from '../../data/bluesVariants'
 import type { SelectedTeam } from '../../engine'
-import { conditionFormDelta, DIFFICULTIES, DIFFICULTY_META } from '../../series'
+import { conditionFormDelta, DIFFICULTIES, DIFFICULTY_META, INJURY_CAUSE_LABEL } from '../../series'
 import type { Difficulty, SeriesState } from '../../series'
 import { PlayerCard } from '../components/PlayerCard'
 import { FieldLineup } from '../components/FieldLineup'
@@ -105,7 +105,10 @@ export function SelectionScreen({
           const k = conditions[p.id]?.injury.kind
           return k === 'out' || k === 'suspended' || k === 'doubtful'
         })
-        .map((p) => ({ name: p.name, kind: conditions[p.id].injury.kind })),
+        .map((p) => {
+          const injury = conditions[p.id].injury
+          return { name: p.name, kind: injury.kind, cause: injury.cause ? INJURY_CAUSE_LABEL[injury.cause] : null }
+        }),
     [conditions, squad],
   )
 
@@ -203,7 +206,7 @@ export function SelectionScreen({
               <span className="team-news-label">Team news</span>
               {teamNews.map((t) => (
                 <span key={t.name} className={`team-news-item news-${t.kind}`}>
-                  {t.name} <em>{t.kind}</em>
+                  {t.name} <em>{t.kind}{t.cause ? ` · ${t.cause}` : ''}</em>
                 </span>
               ))}
             </div>
@@ -248,7 +251,7 @@ export function SelectionScreen({
             threats={opponent.edgeThreats}
             grudgeLine={grudgeLine}
           />
-          <MatchupPanel you={you} opp={opponent.lineup} />
+          <MatchupPanel you={you} opp={opponent.lineup} youForm={formDeltas} threats={opponent.edgeThreats} />
         </aside>
       </div>
 

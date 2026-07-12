@@ -81,6 +81,11 @@ export interface SeriesState {
    * for backward-compatibility: a pre-drop-7 save simply starts counting from its next game.
    */
   nswDamage?: Record<string, { tries: number; lineBreaks: number; damage: number }>
+  /**
+   * The Fortnight — the between-games news wire (see newsWire.ts), rebuilt at every fold for the
+   * upcoming game. Optional for backward-compatibility: an old save simply has a quiet fortnight.
+   */
+  newsWire?: import('./newsWire').NewsWire
 }
 
 /** Final series summary: scoreline, the shield holder, and when it became a dead rubber (if ever). */
