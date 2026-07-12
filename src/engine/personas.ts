@@ -1,14 +1,15 @@
 // Broadcast personas — pure data. The commentary booth + studio + sideline for the Origin call.
 // Real commentator/legend names are intentional (single-player game). Each persona carries a
 // `lean` (who their heart's with) and a `voice` descriptor that the broadcast template pools honour.
-
-import type { MatchEventType } from './types'
+//
+// THE BOOTH is a three-man box: Mat Thompson solo on play-by-play, with expert comments from
+// Andrew Johns and Cameron Smith (see colorCommentary.ts). Everyone else here is the STUDIO —
+// the desk show around the match (broadcast.ts) — and never speaks over live play.
 
 export type PersonaRole = 'Caller' | 'Analyst' | 'Host' | 'Sideline'
 
 export type PersonaId =
   | 'thompson'
-  | 'psaltis'
   | 'johns'
   | 'gould'
   | 'smith'
@@ -38,14 +39,6 @@ export const PERSONAS: Record<PersonaId, Persona> = {
     role: 'Caller',
     lean: 'neutral',
     voice: 'lead play-by-play caller — sets the scene, rides the momentum, big on the moment',
-  },
-  psaltis: {
-    id: 'psaltis',
-    name: 'Peter Psaltis',
-    short: 'Petero',
-    role: 'Caller',
-    lean: 'neutral',
-    voice: 'caller — crisp, descriptive, lets the game breathe',
   },
   johns: {
     id: 'johns',
@@ -119,33 +112,10 @@ export const MAROONS_VOICES: PersonaId[] = ['lockyer', 'thurston', 'smith']
 export const BLUES_VOICES: PersonaId[] = ['fittler', 'johns', 'gould']
 
 /**
- * The two-caller booth split. The LEAD caller (Thommo — "big on the moment") takes the peaks: scoring,
- * line breaks, the kicking dividends, and the drama. The co-caller (Petero — "lets the game breathe")
- * calls the grind: hit-ups, tackles, kicks, errors, the ball-work in between. Mapping an event to its
- * caller is pure + deterministic (no rng), so it never perturbs the play stream.
+ * The play-by-play voice: Mat Thompson, solo. Every caller line is his — the grind and the peaks —
+ * with the expert comments (Johns / Smith) landing as COLOR replies between his calls. Pure data,
+ * no rng, never perturbs the play stream.
  */
-const LEAD_CALLER_EVENTS = new Set<MatchEventType>([
-  'KICKOFF',
-  'HALF_BREAK',
-  'LINE_BREAK',
-  'TRY',
-  'FORTY_TWENTY',
-  'FIELD_GOAL',
-  'DROP_OUT',
-  'HEAD_KNOCK',
-  'HIA_PASS',
-  'HIA_FAIL',
-  'FOUL_PLAY',
-  'SIN_BIN',
-  'SIN_BIN_RETURN',
-  'SEND_OFF',
-  'INJURY_REPLACEMENT',
-  'RESERVE_ACTIVATED',
-  'HALF_TIME',
-  'FULL_TIME',
-])
-
-/** Which caller's voice carries a given play-by-play event. COLOR (analyst) lines never come here. */
-export function callerFor(type: MatchEventType): Persona {
-  return PERSONAS[LEAD_CALLER_EVENTS.has(type) ? 'thompson' : 'psaltis']
+export function callerFor(): Persona {
+  return PERSONAS.thompson
 }

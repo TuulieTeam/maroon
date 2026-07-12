@@ -8,13 +8,15 @@ import { farewellLine, moverNote } from '../../dynasty/narrative'
  * no-duplicate check so copy-paste authoring errors can't silently thin a pool.
  */
 
+// Re-based 2026-07-12 for the two-man expert panel (Johns + Smith only in the booth — the studio
+// desk keeps its own cast in broadcast.ts). Each expert holds 6-9 lines per moment.
 const COLOR_FLOORS: Record<ColorMoment, number> = {
-  try: 25,
-  break: 20,
-  middle: 18,
-  discipline: 18,
-  swing: 18,
-  late: 16,
+  try: 14,
+  break: 12,
+  middle: 14,
+  discipline: 12,
+  swing: 12,
+  late: 12,
 }
 
 describe('color pools', () => {

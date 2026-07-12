@@ -528,9 +528,9 @@ export function simulateMatch(setup: MatchSetup, seed: number): MatchResult {
     commentaryCtx.phase = bucketPhase(minute)
     commentaryCtx.fieldZone = bucketFieldZone(fieldPosition)
     const commentary = renderCommentary(input, commentaryCtx)
-    // Attribute the call to a named caller (pure, no rng) so the play-by-play has a voice — the lead
-    // takes the moments, the co-caller the grind. COLOR (analyst) events go through emitColor instead.
-    const caller = callerFor(input.type)
+    // Attribute the call to the play-by-play voice (pure, no rng) — Mat Thompson calls it all.
+    // COLOR (expert analyst) events go through emitColor instead.
+    const caller = callerFor()
     events.push({
       minute: Math.round(minute),
       seq: seq++,
@@ -575,29 +575,9 @@ export function simulateMatch(setup: MatchSetup, seed: number): MatchResult {
     lastColorSeq = events[events.length - 1].seq
   }
 
-  /** Persona candidate lists per moment (B5). The colorRng picks one of these deterministically. */
-  function colorCandidates(moment: ColorMoment, scoringSide: Side): PersonaId[] {
-    switch (moment) {
-      case 'try':
-      case 'break':
-        // QLD-scoring leans the Maroon warmth (JT/Locky); NSW-scoring leans Joey. Gus/Freddy spice both.
-        return scoringSide === 'QLD'
-          ? ['thurston', 'lockyer', 'fittler']
-          : ['johns', 'gould', 'fittler']
-      case 'middle':
-        // Repeated middle targeting — Cam Smith's wheelhouse, Joey/Gus back him.
-        return ['smith', 'johns', 'gould']
-      case 'discipline':
-        // Gus primary, Freddy secondary; Joey for the tactical fallout.
-        return ['gould', 'fittler', 'johns']
-      case 'swing':
-        // Momentum swing (e.g. a 40/20) — Joey's kicking-game read leads, laconic Gus/Freddy spice.
-        return ['johns', 'gould', 'fittler']
-      case 'late':
-        // Late tension (e.g. a field goal) — laconic Gus or Freddy, measured Locky.
-        return ['gould', 'fittler', 'lockyer']
-    }
-  }
+  /** The booth's two experts — Joey and Smithy trade every moment (B5). The colorRng picks one
+   *  deterministically; their pools carry the per-moment specialty (kicking game vs the middle). */
+  const BOOTH_EXPERTS: PersonaId[] = ['johns', 'smith']
 
   /**
    * Consider a color reply for a just-emitted trigger event. Draws EXACTLY ONE colorRng() fire/skip
@@ -619,7 +599,7 @@ export function simulateMatch(setup: MatchSetup, seed: number): MatchResult {
     if (!guaranteed && seq - lastColorSeq <= MIN_COLOR_GAP) return
     // ONE gate draw per eligible trigger — deterministic, salted, independent of the play stream.
     if (colorRng() >= chance) return
-    const pick = pickColor(colorRng, moment, colorCandidates(moment, scoringSide), {
+    const pick = pickColor(colorRng, moment, BOOTH_EXPERTS, {
       attacker: attacker?.name,
       defender: defender?.name,
       score: { qld: score.qld, nsw: score.nsw },
