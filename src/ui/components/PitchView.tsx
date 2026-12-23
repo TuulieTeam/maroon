@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react'
-import type { MatchEvent, Side } from '../../engine'
+import type { AwayChoice, MatchEvent, Side } from '../../engine'
 import './PitchView.css'
 
 /**
@@ -44,8 +44,22 @@ function laneY(e: MatchEvent, attacking: Side): number {
   const wobble = (((e.seq * 2654435761) >>> 0) / 4294967296 - 0.5) * 0.16
   const charged = e.type === 'PENALTY' // its channel is the DEFENDING side's
   const facing = charged ? e.side : attacking
-  const base = e.channel === 'LEFT' ? 0.2 : e.channel === 'RIGHT' ? 0.8 : 0.5
+  const channel = e.decision?.away?.channel ?? e.channel
+  const base = channel === 'LEFT' ? 0.2 : channel === 'RIGHT' ? 0.8 : 0.5
   return acrossY((facing === 'QLD' ? base : 1 - base) + wobble)
+}
+
+/**
+ * One man to beat, frozen while the box decides: where the last man is, in metres ahead of the runner
+ * and pixels toward the middle of the field. It shows what the gold line says, so either will do.
+ */
+const LAST_MAN: Record<AwayChoice, [ahead: number, inside: number]> = {
+  BACK: [15, 16],
+  PASS: [7, 0],
+  CHIP: [5, 3],
+  RUSH: [11, 4],
+  SIDELINE: [9, 20],
+  STALL: [13, 6],
 }
 
 const BANNERS: Partial<Record<MatchEvent['type'], string>> = {
@@ -108,7 +122,9 @@ export function PitchView({ event, speed, venueName, blueCrowd }: PitchViewProps
       const dir = attacking === 'QLD' ? 1 : -1
       const spoken = event.type === 'COLOR' || event.type === 'DECISION' || event.type === 'TACTICS' || event.type === 'RALLY' || event.type === 'INTERCHANGE'
       let bx = restart ? W / 2 : fieldX(live.field)
-      let by = restart ? acrossY(0.5) : spoken || !event.channel ? ball.current.ty : laneY(event, attacking)
+      const away = event.decision?.away
+      let by = restart ? acrossY(0.5) : away ? laneY(event, attacking) : spoken || !event.channel ? ball.current.ty : laneY(event, attacking)
+      if (away) bx = fieldX(Math.min(97, Math.max(3, live.field + dir * 6)))
       if (event.type === 'TRY') bx = attacking === 'QLD' ? W - 11 : 11
       const posts = { x: attacking === 'QLD' ? W - IN_GOAL : IN_GOAL, y: acrossY(0.5) }
       if (event.type === 'CONVERSION') bx = posts.x - dir * 22 * PER_METRE
@@ -169,6 +185,28 @@ export function PitchView({ event, speed, venueName, blueCrowd }: PitchViewProps
           defenders[k].ty = by + (k - 1) * 4
         }
         if (event.type === 'LINE_BREAK') for (const d of defenders) if (d.i !== 12) d.tx = bx - dir * 14
+      }
+      if (away) {
+        const on = event.decision!.on as AwayChoice
+        const inside = by > acrossY(0.5) ? -1 : 1
+        const [ahead, across] = LAST_MAN[on]
+        defenders.sort((p, q) => Math.abs(p.ty - by) - Math.abs(q.ty - by))
+        for (const [k, d] of defenders.entries()) {
+          if (d.i === 12) {
+            d.tx = Math.min(W - 5, Math.max(5, bx + dir * ahead * PER_METRE))
+            d.ty = by + inside * across
+          } else {
+            // Beaten, and turning. The nearest couple are hot on his heels when the cover is the clue.
+            d.tx = bx - dir * (on === 'STALL' && k < 3 ? 8 : 18 + (d.i % 3) * 5)
+          }
+        }
+        for (const s of sprites.current) {
+          if (s.side !== attacking || s.i === 0) continue
+          const mate = on === 'PASS' && s.i <= 2
+          s.tx = bx - dir * (mate ? 3 * s.i : 16 + s.i * 3)
+          if (mate) s.ty = by + inside * 13 * s.i
+          s.tx = Math.min(W - 5, Math.max(5, s.tx))
+        }
       }
     }
     drawNow.current?.()
@@ -233,6 +271,13 @@ export function PitchView({ event, speed, venueName, blueCrowd }: PitchViewProps
       ctx.fillRect(Math.round(b.x) + 1, Math.round(b.y - lift), 1, 3)
 
       const banner = e.type === 'FIELD_GOAL' && e.reason === 'two' ? 'TWO-POINTER!' : BANNERS[e.type]
+      const away = e.decision?.away
+      const lastMan = away && sprites.current.find((s) => s.i === 12 && s.side !== away.side)
+      if (away && lastMan) {
+        paintRing(ctx, b.x, b.y, still ? 0 : now)
+        paintName(ctx, away.runner, away.side, b.x, b.y, 'above')
+        paintName(ctx, away.last, lastMan.side, lastMan.x, lastMan.y, 'below')
+      }
       if (banner) paintBanner(ctx, banner, e, still ? 1 : Math.min(1, age * 6))
       else if (CARRIES.has(e.type) && e.attacker) paintName(ctx, e.attacker.name, e.side, b.x, b.y)
       if (e.type === 'TRY' && e.side === 'QLD' && !still) paintStreamers(ctx, age)
@@ -326,14 +371,25 @@ function paintMan(ctx: CanvasRenderingContext2D, s: Sprite, step: number, jump: 
   if (step !== 1) ctx.fillRect(x + 3, y + 7, 1, 2)
 }
 
-/** Who's got it. */
-function paintName(ctx: CanvasRenderingContext2D, name: string, side: Side, bx: number, by: number): void {
+/** The man everyone in the ground is looking at. */
+function paintRing(ctx: CanvasRenderingContext2D, bx: number, by: number, now: number): void {
+  const r = 9 + Math.round(Math.sin(now / 160) * 1.5)
+  ctx.fillStyle = '#f4c430'
+  for (let i = 0; i < 16; i++) {
+    const a = (i / 16) * Math.PI * 2
+    ctx.fillRect(Math.round(bx + Math.cos(a) * r), Math.round(by + 2 + Math.sin(a) * r * 0.6), 2, 1)
+  }
+}
+
+/** Who's got it. Two men close together get one name above and one below, so both can be read. */
+function paintName(ctx: CanvasRenderingContext2D, name: string, side: Side, bx: number, by: number, place?: 'above' | 'below'): void {
   const text = name.split(/\s+/).at(-1) ?? name
   ctx.font = '12px VT323, monospace'
   ctx.textAlign = 'center'
   const half = ctx.measureText(text).width / 2 + 2
   const x = Math.round(Math.min(W - half, Math.max(half, bx)))
-  const y = Math.round(by) < TOP + 22 ? Math.round(by) + 20 : Math.round(by) - 9
+  const below = place ? place === 'below' : Math.round(by) < TOP + 22
+  const y = below ? Math.min(BOTTOM - 2, Math.round(by) + 20) : Math.round(by) - 9
   ctx.fillStyle = 'rgba(18,3,8,0.72)'
   ctx.fillRect(Math.round(x - half), y - 9, Math.round(half * 2), 11)
   ctx.fillStyle = side === 'QLD' ? '#f4c430' : '#bfe0fb'

@@ -46,13 +46,13 @@ export function TitleScreen({ main, items }: TitleScreenProps) {
         {help && (
           <ol className="title-help">
             <li>
-              <strong>Pick 19 and two reserves.</strong> Play men where they play. Auto-fill does it for you if you’re in a hurry.
+              <strong>Pick 19 and two reserves.</strong> Play men where they play. In a hurry? “Straight to kick-off” names the side for you.
             </li>
             <li>
               <strong>Read the scouting line.</strong> It says where the Blues are soft and how they defend. Set your plan to suit.
             </li>
             <li>
-              <strong>Coach it live.</strong> The match stops for the big calls: last tackle, penalties, the captain’s challenge, half time. Change the plan or the bench whenever you like.
+              <strong>Coach it live.</strong> The match stops for the big calls: last tackle, penalties, a man in the clear, the captain’s challenge, half time. Change the plan or the bench whenever you like.
             </li>
             <li>
               <strong>Read the gold line.</strong> Most calls come with something you’ve spotted. Work out what it means and the odds swing your way.

@@ -458,7 +458,7 @@ const PRE_OPEN_BRACEY_SERIES = [
 const PRE_PREDICT_BRACEY_SERIES = [
   "So there it is — {seriesStakes} The danger's {threatPhrase}, the key's that Queensland spine. Strap in. KICK OFF moments away.",
   "Everything points to a tight one decided on the edges. {seriesStakes} The Maroons faithful are ready. Let's play some Origin football.",
-  "The desk is split. {gameLabel} from {stadium} — {seriesStakes} here we go. Over to the middle for the kick off.",
+  "The desk is split. {gameLabel} from {stadium} — {seriesStakes} Here we go. Over to the middle for the kick off.",
 ]
 
 // ---- HALF-TIME ----
@@ -750,7 +750,7 @@ export function buildBroadcast(
   if (pre.gambles.length > 0) {
     const g = pick(brng, pre.gambles)
     preGame.push(
-      seg('mason', subst(pick(brng, PRE_GAMBLE_DANIKA), { ...preVars, gamble: g.name, gambleNote: g.note })),
+      seg('mason', subst(pick(brng, PRE_GAMBLE_DANIKA), { ...preVars, gamble: g.name, gambleNote: g.note.replace(/\.$/, '') })),
     )
   } else {
     preGame.push(seg('mason', subst(pick(brng, PRE_NO_GAMBLE_DANIKA), preVars)))

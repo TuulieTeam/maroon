@@ -173,6 +173,8 @@
   width: min(100%, max(320px, (100dvh - 430px) * 2.05));
   margin-inline: auto;
   position: relative;
+  /* The scoreboard rides along at the top. It can have the crowd, never the play. */
+  scroll-margin-top: 92px;
 }
 
 /* Sits over the crowd, not the play. */

@@ -42,6 +42,7 @@ export { COACHING, DEFAULT_PLAN, goalOdds, rallyStrength } from './coaching'
 export type {
   AttackFocus,
   AttackStyle,
+  AwayChoice,
   BenchSnapshot,
   CoachCall,
   CoachingSetup,

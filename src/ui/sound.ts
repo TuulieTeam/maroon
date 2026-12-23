@@ -236,6 +236,10 @@ export class MatchSound {
       case 'LINE_BREAK':
         this.swell(ours ? 0.62 : 0.4, ours ? 900 : 480, 0.7, rest)
         break
+      case 'DECISION':
+        // Someone's away. Everyone's on their feet, whoever they came for.
+        if (e.decision?.away) this.swell(0.75, (e.decision.away.side === 'QLD') === this.blueCrowd <= 0.5 ? 950 : 460, 1.6, 0.3)
+        break
       case 'KICK':
         this.burst(200, 0.6, 0.1)
         break

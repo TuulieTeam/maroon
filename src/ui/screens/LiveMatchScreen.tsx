@@ -67,6 +67,7 @@ export function LiveMatchScreen({ fixture, gameLabel, venueName, stakesLabel, on
   const sound = useRef<MatchSound | null>(null)
   const resumeRef = useRef<HTMLButtonElement>(null)
   const pauseRef = useRef<HTMLButtonElement>(null)
+  const pitchRef = useRef<HTMLDivElement>(null)
   /** A kick in the air: how it was struck, how it ends, and the event that says so. */
   const inFlight = useRef<{ strike: Strike; seq: number } | null>(null)
   /** The last kick to land, kept on screen until play moves on. */
@@ -123,6 +124,16 @@ export function LiveMatchScreen({ fixture, gameLabel, venueName, stakesLabel, on
   useEffect(() => {
     if (lining) sound.current?.hush()
   }, [lining])
+
+  // Someone's in the clear and half the clue is on the pitch, so frame it with the card.
+  const away = asking?.decision?.away
+  useEffect(() => {
+    const pitch = pitchRef.current
+    if (!away || !pitch) return
+    const hidden = pitch.getBoundingClientRect().top < parseFloat(getComputedStyle(pitch).scrollMarginTop)
+    const card = pitch.nextElementSibling
+    if (hidden || (card && card.getBoundingClientRect().bottom > window.innerHeight)) pitch.scrollIntoView({ block: 'start' })
+  }, [away])
 
   useEffect(() => {
     if (halfTimeOpen) setPaused(true)
@@ -196,7 +207,7 @@ export function LiveMatchScreen({ fixture, gameLabel, venueName, stakesLabel, on
 
       <div className="live-main">
         <div className="live-play">
-          <div className="live-pitch">
+          <div className="live-pitch" ref={pitchRef}>
             <PitchView event={current} speed={playback.speed} venueName={venueName} blueCrowd={blueCrowd} />
             {kick?.decision && (
               <KickView key={kick.seq} decision={kick.decision} blueCrowd={blueCrowd} onStrike={strike} onLanded={ballLanded} />

@@ -33,9 +33,11 @@ The causal spine: selection → player attributes → channel matchups (LEFT/MID
 - An event's `seq` is its index in `events`. Playback, calls and Sliding Doors all rely on it.
 - A match coached with no calls is the same match the assistant would have coached.
 - `Decision.read` is the clue shown to the player and `Decision.on` is the right answer to it. Clues use their own dice (`eyes` in `simulate.ts`), so they never disturb the match. Option descriptions must not give the answer away.
-- Tuning lives in `COACHING` in `src/engine/coaching.ts`. Reading every moment right is worth about 7 points of win rate over leaving it to the assistant; always reading them wrong costs about 4.
+- Tuning lives in `COACHING` in `src/engine/coaching.ts`. Reading every moment right is worth about 16 points of win rate over leaving it to the assistant; always reading them wrong costs about 8 (400 matches each, give or take 3).
 - **Shots at goal** are a `DECISION` of kind `STRIKE`, answered `KICKER`, `IN`, `POST` or `WIDE`. That only changes the odds against the one dice roll the kick always had. The swing and the size of the window live in `src/match/kicking.ts`: ordinary timing should land about as often as the kicker would.
+- **One man to beat** is a `DECISION` of kind `AWAY`, at either end, about three times a match (`COACHING.away`). The break's one dice roll is already made; the call only moves the odds it's read against. Left alone it's `PLAY_ON` and the odds don't move. Its clues use their own dice (`glance`), because the `eyes` ones settle last-tackle kicks even with nobody coaching. `PitchView` places the last man to match the clue.
 - **QUEENSLANDER!** is a `RALLY` call, once a match (`COACHING.rally`). With their backs to the wall it's worth about 1.4 points over the next quarter-hour. Called while on top it's worth next to nothing. Keep that gap: when to call it is the whole decision.
+- "Straight to kick-off" names a side and skips the build-up. First-time tips (`src/ui/tips.ts`) are said once per kind of call and never again.
 - `src/match/**` sits between the engine and the UI: fixtures, reads, scouting, and the replays behind Sliding Doors (run in a Web Worker).
 - **Duels** (`src/daily/duel.ts`) are best of three by link. The seed, names, score and tally all ride in the URL, written from the sender's side. Treat every value in it as untrusted.
 - One-off matches (Daily, challenge links, scenarios) set `series.oneOff` so the commentary never mentions a series.
