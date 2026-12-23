@@ -9,7 +9,11 @@ const STORAGE_KEY = 'maroon.series.v3'
 const SCHEMA_VERSION = 3
 
 /** Player ids that exist in the current squad — a stored lineup referencing anything else is stale. */
-const SQUAD_IDS = new Set(QLD_SQUAD.map((p) => p.id))
+const SQUAD_IDS = new Set([
+  ...QLD_SQUAD.map((p) => p.id),
+  // Left the squad after saves were already in the wild. A finished game he played in is still a game.
+  'arrow',
+])
 
 /** Valid Blues opponent ids — a stored opponentId outside this set is stale and discards the save. */
 const OPPONENT_IDS = new Set(BLUES_IDS)
@@ -61,6 +65,13 @@ function isScore(v: unknown): v is Score {
   return typeof s.qld === 'number' && typeof s.nsw === 'number'
 }
 
+/** The named man behind an award or a moment: enough to show him without tripping over a bad save. */
+function isNamed(v: unknown, idKey: string, nameKey: string): v is Record<string, unknown> {
+  if (!v || typeof v !== 'object') return false
+  const x = v as Record<string, unknown>
+  return typeof x[idKey] === 'string' && typeof x[nameKey] === 'string' && (x.side === 'QLD' || x.side === 'NSW')
+}
+
 function isValidGameRecord(v: unknown, validIds: ReadonlySet<string>): v is SeriesGameRecord {
   if (!v || typeof v !== 'object') return false
   const r = v as Record<string, unknown>
@@ -70,6 +81,14 @@ function isValidGameRecord(v: unknown, validIds: ReadonlySet<string>): v is Seri
   if (typeof r.qldKickerId !== 'string' || !validIds.has(r.qldKickerId)) return false
   if (!isScore(r.finalScore)) return false
   if (r.winner !== 'QLD' && r.winner !== 'NSW' && r.winner !== 'DRAW') return false
+  // Older saves omit all three; reject only a present-but-bad value.
+  const potm = r.playerOfMatch
+  if (potm !== undefined && !(isNamed(potm, 'id', 'name') && typeof potm.rating === 'number' && !!potm.line && typeof potm.line === 'object'))
+    return false
+  const moment = r.iconicMoment
+  if (moment !== undefined && !(isNamed(moment, 'playerId', 'playerName') && typeof moment.minute === 'number' && typeof moment.line === 'string'))
+    return false
+  if (r.speechTitle !== undefined && typeof r.speechTitle !== 'string') return false
   if (!r.qldLineup || typeof r.qldLineup !== 'object') return false
   for (const id of Object.values(r.qldLineup as Record<string, unknown>)) {
     if (typeof id !== 'string' || !validIds.has(id)) return false

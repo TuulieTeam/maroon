@@ -301,6 +301,21 @@ Recent feature work:
     76.6") so every pick moves a visible aggregate; GK shown only when the boot is real (≥40);
     injury chips carry their cause as a tooltip. Verified at 375px (no horizontal scroll).
 
+- **The coach's box** (2026-12-23) — the match stopped being something you watch:
+  - **Live calls** (`engine/coaching.ts`, `match/`) — game plan, last-tackle options, penalties, captain's challenge,
+    interchanges and the half-time talk. Calls are data and the match re-simulates from them, so it stays fully seeded.
+  - **Reading the moment** — most calls carry a clue. Over 440 matches: reading them all right won about 66%, the
+    assistant 52%, reading them all wrong 48%. The verdict shows over the pitch as soon as you choose.
+  - **Sliding doors** — after full time, up to three calls replayed the other way, plus 100 replays each way for the
+    odds. It only judges a call when the gap is bigger than luck.
+  - **The pitch, sound and shield scene** — drawn and synthesised in code, no assets.
+  - **2026 squads, grounds and laws** — Blues sheets, scenarios and balance re-tuned around them.
+  - **Seasons checked end to end** — 100 simulated twelve-year careers, assistant coaching: 54% of games won in year one,
+    a 69% peak around year six, a rebuild down to 36%, then recovery. Left as is; it plays like a real era.
+  - **Fixed** — reloading in the off-season stranded the save; reloading mid-series lost earlier Players of the Match.
+    A call made on the siren is always played out, a break on the last no longer earns a seventh tackle, a man who
+    passes his head check can return, and `ACCOR_SYD` is back to 0.8 home edge now those rules hold.
+
 ## Deferred backlog
 
 Paused 2026-06-16 — no committed dates. Roughly highest-leverage first.
@@ -314,9 +329,13 @@ Paused 2026-06-16 — no committed dates. Roughly highest-leverage first.
 3. **Editable-squad / JSON import layer** + a data-consistency test (status/form/injury tables agree).
    `persist.ts` stores IDs only, so an attribute overlay drops in without save migrations. (Would also
    make new Blues sides + difficulty curves authorable without a redeploy.)
-4. **Polish** — expand the 3 "pressure" Gus speeches (`speeches.ts`); replace the stock-Vite
-   `README.md`; optionally flip analyst color lines to surnames (`renderColorLine`) to match the callers;
+4. **Polish** — expand the 3 "pressure" Gus speeches (`speeches.ts`); optionally flip analyst color lines to surnames (`renderColorLine`) to match the callers;
    surface the beaten Blues side + difficulty on the career ledger ("beat the Big Blue Wall on Hard").
+
+5. **Play as New South Wales** — half the audience. The engine is side-agnostic but coaching, selection, the
+   commentary's tilt and the career screens all assume Queensland.
+6. **Names and licensing** — real players, coaches and commentators, with invented quotes. Needs permission, or
+   fictional stand-ins, before the game is promoted or sold.
 
 ## Vision — making it elite (keeping the magic alive year-round)
 

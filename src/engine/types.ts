@@ -1,4 +1,5 @@
 import type { Channel, EdgeThreat, Player, Position } from '../data/types'
+import type { BenchSnapshot, CoachingSetup, Decision, LiveState } from './coaching'
 
 export type Side = 'QLD' | 'NSW'
 
@@ -11,7 +12,7 @@ export type Side = 'QLD' | 'NSW'
  *  - GRUBBER — a low rolling kick into the in-goal (redzone) chasing a try or a drop-out.
  *  - CROSS_FIELD — a wide kick to a winger in the corner (redzone) chasing a try.
  *  - FORTY_TWENTY — a kick from inside one's own 40 that bounces out inside the opp 20 (regains the feed).
- *  - FIELD_GOAL — a one-point drop goal attempt (late, tight, in range).
+ *  - FIELD_GOAL — a drop goal attempt (late, tight, in range): one point, or two from outside the 40.
  *  - TOUCH — a penalty kick for touch (gains territory, retains possession). Set by the penalty branch.
  */
 export type KickType =
@@ -57,6 +58,17 @@ export type MatchEventType =
   | 'RESERVE_ACTIVATED'
   | 'HALF_TIME'
   | 'FULL_TIME'
+  /** Two points from the tee, off a penalty. */
+  | 'PENALTY_GOAL'
+  | 'PENALTY_GOAL_MISS'
+  /** A moment the coach gets to call. Carries `decision`; the outcome follows as ordinary events. */
+  | 'DECISION'
+  | 'CHALLENGE_WON'
+  | 'CHALLENGE_LOST'
+  /** A plan reaches the field (yours, or the Blues changing theirs). */
+  | 'TACTICS'
+  /** Level after eighty: next score wins. */
+  | 'GOLDEN_POINT'
   /** Live color commentary — an analyst's reply, appended right after a triggering play. */
   | 'COLOR'
 
@@ -74,6 +86,8 @@ export interface SelectedTeam {
    * facts; absent = no specific threat read (legacy/fixture behaviour falls back to a neutral default).
    */
   edgeThreats?: EdgeThreat[]
+  /** How this side likes to defend. Absent = they hold their line. */
+  defence?: 'HOLD' | 'RUSH' | 'SLIDE'
 }
 
 /** The three Origin venues, in series order. */
@@ -149,6 +163,8 @@ export interface SeriesContext {
   seriesScore: Score
   venue: Venue
   stakes: SeriesStakes
+  /** A single match with no series around it (the Daily, a scenario): the booth never mentions a shield. */
+  oneOff?: boolean
   /** Pre-match addresses already shown earlier this series — excluded so a speech never repeats. */
   usedSpeechTitles?: string[]
 }
@@ -169,6 +185,8 @@ export interface MatchSetup {
    * carrying a re-injury risk. Scales the existing head-knock roll; absent = 1 (no extra risk).
    */
   reinjury?: Record<string, number>
+  /** The coach's box: opening plan + every live call so far. Absent = the assistant runs it all. */
+  coaching?: CoachingSetup
 }
 
 export interface MatchEvent {
@@ -195,6 +213,11 @@ export interface MatchEvent {
   persona?: string
   /** For COLOR events: the analyst's role badge (e.g. "Analyst"). */
   personaRole?: string
+  /** For DECISION events: what is being asked, and what was chosen. */
+  decision?: Decision
+  chosen?: string
+  /** Where the game is up to at this event, for the pitch view. */
+  live?: LiveState
   score: Score
   commentary: string
 }
@@ -249,6 +272,10 @@ export interface MatchStats {
   forcedDropOuts: Record<Side, number>
   /** One-point field goals made per side. */
   fieldGoals: Record<Side, number>
+  /** How many of those came from outside the 40 and were worth two. */
+  twoPointFieldGoals: Record<Side, number>
+  /** Two-point penalty goals landed per side. */
+  penaltyGoals: Record<Side, number>
   /** Count of each kick type put up, per side (sums to `kicks[side]`). */
   kickTypes: Record<Side, Record<KickType, number>>
   players: Record<string, PlayerStatLine>
@@ -309,7 +336,7 @@ export interface IconicMoment {
   playerName: string
   side: Side
   minute: number
-  kind: 'TRY' | 'FIELD_GOAL' | 'LINE_BREAK'
+  kind: 'TRY' | 'FIELD_GOAL' | 'LINE_BREAK' | 'PENALTY_GOAL'
   scoreAfter: Score
   line: string
 }
@@ -324,4 +351,6 @@ export interface MatchResult {
   broadcast: MatchBroadcast
   /** The defining play — set by simulateMatch whenever one is scannable (a 0-0 slog has none). */
   iconicMoment?: IconicMoment
+  /** The Maroons' shed, minute by minute, for the bench panel. */
+  bench: BenchSnapshot[]
 }

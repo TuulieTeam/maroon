@@ -35,9 +35,19 @@ export const TUNING = {
    * basketball). Volume guard: realBalance.test.ts total-points pins.
    */
   breakK: 0.055,
-  breakBias: 2.8,
+  breakBias: 2.4,
   edgeSupportScale: 0.18,
   edgeSupportAnchor: 75,
+
+  /**
+   * How much of a contest the WHOLE edge decides (vs the one primary man). At 0 only the centres and
+   * the lock ever mattered, so ten of your thirteen picks were decoration. At 0.6 the winger, the
+   * back-rower and the half beside him all carry real weight, in attack and in defence.
+   */
+  unitShare: 0.6,
+  /** The spine (halves, hooker, fullback) lifts or drags EVERY attacking play, in rating points. */
+  spineAnchor: 80,
+  spineScale: 0.38,
 
   /**
    * Game management — the "you don't win by 70" dampener. Real blowouts PLATEAU: once a side is
@@ -50,12 +60,15 @@ export const TUNING = {
    * it clips the 80-12 tail to ~40-12 WITHOUT touching the healthy ~12% 25+-margin blowout rate.
    */
   gameManagement: {
-    leadThreshold: 24, // only once a side leads by ~4 converted tries — a genuine blowout, not a 3-try game
-    fromMinute: 42, // from ~half-time on (FULL_MINUTE 80): a side 24+ up at the break already game-manages
-    perPointOverLead: 0.07, // added sigmoid bias per lead-point beyond the threshold
+    leadThreshold: 20, // three converted tries up: job nearly done (scorers now receive the restart, so runs snowball faster)
+    fromMinute: 40, // from half-time on
+    perPointOverLead: 0.08, // added sigmoid bias per lead-point beyond the threshold
     baseDampen: 0.7, // the immediate foot-off-the-gas step on crossing the threshold
-    maxDampen: 2.4, // cap (with breakBias 2.8 → effective bias 5.2, break rate collapses)
+    maxDampen: 2.6, // cap: by here the leaders' break rate has all but gone
   },
+
+  /** Total points past which both defences tighten: keeps the odd 40-28 and kills the 54-42. */
+  shootout: { fromTotal: 44, perPoint: 0.08, max: 1.6 },
 
   /** Clean-break (vs half-break) speed contest vs fullback cover. */
   cleanBreakK: 0.05,
@@ -66,7 +79,7 @@ export const TUNING = {
   /** Error / knock-on: pError = sigmoid(j * (errorPressure - effHands)). */
   errorJ: 0.05,
   errorPressure: 58,
-  errorBase: 0.007,
+  errorBase: 0.0125,
 
   /** Penalty: driven by lowest-composure owner under pressure. */
   penaltyK: 0.04,
@@ -106,7 +119,7 @@ export const TUNING = {
    * net point with parity squads) — a full fortress is deliberately only a ~1.5pt net swing, which is
    * ~+10pp at home. Folded into the form map in simulate.ts; pure arithmetic, no rng drawn.
    */
-  homeEdge: { home: 1.0, away: 0.5 },
+  homeEdge: { home: 1.0, away: 0.6 },
 
   /**
    * Drama — HIA & foul play. Deliberately RARE spice: a typical match has 0–1 of each,
@@ -133,7 +146,7 @@ export const TUNING = {
     /** Uniform defence-rating points shaved off a short-handed side (per missing man). */
     shortHandedDefencePenalty: 10,
     /** Failed HIAs for one team that unlock its 5th & 6th bench. */
-    failedHiaToUnlock: 3,
+    failedHiaToUnlock: 2,
   },
 } as const
 
@@ -462,6 +475,38 @@ export interface ContestInput {
   defenderForm?: number
   /** Game-management dampener on the LEADING side's break (see gameManagementDampen). 0 = full noise. */
   breakDampen?: number
+  /** The defending unit's full-strength rating (debuff NOT included). Absent = primary defender only. */
+  defenceUnitRating?: number
+  /** Everything the coach's box and the state of the game add to the attack, in rating points. */
+  edgePoints?: number
+}
+
+const SPINE_WEIGHTS: Array<[Position, number]> = [['HB', 0.36], ['FE', 0.24], ['HK', 0.24], ['FB', 0.16]]
+
+/** Playmaking points the spine adds to every attacking contest (signed). Pure; no rng. */
+export function spineEdge(
+  lineup: Record<Position, Player>,
+  fatigue: Map<string, number>,
+  form: ReadonlyMap<string, number> = NO_FORM,
+): number {
+  let total = 0
+  for (const [pos, w] of SPINE_WEIGHTS) {
+    const p = lineup[pos]
+    const f = fatigue.get(p.id) ?? 0
+    const fm = form.get(p.id) ?? 0
+    total +=
+      w *
+      (effectiveAttr(p.attrs.hands, f, fm) * 0.4 +
+        effectiveAttr(p.attrs.composure, f, fm) * 0.35 +
+        effectiveAttr(p.attrs.attack, f, fm) * 0.25)
+  }
+  return (total - TUNING.spineAnchor) * TUNING.spineScale
+}
+
+/** Once a game has turned into a shoot-out, both sides stop gambling and tackle. Zero below the mark. */
+export function shootoutDampen(totalPoints: number): number {
+  const { fromTotal, perPoint, max } = TUNING.shootout
+  return clamp((totalPoints - fromTotal) * perPoint, 0, max)
 }
 
 /**
@@ -486,14 +531,20 @@ export type ContestOutcome =
 export function resolveContest(rng: Rng, input: ContestInput): ContestOutcome {
   const aForm = input.attackerForm ?? 0
   const dForm = input.defenderForm ?? 0
-  const effAttack = effectiveAttr(input.attacker.attrs.attack, input.attackFatigue, aForm)
+  const share = input.defenceUnitRating === undefined ? 0 : TUNING.unitShare
+  const effAttack =
+    effectiveAttr(input.attacker.attrs.attack, input.attackFatigue, aForm) * (1 - share) +
+    input.attackUnit.attackRating * share
   // A short-handed defence (sin-bin / send-off) defends measurably worse — wire the uniform debuff
   // into the actual break contest (it already feeds channel-selection but cancels in the softmax).
-  const effDefence = effectiveAttr(input.defender.attrs.defence, input.defenceFatigue, dForm) - (input.defenceDebuff ?? 0)
+  const effDefence =
+    effectiveAttr(input.defender.attrs.defence, input.defenceFatigue, dForm) * (1 - share) +
+    (input.defenceUnitRating ?? 0) * share -
+    (input.defenceDebuff ?? 0)
   const edgeSupport = (input.attackUnit.attackRating - TUNING.edgeSupportAnchor) * TUNING.edgeSupportScale
 
   const pBreak = sigmoid(
-    TUNING.breakK * (effAttack + edgeSupport - effDefence) - TUNING.breakBias - (input.breakDampen ?? 0),
+    TUNING.breakK * (effAttack + edgeSupport - effDefence + (input.edgePoints ?? 0)) - TUNING.breakBias - (input.breakDampen ?? 0),
   )
   if (!chance(rng, pBreak)) return { kind: 'HELD' }
 
@@ -523,9 +574,9 @@ export function resolveMissedTackle(
   return chance(rng, p)
 }
 
-export function resolveError(rng: Rng, attacker: Player, fatigue: number, formDelta = 0): boolean {
+export function resolveError(rng: Rng, attacker: Player, fatigue: number, formDelta = 0, mult = 1): boolean {
   const effHands = effectiveAttr(attacker.attrs.hands, fatigue, formDelta)
-  const p = TUNING.errorBase + sigmoid(TUNING.errorJ * (TUNING.errorPressure - effHands)) * 0.055
+  const p = (TUNING.errorBase + sigmoid(TUNING.errorJ * (TUNING.errorPressure - effHands)) * 0.055) * mult
   return chance(rng, p)
 }
 
@@ -534,6 +585,7 @@ export function resolvePenalty(
   owners: Player[],
   fatigue: Map<string, number>,
   form: ReadonlyMap<string, number> = NO_FORM,
+  mult = 1,
 ): Player | null {
   let weakest = owners[0]
   let weakestComposure = Infinity
@@ -544,7 +596,7 @@ export function resolvePenalty(
       weakest = p
     }
   }
-  const p = TUNING.penaltyBase + sigmoid(TUNING.penaltyK * (TUNING.penaltyPressure - weakestComposure)) * 0.045
+  const p = (TUNING.penaltyBase + sigmoid(TUNING.penaltyK * (TUNING.penaltyPressure - weakestComposure)) * 0.045) * mult
   return chance(rng, p) ? weakest : null
 }
 
@@ -609,6 +661,17 @@ export function kickSkill(p: Player, fatigue = 0, formDelta = 0): number {
   return Math.min(99, Math.max(1, gk * 0.55 + comp * 0.28 + hands * 0.17))
 }
 
+/** Two points from outside the 40, one from inside it. */
+export function fieldGoalPoints(fieldPosition: number): 1 | 2 {
+  return fieldPosition < 60 ? 2 : 1
+}
+
+/** Chance of landing a drop goal: the boot, then the distance, which bites hard past the 40. */
+export function fieldGoalOdds(kickSkill: number, fieldPosition: number): number {
+  const base = 0.55 + (0.45 * (kickSkill - 50)) / 50 + (fieldPosition - 70) * 0.01
+  return fieldPosition < 60 ? clamp(base - 0.28, 0.06, 0.55) : clamp(base, 0.3, 0.92)
+}
+
 export interface KickContext {
   /** 0 = own try-line, 100 = opposition try-line (attacking field position of the kicking side). */
   fieldPosition: number
@@ -616,6 +679,8 @@ export interface KickContext {
   clock: number
   /** Absolute score margin (|qld - nsw|) — gates the field-goal decision. */
   scoreMargin: number
+  /** Kicking side's score minus the other side's. Gates the two-point attempt. */
+  lead?: number
   /** The kicker's boot quality from kickSkill(). */
   kickSkill: number
 }
@@ -636,6 +701,10 @@ export function chooseKickType(rng: Rng, ctx: KickContext): KickType {
   if (ctx.clock >= 70 && ctx.scoreMargin <= 2 && fp >= 62) {
     const pFG = clamp(0.45 + (ks - 50) * 0.004, 0.25, 0.7)
     if (roll < pFG) return 'FIELD_GOAL'
+  }
+  // ...or the long one, worth two, when two would win it or save it.
+  if (ctx.clock >= 74 && fp > 50 && fp < 60 && ctx.lead !== undefined && ctx.lead >= -2 && ctx.lead <= 0) {
+    if (roll < 0.45) return 'FIELD_GOAL'
   }
 
   // 2) 40/20 — a deliberate gamble attempted from inside one's own half. In this model a side only
@@ -684,6 +753,8 @@ export interface KickResolveContext {
   catcherHands: number
   /** Catcher's (defending fullback's) effective speed. */
   catcherSpeed: number
+  /** The coach read the defence: `add` is the extra chance it comes off, `scale` multiplies the usual one. */
+  read?: { add: number; scale: number }
 }
 
 /**
@@ -696,6 +767,7 @@ export function resolveKick(rng: Rng, type: KickType, ctx: KickResolveContext): 
   const a = rng()
   const b = rng()
   const kn = (ctx.kickSkill - 50) / 50
+  const read = (p: number) => (ctx.read ? p * ctx.read.scale + ctx.read.add : p)
 
   switch (type) {
     case 'CLEARING': {
@@ -705,17 +777,18 @@ export function resolveKick(rng: Rng, type: KickType, ctx: KickResolveContext): 
     }
     case 'BOMB': {
       const pForcedDead = clamp(0.06 + 0.06 * kn, 0.02, 0.16)
-      const pDefErr = clamp(0.1 + 0.1 * kn - (ctx.catcherHands - 70) * 0.004, 0.04, 0.28)
+      const pDefErr = read(clamp(0.1 + 0.1 * kn - (ctx.catcherHands - 70) * 0.004, 0.04, 0.28))
       if (a < pForcedDead) return { kind: 'DROP_OUT' }
       if (a < pForcedDead + pDefErr) {
-        // Knocked back / spilled under the high ball — regained for a repeat set ~55-65 out.
-        return { kind: 'REGAIN', newField: clamp(55 + Math.round(b * 10), 55, 65), repeatSet: true }
+        // Spilled under the high ball: a fresh set from where it came down, hard on their line. (This
+        // used to send the kicking side BACK to 55-65, which made a won bomb worse than a lost one.)
+        return { kind: 'REGAIN', newField: clamp(80 + Math.round(b * 12), 80, 92), repeatSet: true }
       }
       // Caught and returned — a modest territory swing on the handover (a bomb doesn't gain much ground).
       return { kind: 'HANDOVER', fieldGain: clamp(18 + Math.round(b * 12), 14, 32) }
     }
     case 'GRUBBER': {
-      const pTry = clamp(0.05 + 0.05 * kn, 0.02, 0.12)
+      const pTry = read(clamp(0.05 + 0.05 * kn, 0.02, 0.12))
       const pDropOut = 0.18 + 0.1 * kn
       if (a < pTry) return { kind: 'CHASE_TRY' }
       if (a < pTry + pDropOut) return { kind: 'DROP_OUT' }
@@ -723,7 +796,7 @@ export function resolveKick(rng: Rng, type: KickType, ctx: KickResolveContext): 
       return { kind: 'HANDOVER', fieldGain: clamp(22 + Math.round((b - 0.5) * 10), 14, 30) }
     }
     case 'CROSS_FIELD': {
-      const pTry = clamp(0.12 + 0.1 * kn - (ctx.catcherSpeed - 78) * 0.004, 0.04, 0.3)
+      const pTry = read(clamp(0.07 + 0.08 * kn - (ctx.catcherSpeed - 78) * 0.004, 0.03, 0.24))
       if (a < pTry) return { kind: 'CHASE_TRY' }
       return { kind: 'HANDOVER', fieldGain: clamp(16 + Math.round(b * 10), 12, 28) }
     }
@@ -737,10 +810,7 @@ export function resolveKick(rng: Rng, type: KickType, ctx: KickResolveContext): 
       return { kind: 'HANDOVER', fieldGain: clamp(40 + Math.round(b * 12), 34, 54) }
     }
     case 'FIELD_GOAL': {
-      // Distance-adjusted: closer to the line (higher fp) is an easier shot.
-      const distAdj = (ctx.fieldPosition - 70) * 0.01
-      const pMade = clamp(0.55 + 0.45 * kn + distAdj, 0.3, 0.92)
-      if (a < pMade) return { kind: 'FIELD_GOAL_MADE' }
+      if (a < fieldGoalOdds(ctx.kickSkill, ctx.fieldPosition)) return { kind: 'FIELD_GOAL_MADE' }
       // Missed shot — sails dead / fielded, the defending side gets it deep (long-kick territory).
       return { kind: 'FIELD_GOAL_MISS', fieldGain: clamp(36 + Math.round(b * 10), 30, 50) }
     }

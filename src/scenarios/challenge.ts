@@ -46,8 +46,9 @@ export function buildScenarioSetup(def: ScenarioDef, qld: SelectedTeam): MatchSe
       lineup: { ...opponent.lineup },
       kickerId: opponent.kickerId,
       edgeThreats: opponent.edgeThreats,
+      defence: opponent.defence,
     },
-    series: { gameNumber: 1, seriesScore: { qld: 0, nsw: 0 }, venue: VENUES[def.venueId], stakes: 'OPENER' },
+    series: { gameNumber: 1, seriesScore: { qld: 0, nsw: 0 }, venue: VENUES[def.venueId], stakes: 'OPENER', oneOff: true },
     form,
   }
 }

@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react'
 import type { MatchResult } from '../../engine'
 import { buildScenarioShareCard } from '../../scenarios'
 import type { ScenarioDef } from '../../scenarios'
@@ -12,6 +13,8 @@ import './DailyScreens.css'
 
 interface ScenarioResultScreenProps {
   result: MatchResult
+  /** What the match would have been, had you called it differently. */
+  doors?: ReactNode
   def: ScenarioDef
   /** Whether THIS run met the win condition (winning alone isn't always enough). */
   passed: boolean
@@ -33,6 +36,7 @@ interface ScenarioResultScreenProps {
  */
 export function ScenarioResultScreen({
   result,
+  doors,
   def,
   passed,
   detail,
@@ -57,7 +61,7 @@ export function ScenarioResultScreen({
             ? detail ?? 'History answered. It goes in the ledger.'
             : won
               ? `The win came, the deed didn't: ${def.winLabel.toLowerCase().replace(/\.$/, '')}. Same match, run it back.`
-              : 'The same match is waiting. Pick a different 19 and run it back.'}
+              : 'The same match is waiting. Change the side or the plan and run it back.'}
         </div>
       </div>
 
@@ -72,6 +76,8 @@ export function ScenarioResultScreen({
 
       {featMints.length > 0 && <FeatToast mints={featMints} />}
       <NearMissLines misses={nearMisses} />
+
+      {doors}
 
       {result.iconicMoment && (
         <div className={`iconic-moment ${result.iconicMoment.side.toLowerCase()}`}>
@@ -93,7 +99,7 @@ export function ScenarioResultScreen({
           </button>
         )}
         <button className={passed ? 'btn-primary' : 'btn-ghost'} onClick={onContinue}>
-          Back to the hub
+          Pick another night
         </button>
       </div>
     </div>

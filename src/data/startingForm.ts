@@ -3,7 +3,7 @@ import type { InjuryKind } from '../series/types'
 /**
  * Each Maroon's STARTING form rating (0–100, 50 = neutral) going into Origin I, hand-set to match his
  * real-world form note so selection bites from the very first game — a red-hot bolter rates high, a
- * dropped/slumping veteran low. Players omitted here (the NSW 21) start neutral (50). The first club
+ * dropped/slumping veteran low. The Blues share one camp rating (NSW_CAMP_FORM). The first club
  * round then nudges everyone from this baseline.
  */
 export const STARTING_FORM: Record<string, number> = {
@@ -37,9 +37,17 @@ export const STARTING_FORM: Record<string, number> = {
   carrigan: 60, // elite lock (but injured)
   nanai: 54, // attacking edge, leaky defence
   dfifita: 44, // freakish but maddeningly inconsistent
-  arrow: 50, // honest middle/lock depth
+  loiero: 56, // played every game in 2025, just keeps tackling
+  horsburgh: 54, // big club minutes, big club moments
+  fermor: 50, // reliable edge depth
   sua: 50, // does the unseen work
 }
+
+/**
+ * The Blues come into camp in form too. They used to start at a flat 50 while the Maroons you'd pick
+ * averaged high fifties, which was worth fifteen points of win rate to Queensland on its own.
+ */
+export const NSW_CAMP_FORM = 58
 
 /**
  * Players who begin the series carrying a real-world injury — they miss (OUT) or are doubtful for

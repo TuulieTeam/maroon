@@ -194,9 +194,9 @@ describe('the board — sackings and successions', () => {
     const { next, outcome } = boardReview(coachState({ pressure: 85, lostStreak: 1 }), wonSeries(), 2028)
     expect(outcome.sacked).toBe(true)
     expect(outcome.era).toMatchObject({ coachId: 'slater', toYear: 2028, seasons: 3, shields: 1 })
-    expect(outcome.successor?.id).toBe('smith')
-    expect(next.coachId).toBe('smith')
-    expect(next.pressure).toBe(freshPressureFor('smith'))
+    expect(outcome.successor?.id).toBe('boyd')
+    expect(next.coachId).toBe('boyd')
+    expect(next.pressure).toBe(freshPressureFor('boyd'))
     expect(next.lostStreak).toBe(0)
     expect(next.eras).toHaveLength(1)
   })
@@ -215,8 +215,8 @@ describe('the board — sackings and successions', () => {
   })
 
   it('succession walks the roster and honeymoons match temperament', () => {
-    expect(successorFor(0).id).toBe('smith')
-    expect(successorFor(1).id).toBe('thurston')
+    expect(successorFor(0).id).toBe('boyd')
+    expect(successorFor(1).id).toBe('smith')
     expect(successorFor(COACHES.length - 1).id).toBe(COACHES[0].id) // cycles
     expect(freshPressureFor('thurston')).toBeLessThan(freshPressureFor('langer')) // beloved < combative
   })

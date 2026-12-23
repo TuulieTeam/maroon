@@ -59,9 +59,11 @@ describe('bluesVariants — selection', () => {
 
 describe('bluesVariants — balance', () => {
   // Each side is built to ~equal overall strength but a different shape. Against a fixed, competitive
-  // QLD (every attribute 84) simulate a run per variant: assert none is a runaway and the three sit
+  // QLD (every attribute 86) simulate a run per variant: assert none is a runaway and the three sit
   // close together — i.e. which Blues you draw changes the SHAPE of the contest, not its difficulty.
-  const SEEDS = Array.from({ length: 60 }, (_, i) => i + 1)
+  // 240 matches a side: at 60 the gap between two equal sides still swings by five points on luck alone.
+  const SEEDS = Array.from({ length: 240 }, (_, i) => i + 1)
+  const played = new Map<string, { nswWins: number; avgMargin: number }>()
 
   // A solid QLD baseline that makes every side a real contest (the neutral 70-rated fixture gets swept
   // by any real Blues lineup, which can't discriminate between variants). Bench stays forward-capable.
@@ -71,7 +73,7 @@ describe('bluesVariants — balance', () => {
     for (const pos of POSITION_ORDER) {
       lineup[pos] = {
         ...base[pos],
-        attrs: { attack: 84, defence: 84, speed: 84, hands: 84, composure: 84 },
+        attrs: { attack: 86, defence: 86, speed: 86, hands: 86, composure: 86 },
       }
     }
     return { side: 'QLD', lineup, kickerId: 'def-HB' }
@@ -79,10 +81,12 @@ describe('bluesVariants — balance', () => {
 
   function asTeam(id: string): SelectedTeam {
     const v = bluesById(id)
-    return { side: 'NSW', lineup: v.lineup, kickerId: v.kickerId, edgeThreats: v.edgeThreats }
+    return { side: 'NSW', lineup: v.lineup, kickerId: v.kickerId, edgeThreats: v.edgeThreats, defence: v.defence }
   }
 
   function run(id: string): { nswWins: number; avgMargin: number } {
+    const done = played.get(id)
+    if (done) return done
     const qld = competitiveQld()
     let nswWins = 0
     let total = 0
@@ -91,10 +95,12 @@ describe('bluesVariants — balance', () => {
       if (r.winner === 'NSW') nswWins += 1
       total += r.finalScore.nsw - r.finalScore.qld
     }
-    return { nswWins, avgMargin: total / SEEDS.length }
+    const out = { nswWins, avgMargin: total / SEEDS.length }
+    played.set(id, out)
+    return out
   }
 
-  it('no variant is a runaway either way against a competitive QLD', () => {
+  it('no variant is a runaway either way against a competitive QLD', { timeout: 30_000 }, () => {
     for (const id of BLUES_IDS) {
       const { nswWins } = run(id)
       const rate = nswWins / SEEDS.length

@@ -1,3 +1,4 @@
+import { NSW_BIRTH_YEARS } from '../data/ages'
 import { BLUES_VARIANTS } from '../data/bluesVariants'
 import type { BluesTeamSheet } from '../data/bluesVariants'
 import type { EdgeThreat, Player } from '../data/types'
@@ -39,10 +40,11 @@ const NSW_AGE_BANDS: Record<string, [number, number]> = {
   veteran: [28, 32],
 }
 
-/** A Blue's birth year: carried on the object (generated replacements), else name-hashed into his
- *  tag band. Same name → same age in every sheet, every dynasty. */
+/** A Blue's birth year: carried on the object (generated replacements), else the authored
+ *  table, else name-hashed into his tag band. Same name → same age in every sheet, every dynasty. */
 export function nswBirthYear(p: Player): number {
   if (p.birthYear) return p.birthYear
+  if (NSW_BIRTH_YEARS[p.name]) return NSW_BIRTH_YEARS[p.name]
   const [lo, hi] = NSW_AGE_BANDS[p.tag ?? 'workhorse'] ?? [25, 28]
   const age = lo + (nameHash(p.name) % (hi - lo + 1))
   return AGING_TUNING.fallbackBaseYear - age

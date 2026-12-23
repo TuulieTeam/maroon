@@ -33,6 +33,8 @@ interface SelectionScreenProps {
   /** When today's Daily Origin is still unplayed, the teaser row that jumps to it (a fresh save
    *  starts HERE, not on the hub — without this the Daily would be undiscoverable until game 1). */
   onPlayDaily?: () => void
+  /** Back to the front gate. */
+  onMenu: () => void
   /** The selectable pool — a dynasty year passes its resolved roster; defaults to the base squad. */
   squad?: Player[]
   /** The grudge callback — a past nemesis returning in this series' Blues sheet ("He's back."). */
@@ -52,6 +54,7 @@ export function SelectionScreen({
   initialLineup,
   initialKickerId,
   onPlayDaily,
+  onMenu,
   squad = QLD_SQUAD,
   grudgeLine,
   opponent: opponentProp,
@@ -176,8 +179,11 @@ export function SelectionScreen({
 
   return (
     <div className="app-shell">
-      <header>
-        <Wordmark hero sub={`${gameLabel} · Pick Queensland's 19 + 2 reserves, lock in, then watch it unfold.`} />
+      <header className="selection-header">
+        <button type="button" className="btn-ghost" onClick={onMenu}>
+          Menu
+        </button>
+        <Wordmark hero sub={`${gameLabel} · Pick Queensland's 19 + 2 reserves, then coach them through it.`} />
       </header>
 
       {onPlayDaily && (
@@ -326,9 +332,16 @@ export function SelectionScreen({
       </div>
 
       <div className="kickoff-bar">
-        <button className="btn-primary" disabled={!selection.validation.valid} onClick={handleKickOff}>
-          {selection.validation.valid ? 'LOCK IN · KICK OFF' : 'NAME YOUR 19 + 2 RESERVES'}
-        </button>
+        {!selection.validation.valid && (
+          <button className="btn-primary" onClick={selection.fillGaps}>
+            {selection.usedIds.size === 0 ? 'PICK A SIDE FOR ME' : 'FILL THE GAPS'} · {selection.usedIds.size}/21
+          </button>
+        )}
+        {selection.validation.valid && (
+          <button className="btn-primary" onClick={handleKickOff}>
+            LOCK IN · KICK OFF
+          </button>
+        )}
       </div>
     </div>
   )

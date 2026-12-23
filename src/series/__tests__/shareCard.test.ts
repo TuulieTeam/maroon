@@ -44,7 +44,7 @@ describe('buildShareCard', () => {
     expect(text).toContain('Queensland win the shield 2–1')
     expect(text).toContain('🟩 Suncorp 24–12')
     expect(text).toContain('🟥 Accor 10–18')
-    expect(text).toContain('🟩 the MCG 20–16')
+    expect(text).toContain('🟩 MCG 20–16')
     expect(text).toContain('👑 Player of the Series: Harry Grant (QLD)')
   })
 
@@ -65,7 +65,7 @@ describe('buildShareCard', () => {
     )
     const text = buildShareCard(state, null)
     expect(text).toContain('Queensland retain the shield 1–1')
-    expect(text).toContain('🟨 the MCG 16–16')
+    expect(text).toContain('🟨 MCG 16–16')
   })
 
   it('omits the MVP line when none was seen', () => {

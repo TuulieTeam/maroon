@@ -1,8 +1,8 @@
 import { QLD_SQUAD } from '../data/qldSquad'
 import { bluesById, bluesForSeed } from '../data/bluesVariants'
-import { STARTING_FORM, STARTING_INJURY } from '../data/startingForm'
+import { NSW_CAMP_FORM, STARTING_FORM, STARTING_INJURY } from '../data/startingForm'
 import type { Player, Position } from '../data/types'
-import type { IconicMoment, MatchEvent, MatchStats, Score, Side } from '../engine'
+import type { IconicMoment, MatchEvent, MatchStats, PlayerOfMatch, Score, Side } from '../engine'
 import { advanceConditions, extractCarryover, initConditions } from './conditions'
 import { foldNswDamage } from './nemesis'
 import { buildNewsWire } from './newsWire'
@@ -34,6 +34,8 @@ export interface PlayedGame {
   stats: MatchStats
   /** The match's crowned play — an NSW-side moment feeds the nemesis tally (+bonus damage). */
   iconicMoment?: IconicMoment
+  playerOfMatch?: PlayerOfMatch
+  speechTitle?: string
 }
 
 /** A fresh series, parked on game 1, scoreless, with conditions seeded from the real-world form notes.
@@ -52,6 +54,7 @@ export function initSeries(
 ): SeriesState {
   const opponentId = bluesForSeed(rootSeed).id
   const players = allPlayersFor(opponentId, qldPool, nswFor)
+  const qldIds = new Set(qldPool.map((p) => p.id))
   return {
     schemaVersion: 3,
     rootSeed: rootSeed >>> 0,
@@ -63,7 +66,11 @@ export function initSeries(
     status: 'in-progress',
     playerConditions: neutralStart
       ? initConditions(players, {}, {})
-      : initConditions(players, STARTING_FORM, STARTING_INJURY),
+      : initConditions(
+          players,
+          { ...Object.fromEntries(players.filter((p) => !qldIds.has(p.id)).map((p) => [p.id, NSW_CAMP_FORM])), ...STARTING_FORM },
+          STARTING_INJURY,
+        ),
   }
 }
 
@@ -88,6 +95,9 @@ export function applyGameResult(
     qldKickerId: played.qldKickerId,
     finalScore: { ...played.finalScore },
     winner: played.winner,
+    ...(played.playerOfMatch ? { playerOfMatch: played.playerOfMatch } : {}),
+    ...(played.iconicMoment ? { iconicMoment: played.iconicMoment } : {}),
+    ...(played.speechTitle ? { speechTitle: played.speechTitle } : {}),
   }
   const games = [...state.games, record]
   const seriesScore = tallyWins(games)

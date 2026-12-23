@@ -115,7 +115,7 @@ describe('2026 bench rules', () => {
       for (const side of ['QLD', 'NSW'] as const) {
         const activations = result.events.filter((e) => e.type === 'RESERVE_ACTIVATED' && e.side === side)
         if (activations.length === 0) continue
-        // A trigger (3rd HIA fail, or a foul-injury INJURY_REPLACEMENT) must precede the activation.
+        // A trigger (2nd HIA fail, or a foul-injury INJURY_REPLACEMENT) must precede the activation.
         const firstActivation = activations[0].seq
         const failsBefore = result.events.filter(
           (e) => e.side === side && e.type === 'HIA_FAIL' && e.seq < firstActivation,
@@ -127,7 +127,7 @@ describe('2026 bench rules', () => {
             e.reason === 'foul-injury' &&
             e.seq < firstActivation,
         )
-        expect(failsBefore >= 3 || foulInjuryBefore).toBe(true)
+        expect(failsBefore >= 2 || foulInjuryBefore).toBe(true)
         void extraBenchUnlocked
       }
     }

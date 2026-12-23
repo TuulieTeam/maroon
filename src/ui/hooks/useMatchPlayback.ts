@@ -1,114 +1,169 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
-import type { MatchEvent, MatchResult } from '../../engine'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import type { CoachCall, MatchEvent, MatchEventType, MatchResult } from '../../engine'
+import { playFixture } from '../../match/fixture'
+import type { Fixture } from '../../match/fixture'
 
 export type PlaybackSpeed = 1 | 2 | 4
 
-/** Roughly one real second per game minute at 1x, with small jitter so it isn't metronomic. */
-const MS_PER_GAME_MINUTE = 1000
-
 /**
- * Tension-aware cadence: the ticker breathes with the match instead of metronoming through it.
- * A one-score game slows down as the clock dies (the clutch crawl), a decided game hurries through
- * garbage time, and the feed holds a beat after a match-turning moment before the next line lands.
- * Purely presentational — the engine's events are untouched.
+ * How long each kind of moment is held on screen at 1x, in ms. Paced by MOMENT, not by the match
+ * clock: the old clock pacing showed three plays in half a second, then nothing.
  */
-const TENSION = {
-  closeMargin: 6, // one converted try — "anyone's game"
-  clutchFromMin: 65,
-  clutchMult: 1.35,
-  dagger: { fromMin: 75, mult: 1.6 }, // the last five of a close one crawl
-  garbage: { fromMin: 60, margin: 24, mult: 0.75 }, // a decided game stops wasting your night
-  lingerMs: 900, // the pause a big moment earns before the feed moves on
-} as const
+const HOLD: Partial<Record<MatchEventType, number>> = {
+  KICKOFF: 1600,
+  TRY: 2600,
+  CONVERSION: 1700,
+  PENALTY_GOAL: 1900,
+  PENALTY_GOAL_MISS: 1800,
+  FIELD_GOAL: 2400,
+  LINE_BREAK: 1150,
+  KICK: 1050,
+  FORTY_TWENTY: 1500,
+  DROP_OUT: 1100,
+  PENALTY: 1000,
+  ERROR: 1000,
+  SIN_BIN: 1900,
+  SEND_OFF: 2400,
+  HIA_FAIL: 1500,
+  COLOR: 1500,
+  TACTICS: 1700,
+  CHALLENGE_WON: 2200,
+  CHALLENGE_LOST: 2000,
+  GOLDEN_POINT: 2600,
+  HALF_TIME: 900,
+}
+const DEFAULT_HOLD = 620
 
-/** Moments the feed lets breathe: scores, cards, and a man failing his HIA. */
-const LINGER_AFTER = new Set(['TRY', 'FIELD_GOAL', 'SIN_BIN', 'SEND_OFF', 'HIA_FAIL'])
+/** The clutch crawl: a one-score game slows as the clock dies, a decided one hurries home. */
+function drama(e: MatchEvent): number {
+  const margin = Math.abs(e.score.qld - e.score.nsw)
+  if (margin <= 6 && e.minute >= 75) return 1.45
+  if (margin <= 6 && e.minute >= 65) return 1.2
+  if (margin >= 24 && e.minute >= 60) return 0.7
+  return 1
+}
 
-export interface PlaybackState {
+/** What "jump ahead" stops at. */
+const BIG = new Set<MatchEventType>(['TRY', 'FIELD_GOAL', 'PENALTY_GOAL', 'HALF_TIME', 'GOLDEN_POINT', 'SEND_OFF', 'SIN_BIN', 'FULL_TIME'])
+
+const SPEED_KEY = 'maroon.speed.v1'
+function loadSpeed(): PlaybackSpeed {
+  try {
+    const n = Number(localStorage.getItem(SPEED_KEY))
+    return n === 2 || n === 4 ? n : 1
+  } catch {
+    return 1
+  }
+}
+
+export interface MatchPlayback {
+  result: MatchResult
+  calls: CoachCall[]
   revealed: MatchEvent[]
-  current: MatchEvent | null
+  current: MatchEvent
   done: boolean
   paused: boolean
   speed: PlaybackSpeed
+  /** The question on the table, when the coach is taking them. The match waits. */
+  asking: MatchEvent | null
   setSpeed: (s: PlaybackSpeed) => void
+  setPaused: (p: boolean) => void
+  /** Issue a standing order from this moment on. */
+  order: (make: (atSeq: number) => CoachCall) => void
+  answer: (choice: string) => void
+  jumpAhead: () => void
   skipToEnd: () => void
-  pause: () => void
-  resume: () => void
 }
 
-export function useMatchPlayback(result: MatchResult): PlaybackState {
+/**
+ * Plays a match AND lets it be coached. The engine is deterministic, so every call simply re-runs the
+ * match from the top with that call added: what's been shown stays identical, only the future moves.
+ */
+export function useMatchPlayback(fixture: Fixture, takeCalls: boolean): MatchPlayback {
+  const [{ calls, result }, setGame] = useState(() => ({ calls: [] as CoachCall[], result: playFixture(fixture, []) }))
   const [count, setCount] = useState(1)
-  const [speed, setSpeed] = useState<PlaybackSpeed>(1)
+  const [speed, setSpeedState] = useState<PlaybackSpeed>(loadSpeed)
   const [paused, setPaused] = useState(false)
+  const [answered, setAnswered] = useState<ReadonlySet<number>>(() => new Set())
   const timer = useRef<number | null>(null)
 
   const events = result.events
-  const done = count >= events.length
-
-  const clearTimer = () => {
-    if (timer.current !== null) {
-      window.clearTimeout(timer.current)
-      timer.current = null
-    }
-  }
+  const shown = Math.min(count, events.length)
+  const revealed = useMemo(() => events.slice(0, shown), [events, shown])
+  const current = events[shown - 1]
+  const done = shown >= events.length
+  const asking = takeCalls && current.type === 'DECISION' && !answered.has(current.seq) ? current : null
 
   useEffect(() => {
-    if (done || paused) {
-      clearTimer()
-      return
+    if (done || paused || asking) return
+    // A question the assistant is handling has nothing to look at: straight on to what happened.
+    const silent = current.type === 'DECISION'
+    const hold = silent ? 0 : (HOLD[current.type] ?? DEFAULT_HOLD) * drama(current)
+    const floor = silent ? 0 : BIG.has(current.type) ? 700 : 150
+    timer.current = window.setTimeout(() => setCount((c) => c + 1), Math.max(floor, hold / speed))
+    return () => {
+      if (timer.current !== null) window.clearTimeout(timer.current)
     }
-    const prev = events[count - 1]
-    const next = events[count]
-    const gameMinutesGap = Math.max(0.2, (next?.minute ?? prev.minute) - prev.minute)
-    const jitter = 0.75 + Math.random() * 0.5
+  }, [current, done, paused, asking, speed])
 
-    // The drama multiplier reads the match as it stands: the clock about to tick and the margin on
-    // the board. Close + late stretches every beat; a blowout compresses them.
-    const minute = next?.minute ?? prev.minute
-    const margin = Math.abs(prev.score.qld - prev.score.nsw)
-    const drama =
-      margin <= TENSION.closeMargin && minute >= TENSION.dagger.fromMin
-        ? TENSION.dagger.mult
-        : margin <= TENSION.closeMargin && minute >= TENSION.clutchFromMin
-          ? TENSION.clutchMult
-          : margin >= TENSION.garbage.margin && minute >= TENSION.garbage.fromMin
-            ? TENSION.garbage.mult
-            : 1
+  /** Re-run the match with a call added. What's been shown keeps its very objects, so nothing on screen replays. */
+  const recoach = useCallback(
+    (atSeq: number, amend: (calls: CoachCall[]) => CoachCall[]) => {
+      setGame((prev) => {
+        const calls = amend(prev.calls)
+        const next = playFixture(fixture, calls)
+        return { calls, result: { ...next, events: [...prev.result.events.slice(0, atSeq), ...next.events.slice(atSeq)] } }
+      })
+    },
+    [fixture],
+  )
 
-    const baseDelay = (Math.min(2.2, gameMinutesGap) || 0.6) * MS_PER_GAME_MINUTE * jitter * drama
-    // A try / card / failed HIA earns a held beat before the next line — even at higher speeds the
-    // moment gets SOME air (bunched same-minute events otherwise machine-gun at the floor).
-    const floor = LINGER_AFTER.has(prev.type) ? Math.max(220, TENSION.lingerMs / speed) : 180
-    const delay = Math.max(floor, baseDelay / speed)
+  const setSpeed = useCallback((s: PlaybackSpeed) => {
+    setSpeedState(s)
+    try {
+      localStorage.setItem(SPEED_KEY, String(s))
+    } catch {
+      // Speed just won't be remembered.
+    }
+  }, [])
 
-    timer.current = window.setTimeout(() => {
-      setCount((c) => Math.min(events.length, c + 1))
-    }, delay)
+  const order = useCallback(
+    (make: (atSeq: number) => CoachCall) => {
+      const next = make(shown)
+      recoach(shown, (prev) => {
+        // Two plans before the next play: only the last one counts.
+        const kept = next.type === 'PLAN' ? prev.filter((c) => !(c.type === 'PLAN' && c.atSeq === next.atSeq)) : prev
+        return [...kept, next]
+      })
+    },
+    [shown, recoach],
+  )
 
-    return clearTimer
-  }, [count, done, events, speed, paused])
+  const answer = useCallback(
+    (choice: string) => {
+      if (!asking) return
+      const seq = asking.seq
+      recoach(seq, (prev) => [...prev, { type: 'DECIDE', atSeq: seq, choice }])
+      setAnswered((prev) => new Set(prev).add(seq))
+      setCount((c) => c + 1)
+    },
+    [asking, recoach],
+  )
 
-  useEffect(() => clearTimer, [])
+  const jumpAhead = useCallback(() => {
+    let i = shown
+    while (i < events.length - 1 && !BIG.has(events[i].type) && !(takeCalls && events[i].type === 'DECISION')) i++
+    setPaused(false)
+    setCount(i + 1)
+  }, [events, shown, takeCalls])
 
   const skipToEnd = useCallback(() => {
-    clearTimer()
     setPaused(false)
     setCount(events.length)
   }, [events.length])
 
-  const pause = useCallback(() => setPaused(true), [])
-  const resume = useCallback(() => setPaused(false), [])
-
-  const revealed = events.slice(0, count)
   return {
-    revealed,
-    current: revealed[revealed.length - 1] ?? null,
-    done,
-    paused,
-    speed,
-    setSpeed,
-    skipToEnd,
-    pause,
-    resume,
+    result, calls, revealed, current, done, paused, speed, asking,
+    setSpeed, setPaused, order, answer, jumpAhead, skipToEnd,
   }
 }

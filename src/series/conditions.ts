@@ -224,8 +224,10 @@ export function advanceConditions(prev: ConditionMap, ctx: AdvanceContext): Cond
   for (const c of ctx.carryover) carryById.set(c.id, c)
 
   const next: ConditionMap = {}
-  for (const id of Object.keys(prev).sort()) {
-    const cond = prev[id]
+  // A man who joined the squad after this save began starts level and fit, like anyone else.
+  const ids = new Set([...Object.keys(prev), ...ctx.players.map((p) => p.id)])
+  for (const id of [...ids].sort()) {
+    const cond = prev[id] ?? { form: CONDITIONS_TUNING.ratingNeutral, injury: { ...FIT } }
     // FIXED draws per player (gauss=2, injRoll, sevRoll) drawn unconditionally — the branch logic below
     // never changes the count, so the club round stays deterministic.
     const swing = clamp(gauss(rng, 0, CONDITIONS_TUNING.clubSd), -CONDITIONS_TUNING.clubSwingCap, CONDITIONS_TUNING.clubSwingCap)

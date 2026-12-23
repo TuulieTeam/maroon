@@ -26,9 +26,9 @@ function firstSeedWith(predicate: (events: MatchEvent[]) => boolean, max = 200):
 }
 
 describe('drama: HIA / foul-play unlock the 5th & 6th BENCH (never the 20th/21st man)', () => {
-  it('3 failed HIAs for a side unlock its extra bench and a 5th/6th body enters (RESERVE_ACTIVATED)', () => {
+  it('2 failed HIAs for a side unlock its extra bench and a 5th/6th body enters (RESERVE_ACTIVATED)', () => {
     // Lots of head knocks; every HIA fails. The repeated forced subs eat the 4-usable bench, then the
-    // 3rd failed HIA unlocks the 5th/6th and the locked bench is activated.
+    // 2nd failed HIA unlocks the 5th/6th and the locked bench is activated.
     setDrama({ headKnockBase: 0.06, headKnockCollisionMult: 3, hiaFailChance: 1, foulPlayBase: 0 })
 
     const events = firstSeedWith((evs) => evs.some((e) => e.type === 'RESERVE_ACTIVATED'))
@@ -37,7 +37,7 @@ describe('drama: HIA / foul-play unlock the 5th & 6th BENCH (never the 20th/21st
     const failsBefore = events!.filter(
       (e) => e.type === 'HIA_FAIL' && e.side === activation.side && e.seq < activation.seq,
     ).length
-    expect(failsBefore).toBeGreaterThanOrEqual(3)
+    expect(failsBefore).toBeGreaterThanOrEqual(2)
 
      
     console.log(`[drama] HIA unlock: ${failsBefore} failed HIAs before RESERVE_ACTIVATED (side ${activation.side})`)

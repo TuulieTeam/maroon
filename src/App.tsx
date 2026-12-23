@@ -1,8 +1,11 @@
-import { useCallback, useMemo, useRef, useState } from 'react'
+import { useCallback, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import type { BluesTeamSheet } from './data/bluesVariants'
 import type { Position } from './data/types'
 import { originLabel, simulateMatch } from './engine'
-import type { IconicMoment, MatchResult, MatchSetup, PlayerOfMatch, SelectedTeam } from './engine'
+import type { GamePlan, MatchResult, MatchSetup, SelectedTeam } from './engine'
+import { loadPlan, savePlan } from './match/fixture'
+import type { CoachLog, Fixture } from './match/fixture'
+import { scoutingLine } from './match/scouting'
 import { buildPressConference, deriveStorylines, postGameBackPage, preGameBackPage, pressureBand } from './coach'
 import type { BackPage, BoardOutcome, PressExchange, Storyline } from './coach'
 import { useCoach } from './coach/useCoach'
@@ -32,21 +35,27 @@ import {
   renderNewsWire,
   returningNemesis,
 } from './series'
-import type { GameNo, SeriesState } from './series'
+import type { SeriesState } from './series'
 import { useSeries } from './series/useSeries'
 import { SelectionScreen } from './ui/screens/SelectionScreen'
 import { PreGameScreen } from './ui/screens/PreGameScreen'
 import { LiveMatchScreen } from './ui/screens/LiveMatchScreen'
 import { ResultScreen } from './ui/screens/ResultScreen'
+import { TitleScreen } from './ui/screens/TitleScreen'
+import { ScenarioBrowser } from './ui/components/ScenarioBrowser'
+import { Wordmark } from './ui/components/Wordmark'
 import { SeriesHubScreen } from './ui/screens/SeriesHubScreen'
 import { DailySelectionScreen } from './ui/screens/DailySelectionScreen'
 import { DailyResultScreen } from './ui/screens/DailyResultScreen'
 import { OffseasonScreen } from './ui/screens/OffseasonScreen'
 import { GauntletResultScreen } from './ui/screens/GauntletResultScreen'
 import { ScenarioResultScreen } from './ui/screens/ScenarioResultScreen'
+import { SlidingDoors } from './ui/components/SlidingDoors'
 import { STAKES_SHORT } from './ui/seriesStakes'
 
 type Phase =
+  | 'title'
+  | 'scenarios'
   | 'select'
   | 'pregame'
   | 'live'
@@ -72,6 +81,7 @@ function nswTeamFrom(blues: BluesTeamSheet): SelectedTeam {
     lineup: { ...blues.lineup },
     kickerId: blues.kickerId,
     edgeThreats: blues.edgeThreats,
+    defence: blues.defence,
   }
 }
 
@@ -115,21 +125,50 @@ export default function App() {
   }, [state.newsWire, state.rootSeed, blues])
 
   // A mate's ?g= link jumps straight into the Gauntlet (browsing costs nothing — it's ephemeral).
-  // Otherwise: resume mid-series straight to the hub; a fresh series opens on the Origin I picker.
+  // Everyone else comes in through the front gate, which knows what they were up to.
   const [gauntlet] = useState<DailyChallenge | null>(() =>
     gauntletFromParam(new URLSearchParams(window.location.search).get('g')),
   )
   const [phase, setPhase] = useState<Phase>(() =>
-    gauntlet ? 'gauntlet-select' : state.games.length === 0 && state.status === 'in-progress' ? 'select' : 'hub',
+    gauntlet ? 'gauntlet-select' : 'title',
   )
+
+  // Every screen starts at its top. Without this, kicking off from the bottom of the build-up left
+  // you looking at the footer while the match played out above.
+  useLayoutEffect(() => {
+    // Braces matter: newer browsers return a promise here, and React would treat it as a clean-up.
+    window.scrollTo(0, 0)
+  }, [phase])
+
+  // The one match in play, whatever mode it belongs to, and how it ended up being coached.
+  const [plan, setPlan] = useState<GamePlan>(loadPlan)
+  const [match, setMatch] = useState<{ setup: MatchSetup; seed: number } | null>(null)
+  const [coachLog, setCoachLog] = useState<CoachLog | null>(null)
+  // The opening plan is frozen into the fixture at kick-off; changes after that are live calls.
+  const [fixture, setFixture] = useState<Fixture | null>(null)
+  const preview = useCallback((setup: MatchSetup, seed: number): MatchResult => {
+    setMatch({ setup, seed })
+    setCoachLog(null)
+    return simulateMatch(setup, seed)
+  }, [])
+  const choosePlan = useCallback((next: GamePlan) => {
+    setPlan(next)
+    savePlan(next)
+  }, [])
+  const kickOff = (live: Phase) => {
+    if (!match) return
+    setFixture({ ...match, plan })
+    setPhase(live)
+  }
+  const doors = coachLog && fixture ? <SlidingDoors fixture={fixture} log={coachLog} /> : null
+  const preGame = match ? { plan, onPlan: choosePlan, scouting: scoutingLine(match.setup) } : null
+
   const [gauntletResult, setGauntletResult] = useState<MatchResult | null>(null)
-  const [gauntletTeam, setGauntletTeam] = useState<SelectedTeam | null>(null)
 
   // Leaving the Gauntlet drops the ?g= param so a reload lands on the player's own game.
   const exitGauntlet = useCallback(() => {
     window.history.replaceState(null, '', window.location.pathname)
     setGauntletResult(null)
-    setGauntletTeam(null)
     setPhase(state.games.length === 0 && state.status === 'in-progress' ? 'select' : 'hub')
   }, [state.games.length, state.status])
 
@@ -143,15 +182,14 @@ export default function App() {
       if (twist.qldFormDelta) for (const p of Object.values(team.lineup)) form[p.id] = twist.qldFormDelta
       const setup: MatchSetup = {
         qld: team,
-        nsw: { side: 'NSW', lineup: { ...opponent.lineup }, kickerId: opponent.kickerId, edgeThreats: opponent.edgeThreats },
-        series: { gameNumber: 1, seriesScore: { qld: 0, nsw: 0 }, venue, stakes: 'OPENER' },
+        nsw: nswTeamFrom(opponent),
+        series: { gameNumber: 1, seriesScore: { qld: 0, nsw: 0 }, venue, stakes: 'OPENER', oneOff: true },
         form,
       }
-      setGauntletTeam(team)
-      setGauntletResult(simulateMatch(setup, seed))
+      setGauntletResult(preview(setup, seed))
       setPhase('gauntlet-pregame')
     },
-    [gauntlet],
+    [gauntlet, preview],
   )
   // ---- This Day in Origin — authored, pinned, retryable scenarios. Nothing drawn, everything
   // authored; retries replay the IDENTICAL match, so the only variable is the picked 19. ----
@@ -177,18 +215,16 @@ export default function App() {
     setScenarioResult(null)
     setScenarioTeam(null)
     setScenarioOutcome(null)
-    setPhase(state.games.length === 0 && state.status === 'in-progress' ? 'select' : 'hub')
-  }, [state.games.length, state.status])
+    setPhase('scenarios')
+  }, [])
 
   const [lockedTeam, setLockedTeam] = useState<SelectedTeam | null>(null)
   const [result, setResult] = useState<MatchResult | null>(null)
   const [playingGame, setPlayingGame] = useState<1 | 2 | 3>(state.currentGame)
-  const [potms, setPotms] = useState<PlayerOfMatch[]>([])
-  // Each game's crowned play, kept in memory like the POTMs — the shield-deciding game's moment is
-  // the ONE the career archives when the season closes.
-  const [moments, setMoments] = useState<Array<{ gameNumber: GameNo; moment: IconicMoment }>>([])
+  // Everyone who has won a man of the match this series. Read off the saved games, so a reload keeps them.
+  const potms = useMemo(() => state.games.flatMap((g) => g.playerOfMatch ?? []), [state.games])
   // Pre-match addresses already shown this series — fed back so a Gus speech never repeats.
-  const [usedSpeechTitles, setUsedSpeechTitles] = useState<string[]>([])
+  const usedSpeechTitles = useMemo(() => state.games.flatMap((g) => g.speechTitle ?? []), [state.games])
   // Guards against folding the same game into the series twice (e.g. the auto-advance + the button).
   const recordedGameRef = useRef<number | null>(null)
 
@@ -197,7 +233,6 @@ export default function App() {
   const todayKey = dailyKey(new Date())
   const daily = useDaily(todayKey)
   const [dailyResult, setDailyResult] = useState<MatchResult | null>(null)
-  const [dailyTeam, setDailyTeam] = useState<SelectedTeam | null>(null)
   // Guards against folding the same daily into the ledger twice (mirror of recordedGameRef).
   const recordedDailyRef = useRef<string | null>(null)
 
@@ -295,7 +330,7 @@ export default function App() {
       setPrePage(preGameBackPage(derived[0], seed, coach.coach))
       setPostPage(null)
       setPresser([])
-      setResult(simulateMatch(setup, seed))
+      setResult(preview(setup, seed))
       setPhase('pregame')
     },
     [
@@ -309,12 +344,15 @@ export default function App() {
       dynasty,
       coach,
       blues.sheet,
+      preview,
     ],
   )
 
   // Fold the finished game into the series exactly once, then show the result.
-  const handleMatchComplete = useCallback(() => {
-    if (result && lockedTeam && recordedGameRef.current !== playingGame) {
+  const handleMatchComplete = useCallback((result: MatchResult, log: CoachLog) => {
+    setResult(result)
+    setCoachLog(log)
+    if (lockedTeam && recordedGameRef.current !== playingGame) {
       recordedGameRef.current = playingGame
       const played = {
         qldLineup: lineupIds(lockedTeam),
@@ -324,14 +362,10 @@ export default function App() {
         events: result.events,
         stats: result.stats,
         iconicMoment: result.iconicMoment,
+        playerOfMatch: result.playerOfMatch,
+        speechTitle: result.broadcast.preMatchSpeech.title,
       }
       recordResult(played)
-      setPotms((prev) => [...prev, result.playerOfMatch])
-      if (result.iconicMoment) {
-        const moment = result.iconicMoment
-        setMoments((prev) => [...prev, { gameNumber: playingGame, moment }])
-      }
-      setUsedSpeechTitles((prev) => [...prev, result.broadcast.preMatchSpeech.title])
       // Judge the single-match feats while the stats + the locked 19 are in hand, then — because
       // applyGameResult is pure — fold the game locally to see if this one ended the series.
       const { mints, misses } = feats.judge(
@@ -353,7 +387,7 @@ export default function App() {
       judgeCompletedSeries(applyGameResult(state, played), mvpCandidate.id)
     }
     setPhase('result')
-  }, [result, lockedTeam, playingGame, recordResult, feats, state, todayKey, judgeCompletedSeries, prePage, stories, coach, potms])
+  }, [lockedTeam, playingGame, recordResult, feats, state, todayKey, judgeCompletedSeries, prePage, stories, coach, potms])
 
   // Lock in the daily XVII and simulate — the twist composes at this boundary exactly like the
   // difficulty dial (uniform form-map deltas + a venue), so the engine never learns "daily".
@@ -365,28 +399,24 @@ export default function App() {
       if (twist.qldFormDelta) for (const p of Object.values(team.lineup)) form[p.id] = twist.qldFormDelta
       const setup: MatchSetup = {
         qld: team,
-        nsw: {
-          side: 'NSW',
-          lineup: { ...opponent.lineup },
-          kickerId: opponent.kickerId,
-          edgeThreats: opponent.edgeThreats,
-        },
-        series: { gameNumber: 1, seriesScore: { qld: 0, nsw: 0 }, venue, stakes: 'OPENER' },
+        nsw: nswTeamFrom(opponent),
+        series: { gameNumber: 1, seriesScore: { qld: 0, nsw: 0 }, venue, stakes: 'OPENER', oneOff: true },
         form,
       }
-      setDailyTeam(team)
       recordedDailyRef.current = null
       setRecentMints([])
       setRecentNearMisses([])
-      setDailyResult(simulateMatch(setup, seed))
+      setDailyResult(preview(setup, seed))
       setPhase('daily-pregame')
     },
-    [daily.challenge],
+    [daily.challenge, preview],
   )
 
   // Fold the finished daily into the ledger exactly once — this is the moment the attempt is spent.
-  const handleDailyComplete = useCallback(() => {
-    if (dailyResult && recordedDailyRef.current !== daily.challenge.dateKey) {
+  const handleDailyComplete = useCallback((dailyResult: MatchResult, log: CoachLog) => {
+    setDailyResult(dailyResult)
+    setCoachLog(log)
+    if (recordedDailyRef.current !== daily.challenge.dateKey) {
       recordedDailyRef.current = daily.challenge.dateKey
       const record = {
         dateKey: daily.challenge.dateKey,
@@ -408,7 +438,7 @@ export default function App() {
       if (misses.length > 0) setRecentNearMisses((prev) => [...prev, ...misses])
     }
     setPhase('daily-result')
-  }, [dailyResult, daily, feats, todayKey])
+  }, [daily, feats, todayKey])
 
   // Lock in a scenario side — the shared builder guarantees the played match IS the tested match.
   const handleScenarioKickOff = useCallback(
@@ -419,15 +449,17 @@ export default function App() {
       recordedScenarioRef.current = false
       setRecentMints([])
       setRecentNearMisses([])
-      setScenarioResult(simulateMatch(buildScenarioSetup(activeScenario, team), activeScenario.seed))
+      setScenarioResult(preview(buildScenarioSetup(activeScenario, team), activeScenario.seed))
       setPhase('scenario-pregame')
     },
-    [activeScenario],
+    [activeScenario, preview],
   )
 
   // Judge the win condition and fold the completed run into the conquest ledger exactly once.
-  const handleScenarioComplete = useCallback(() => {
-    if (activeScenario && scenarioResult && scenarioTeam && !recordedScenarioRef.current) {
+  const handleScenarioComplete = useCallback((scenarioResult: MatchResult, log: CoachLog) => {
+    setScenarioResult(scenarioResult)
+    setCoachLog(log)
+    if (activeScenario && scenarioTeam && !recordedScenarioRef.current) {
       recordedScenarioRef.current = true
       const verdict = activeScenario.winCondition(scenarioResult, scenarioTeam)
       const passed = verdict !== false
@@ -444,7 +476,7 @@ export default function App() {
       if (misses.length > 0) setRecentNearMisses((prev) => [...prev, ...misses])
     }
     setPhase('scenario-result')
-  }, [activeScenario, scenarioResult, scenarioTeam, scenarios, feats, todayKey])
+  }, [activeScenario, scenarioTeam, scenarios, feats, todayKey])
 
   // "Run it back" — the same pinned match, a different 19. The learnable-puzzle loop.
   const handleScenarioRetry = useCallback(() => {
@@ -464,6 +496,10 @@ export default function App() {
   const [offseasonReport, setOffseasonReport] = useState<OffseasonReport | null>(null)
   const [boardOutcome, setBoardOutcome] = useState<BoardOutcome | null>(null)
 
+  // Set once this series is in the books. The off-season saves the new year straight away, so a reload
+  // on that screen comes back here: the only way forward is the next campaign.
+  const closedYear = dynasty.state.years.find((y) => y.seriesRootSeed === state.rootSeed)?.year
+
   const handleRunOffseason = useCallback(() => {
     const report = dynasty.runOffseasonFor(state)
     if (report) {
@@ -480,35 +516,33 @@ export default function App() {
     const seriesMvp = state.status === 'complete' && potms.length > 0 ? pickSeriesMvp(potms) : null
     // The career remembers ONE play per series: the shield-deciding game's crowned moment.
     const decider = decidingGame(state.games)
-    const remembered = decider !== null ? moments.find((m) => m.gameNumber === decider) : undefined
+    const remembered = state.games.find((g) => g.gameNumber === decider)?.iconicMoment
     newSeries(seriesMvp, {
       rootSeed: dynasty.nextSeriesSeed(),
       roster: dynasty.roster,
       neutralStart: true,
-      year: offseasonReport?.endedYear,
-      iconicMoment: remembered
-        ? {
-            playerId: remembered.moment.playerId,
-            playerName: remembered.moment.playerName,
-            side: remembered.moment.side,
-            gameNumber: remembered.gameNumber,
-            minute: remembered.moment.minute,
-            kind: remembered.moment.kind,
-            line: remembered.moment.line,
-          }
-        : undefined,
+      year: offseasonReport?.endedYear ?? closedYear,
+      iconicMoment:
+        remembered && decider !== null
+          ? {
+              playerId: remembered.playerId,
+              playerName: remembered.playerName,
+              side: remembered.side,
+              gameNumber: decider,
+              minute: remembered.minute,
+              kind: remembered.kind,
+              line: remembered.line,
+            }
+          : undefined,
     })
     setOffseasonReport(null)
     setBoardOutcome(null)
     setLockedTeam(null)
     setResult(null)
-    setPotms([])
-    setMoments([])
     setUnderFireIds([])
-    setUsedSpeechTitles([])
     recordedGameRef.current = null
     setPhase('select')
-  }, [newSeries, state.status, state.games, potms, moments, dynasty, offseasonReport])
+  }, [newSeries, state.status, state.games, potms, dynasty, offseasonReport, closedYear])
 
   // The prior game's XVII pre-fills the next selection (survives a reload via the saved series).
   const prior = state.games.at(-1)
@@ -545,34 +579,38 @@ export default function App() {
     )
   }
 
-  if (phase === 'gauntlet-pregame' && gauntlet && gauntletResult) {
+  if (phase === 'gauntlet-pregame' && gauntlet && gauntletResult && preGame) {
     return (
       <PreGameScreen
         result={gauntletResult}
         gameLabel="The Gauntlet"
         venueName={gauntlet.venue.stadium}
         stakesLabel={`⚡ ${gauntlet.twist.label} · same match as your mate`}
-        onKickOff={() => setPhase('gauntlet-live')}
+        {...preGame}
+        onKickOff={() => kickOff('gauntlet-live')}
       />
     )
   }
 
-  if (phase === 'gauntlet-live' && gauntlet && gauntletResult && gauntletTeam) {
+  if (phase === 'gauntlet-live' && gauntlet && fixture) {
     return (
       <LiveMatchScreen
         key={`gauntlet-${gauntlet.seed}`}
-        result={gauntletResult}
+        fixture={fixture}
         gameLabel="The Gauntlet"
         venueName={gauntlet.venue.stadium}
         stakesLabel={`⚡ ${gauntlet.twist.label}`}
-        startingLineups={{ QLD: gauntletTeam.lineup, NSW: gauntlet.opponent.lineup }}
-        onComplete={() => setPhase('gauntlet-result')}
+        onComplete={(final, log) => {
+          setGauntletResult(final)
+          setCoachLog(log)
+          setPhase('gauntlet-result')
+        }}
       />
     )
   }
 
   if (phase === 'gauntlet-result' && gauntlet && gauntletResult) {
-    return <GauntletResultScreen result={gauntletResult} challenge={gauntlet} onContinue={exitGauntlet} />
+    return <GauntletResultScreen result={gauntletResult} doors={doors} challenge={gauntlet} onContinue={exitGauntlet} />
   }
 
   if (phase === 'scenario-select' && activeScenario) {
@@ -588,27 +626,27 @@ export default function App() {
     )
   }
 
-  if (phase === 'scenario-pregame' && activeScenario && scenarioResult) {
+  if (phase === 'scenario-pregame' && activeScenario && scenarioResult && preGame) {
     return (
       <PreGameScreen
         result={scenarioResult}
         gameLabel="This Day in Origin"
         venueName={scenarioChallenge(activeScenario).venue.stadium}
         stakesLabel={`🎯 ${activeScenario.winLabel}`}
-        onKickOff={() => setPhase('scenario-live')}
+        {...preGame}
+        onKickOff={() => kickOff('scenario-live')}
       />
     )
   }
 
-  if (phase === 'scenario-live' && activeScenario && scenarioResult && scenarioTeam) {
+  if (phase === 'scenario-live' && activeScenario && fixture) {
     return (
       <LiveMatchScreen
         key={`scenario-${activeScenario.id}-${scenarios.ledger.entries[activeScenario.id]?.attempts ?? 0}`}
-        result={scenarioResult}
+        fixture={fixture}
         gameLabel="This Day in Origin"
         venueName={scenarioChallenge(activeScenario).venue.stadium}
         stakesLabel={`🎯 ${activeScenario.winLabel}`}
-        startingLineups={{ QLD: scenarioTeam.lineup, NSW: scenarioChallenge(activeScenario).opponent.lineup }}
         onComplete={handleScenarioComplete}
       />
     )
@@ -618,6 +656,7 @@ export default function App() {
     return (
       <ScenarioResultScreen
         result={scenarioResult}
+        doors={doors}
         def={activeScenario}
         passed={scenarioOutcome.passed}
         detail={scenarioOutcome.detail}
@@ -641,27 +680,27 @@ export default function App() {
     )
   }
 
-  if (phase === 'daily-pregame' && dailyResult) {
+  if (phase === 'daily-pregame' && dailyResult && preGame) {
     return (
       <PreGameScreen
         result={dailyResult}
         gameLabel="The Daily Origin"
         venueName={daily.challenge.venue.stadium}
         stakesLabel={`⚡ ${daily.challenge.twist.label} · one attempt`}
-        onKickOff={() => setPhase('daily-live')}
+        {...preGame}
+        onKickOff={() => kickOff('daily-live')}
       />
     )
   }
 
-  if (phase === 'daily-live' && dailyResult && dailyTeam) {
+  if (phase === 'daily-live' && fixture) {
     return (
       <LiveMatchScreen
         key={daily.challenge.dateKey}
-        result={dailyResult}
+        fixture={fixture}
         gameLabel="The Daily Origin"
         venueName={daily.challenge.venue.stadium}
         stakesLabel={`⚡ ${daily.challenge.twist.label}`}
-        startingLineups={{ QLD: dailyTeam.lineup, NSW: daily.challenge.opponent.lineup }}
         onComplete={handleDailyComplete}
       />
     )
@@ -671,12 +710,58 @@ export default function App() {
     return (
       <DailyResultScreen
         result={dailyResult}
+        doors={doors}
         record={daily.todayRecord}
         summary={daily.summary}
         featMints={recentMints}
         nearMisses={recentNearMisses}
         onContinue={() => setPhase('hub')}
       />
+    )
+  }
+
+  if (phase === 'title') {
+    const year = dynasty.state.currentYear
+    const fresh = state.games.length === 0 && state.status === 'in-progress'
+    const { qld, nsw } = state.seriesScore
+    const standing = qld === nsw ? `Level at ${qld}-all` : qld > nsw ? `Queensland lead ${qld}–${nsw}` : `New South Wales lead ${nsw}–${qld}`
+    return (
+      <TitleScreen
+        main={
+          closedYear !== undefined
+            ? { label: `Start the ${year} series`, detail: 'The off-season is done', onClick: handleBeginYear }
+            : state.status === 'complete'
+            ? { label: `The ${year} series is done`, detail: 'See the wrap and start the off-season', onClick: () => setPhase('hub') }
+            : fresh
+              ? { label: `Start the ${year} series`, detail: `${originLabel(1)} at ${currentContext.venue.stadium}`, onClick: () => setPhase('select') }
+              : {
+                  label: `Back to the ${year} series`,
+                  detail: `${standing}. ${originLabel(currentContext.gameNumber)} at ${currentContext.venue.stadium}`,
+                  onClick: () => setPhase('hub'),
+                }
+        }
+        items={[
+          {
+            label: 'Daily Origin',
+            detail: daily.todayRecord ? 'Played. Back tomorrow' : 'One match, one attempt',
+            onClick: () => setPhase(daily.todayRecord ? 'hub' : 'daily-select'),
+          },
+          { label: 'This Day in Origin', detail: 'Ten nights to win your way', onClick: () => setPhase('scenarios') },
+          ...(fresh ? [{ label: 'The clubhouse', detail: 'Records, feats and the coach’s job', onClick: () => setPhase('hub') }] : []),
+        ]}
+      />
+    )
+  }
+
+  if (phase === 'scenarios') {
+    return (
+      <div className="app-shell hub-screen">
+        <button type="button" className="btn-ghost hub-menu" onClick={() => setPhase('title')}>
+          Menu
+        </button>
+        <Wordmark sub="This Day in Origin" />
+        <ScenarioBrowser ledger={scenarios.ledger} onPlay={openScenario} />
+      </div>
     )
   }
 
@@ -693,6 +778,7 @@ export default function App() {
         initialKickerId={prior?.qldKickerId}
         onKickOff={handleKickOff}
         onPlayDaily={daily.todayRecord ? undefined : () => setPhase('daily-select')}
+        onMenu={() => setPhase('title')}
         squad={dynasty.roster}
         grudgeLine={grudgeLine}
         opponent={blues.sheet}
@@ -700,7 +786,7 @@ export default function App() {
     )
   }
 
-  if (phase === 'pregame' && result) {
+  if (phase === 'pregame' && result && preGame) {
     return (
       <PreGameScreen
         result={result}
@@ -708,20 +794,20 @@ export default function App() {
         venueName={currentContext.venue.stadium}
         stakesLabel={STAKES_SHORT[currentContext.stakes]}
         backPage={prePage}
-        onKickOff={() => setPhase('live')}
+        {...preGame}
+        onKickOff={() => kickOff('live')}
       />
     )
   }
 
-  if (phase === 'live' && result && lockedTeam) {
+  if (phase === 'live' && fixture) {
     return (
       <LiveMatchScreen
         key={playingGame}
-        result={result}
+        fixture={fixture}
         gameLabel={originLabel(playingGame)}
         venueName={currentContext.venue.stadium}
         stakesLabel={STAKES_SHORT[currentContext.stakes]}
-        startingLineups={{ QLD: lockedTeam.lineup, NSW: blues.sheet.lineup }}
         onComplete={handleMatchComplete}
       />
     )
@@ -731,6 +817,7 @@ export default function App() {
     return (
       <ResultScreen
         result={result}
+        doors={doors}
         gameLabel={originLabel(playingGame)}
         seriesState={state}
         featMints={recentMints}
@@ -749,9 +836,11 @@ export default function App() {
       currentContext={currentContext}
       careerSummary={careerSummary}
       seriesMvp={state.status === 'complete' && potms.length > 0 ? pickSeriesMvp(potms) : null}
+      onMenu={() => setPhase('title')}
       onPick={() => setPhase('select')}
       onSkipDeadRubber={handleSkipDeadRubber}
-      onRunOffseason={handleRunOffseason}
+      onRunOffseason={closedYear === undefined ? handleRunOffseason : handleBeginYear}
+      seasonClosed={closedYear !== undefined}
       dynasty={dynasty.state}
       roster={dynasty.roster}
       daily={daily}

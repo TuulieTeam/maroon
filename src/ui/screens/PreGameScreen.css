@@ -63,3 +63,22 @@
   letter-spacing: var(--track-1);
   padding: 14px 48px;
 }
+
+.pregame-plan {
+  width: 100%;
+  max-width: var(--content-read);
+  margin: 0 auto;
+  padding: 14px 16px 16px;
+  background: var(--surface);
+  border: 1px solid var(--surface-line);
+}
+
+.pregame-plan h2 {
+  margin: 0 0 4px;
+  color: var(--gold);
+  font-size: var(--fs-heading);
+}
+
+.pregame-plan p {
+  margin: 0;
+}

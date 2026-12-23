@@ -13,12 +13,12 @@ function ovrTier(ovr: number): string {
   return 'ovr-depth'
 }
 
-const ATTR_DEFS: Array<{ key: keyof Player['attrs']; label: string; color: string }> = [
-  { key: 'attack', label: 'Attack', color: 'var(--bar-attack)' },
-  { key: 'defence', label: 'Defence', color: 'var(--bar-defence)' },
-  { key: 'speed', label: 'Speed', color: 'var(--bar-speed)' },
-  { key: 'hands', label: 'Hands', color: 'var(--bar-hands)' },
-  { key: 'composure', label: 'Composure', color: 'var(--bar-composure)' },
+const ATTR_DEFS: Array<{ key: keyof Player['attrs']; label: string; short: string; color: string }> = [
+  { key: 'attack', label: 'Attack', short: 'ATT', color: 'var(--bar-attack)' },
+  { key: 'defence', label: 'Defence', short: 'DEF', color: 'var(--bar-defence)' },
+  { key: 'speed', label: 'Speed', short: 'SPD', color: 'var(--bar-speed)' },
+  { key: 'hands', label: 'Hands', short: 'HND', color: 'var(--bar-hands)' },
+  { key: 'composure', label: 'Composure', short: 'CMP', color: 'var(--bar-composure)' },
 ]
 
 interface PlayerCardProps {
@@ -87,7 +87,14 @@ export function PlayerCard({ player, used, active, fits, faded, condition, onCli
           <div className="player-card-name">{player.name}</div>
           <div className="player-card-meta">
             {player.club}
-            {player.goalKicking >= 40 && ` · GK ${player.goalKicking}`}
+            {player.goalKicking >= 40 && ` · Kicks ${player.goalKicking}`}
+          </div>
+          <div className="player-card-positions">
+            {player.naturalPositions.map((p) => (
+              <span className="pos-chip" key={p}>
+                {p}
+              </span>
+            ))}
           </div>
         </div>
         <div className="player-card-chips">
@@ -114,44 +121,23 @@ export function PlayerCard({ player, used, active, fits, faded, condition, onCli
 
       {player.formNote && <div className="player-card-note">{player.formNote}</div>}
 
-      <div>
-        {ATTR_DEFS.map((def) => {
-          const value = player.attrs[def.key]
-          return (
-            <div className="attr-row" key={def.key}>
-              <span className="attr-label">{def.label}</span>
+      {/* The five combat ratings, then the engine: stamina decides how long the other five last. */}
+      <div className="player-card-attrs">
+        {[...ATTR_DEFS.map((d) => ({ ...d, value: player.attrs[d.key] })), { key: 'stamina', label: 'Fitness', short: 'FIT', color: 'var(--good)', value: player.stamina ?? 75 }].map(
+          (a) => (
+            <div className="attr" key={a.key} title={a.label}>
+              <abbr className="attr-label" title={a.label}>
+                {a.short}
+              </abbr>
+              <span className="attr-value">{a.value}</span>
               <span className="attr-track">
-                <span className="attr-fill" style={{ width: `${value}%`, background: def.color }} />
+                <span className="attr-fill" style={{ width: `${Math.max(4, (a.value - 45) * 1.9)}%`, background: a.color }} />
               </span>
-              <span className="attr-value">{value}</span>
             </div>
-          )
-        })}
+          ),
+        )}
       </div>
 
-      {/*
-        Fitness is an ENGINE rating (aerobic stamina — modulates fatigue accrual), not a combat
-        attribute, so it sits in its own slim track beneath the 5 combat bars, tinted with the
-        speed colour to read as distinct from attack/defence/etc.
-      */}
-      <div className="player-card-fitness">
-        <span className="attr-label">Fitness</span>
-        <span className="attr-track">
-          <span
-            className="attr-fill"
-            style={{ width: `${player.stamina ?? 75}%`, background: 'var(--bar-speed)' }}
-          />
-        </span>
-        <span className="attr-value">{player.stamina ?? 75}</span>
-      </div>
-
-      <div className="player-card-positions">
-        {player.naturalPositions.map((p) => (
-          <span className="pos-chip" key={p}>
-            {p}
-          </span>
-        ))}
-      </div>
     </div>
   )
 }

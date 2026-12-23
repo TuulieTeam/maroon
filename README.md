@@ -1,73 +1,42 @@
-# React + TypeScript + Vite
+# Maroon
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+A State of Origin coaching game for the browser. You pick Queensland's 19 and two reserves, set a game plan, then coach the match from the box: last-tackle calls, penalties, the captain's challenge, substitutions and the half-time talk. Win the series, then keep the shield as your squad ages.
 
-Currently, two official plugins are available:
+It runs entirely in the browser. There is no server and no account; progress is saved on the device.
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+## Play it locally
 
-## React Compiler
+You need Node 22 or later and [pnpm](https://pnpm.io).
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
-
-## Expanding the ESLint configuration
-
-If you are developing a production application, we recommend updating the configuration to enable type-aware lint rules:
-
-```js
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
-
-      // Remove tseslint.configs.recommended and replace with this
-      tseslint.configs.recommendedTypeChecked,
-      // Alternatively, use this for stricter rules
-      tseslint.configs.strictTypeChecked,
-      // Optionally, add this for stylistic rules
-      tseslint.configs.stylisticTypeChecked,
-
-      // Other configs...
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
+```
+pnpm install
+pnpm dev
 ```
 
-You can also install [eslint-plugin-react-x](https://github.com/Rel1cx/eslint-react/tree/main/packages/plugins/eslint-plugin-react-x) and [eslint-plugin-react-dom](https://github.com/Rel1cx/eslint-react/tree/main/packages/plugins/eslint-plugin-react-dom) for React-specific lint rules:
+Then open http://localhost:3001.
 
-```js
-// eslint.config.js
-import reactX from 'eslint-plugin-react-x'
-import reactDom from 'eslint-plugin-react-dom'
+## What's in it
 
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
-      // Enable lint rules for React
-      reactX.configs['recommended-typescript'],
-      // Enable lint rules for React DOM
-      reactDom.configs.recommended,
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
-```
+- **The series.** Three games, three grounds, one of three Blues sides, with form and injuries carried between games.
+- **The coach's box.** Play stops for the big calls. Most give you something to read first ("Edwards is on the wrong side of the field and hasn't noticed"). Spot it and the odds move your way.
+- **Sliding doors.** After full time, the game replays your match with one call changed, then plays that moment 100 times each way so you can see whether the call was any good.
+- **Seasons.** Players age, retire and get replaced. The record to beat is eight shields in a row.
+- **Daily Origin.** One match a day, the same for everyone, with a link to challenge a mate.
+- **This Day in Origin.** Ten set matches with a condition to meet, replayable until you crack them.
+
+## Working on it
+
+| Command | What it does |
+| --- | --- |
+| `pnpm test` | Runs every test |
+| `pnpm typecheck` | Checks types |
+| `pnpm lint` | Checks code style |
+| `pnpm build` | Builds the site into `dist` |
+
+Pushing to `main` runs the tests and publishes the site to GitHub Pages.
+
+`CLAUDE.md` explains how the code is laid out and the rules it depends on. `ROADMAP.md` has the history and what's next.
+
+## Names
+
+The players, coaches, commentators, clubs and grounds are real. The game is not licensed or endorsed by the NRL, the state leagues, the players' association or anyone named in it, and every quote is made up. It uses no official logos. Get that sorted before promoting or selling it.

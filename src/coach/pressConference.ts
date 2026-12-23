@@ -57,7 +57,7 @@ const OPENERS: Record<'win' | 'loss', Record<Temp, PressExchange[]>> = {
       },
       {
         question: 'A response to the critics tonight?',
-        answer: 'The only response that matters is on the scoreboard. Seventeen men gave everything. Write that.',
+        answer: 'The only response that matters is on the scoreboard. Nineteen men gave everything. Write that.',
       },
       {
         question: 'Did the players win that one for you personally?',
@@ -131,7 +131,7 @@ const FOLLOW_UPS: Record<'win' | 'loss', string[]> = {
     'Q: Do you regret the {player} call? · A: I’d make it again tomorrow. The result doesn’t change what I saw at training.',
     'Q: Was {player} the mistake tonight? · A: If you want a name for the loss, use mine. Not his.',
     'Q: Does {player} keep his spot after that? · A: Team’s picked on Tuesday, same as every week. He’ll be judged on more than one night.',
-    'Q: Did the {player} gamble cost you the game? · A: One selection doesn’t lose a game of Origin. Seventeen blokes and a coach share that.',
+    'Q: Did the {player} gamble cost you the game? · A: One selection doesn’t lose a game of Origin. Nineteen blokes and a coach share that.',
   ],
 }
 

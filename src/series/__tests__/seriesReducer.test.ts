@@ -47,7 +47,7 @@ describe('applyGameResult — records and tally', () => {
     expect(s.games).toHaveLength(1)
     expect(s.games[0]).toMatchObject({
       gameNumber: 1,
-      venueId: 'SUNCORP',
+      venueId: 'ACCOR_SYD',
       seed: gameSeed(7, 1),
       winner: 'QLD',
       qldKickerId: 'q-HB',

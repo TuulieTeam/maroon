@@ -11,6 +11,14 @@
   }
 }
 
+.selection-header {
+  position: relative;
+}
+
+.selection-header .btn-ghost {
+  float: right;
+}
+
 .pool-header {
   display: flex;
   justify-content: space-between;
@@ -115,8 +123,7 @@
 
 .pool-grid {
   display: grid;
-  /* 240px floor: the card's meta/attr rows grew to the --fs-label size floor. */
-  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  grid-template-columns: 1fr;
   gap: 10px;
 }
 
@@ -124,6 +131,10 @@
   display: flex;
   flex-direction: column;
   gap: 16px;
+}
+
+.kickoff-bar .btn-ghost {
+  background: var(--surface);
 }
 
 .kickoff-bar {

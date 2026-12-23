@@ -1,0 +1,34 @@
+.pitch {
+  border: 1px solid var(--surface-line);
+  background: #14060c;
+}
+
+.pitch-canvas {
+  display: block;
+  width: 100%;
+  height: auto;
+  image-rendering: pixelated;
+}
+
+.pitch-ends {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 4px 10px;
+  font-size: var(--fs-label);
+  color: var(--text-dim);
+}
+
+.pitch-qld {
+  color: var(--gold);
+}
+
+.pitch-nsw {
+  color: var(--blue-text);
+}
+
+.pitch-venue {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}

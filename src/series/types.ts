@@ -1,5 +1,5 @@
 import type { Position } from '../data/types'
-import type { Score, Side, VenueId } from '../engine'
+import type { IconicMoment, PlayerOfMatch, Score, Side, VenueId } from '../engine'
 import type { Difficulty } from './difficulty'
 
 /** Re-exported from the engine, where `deriveWrap` lives (the booth needs it at broadcast time). */
@@ -47,6 +47,11 @@ export interface SeriesGameRecord {
   qldKickerId: string
   finalScore: Score
   winner: Side | 'DRAW'
+  /** What the series remembers about the night. Optional: older saves only kept the score. */
+  playerOfMatch?: PlayerOfMatch
+  iconicMoment?: IconicMoment
+  /** The pre-match address, so the same one never runs twice in a series. */
+  speechTitle?: string
 }
 
 /**

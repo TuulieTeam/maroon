@@ -24,6 +24,7 @@ import { FeatCabinet } from '../components/FeatCabinet'
 import { HotSeat } from '../components/HotSeat'
 import { Wordmark } from '../components/Wordmark'
 import { STAKES_SHORT } from '../seriesStakes'
+import { ShieldScene } from '../components/ShieldScene'
 import './SeriesHubScreen.css'
 
 interface SeriesHubScreenProps {
@@ -33,12 +34,16 @@ interface SeriesHubScreenProps {
   careerSummary: CareerSummary
   /** The series MVP, available only when the series is complete and the POTMs were seen this session. */
   seriesMvp: PlayerOfMatch | null
+  /** Back to the front gate. */
+  onMenu: () => void
   /** Pick the side for the next game (or the dead rubber). */
   onPick: () => void
   /** Close out a clinched series without playing the dead rubber. */
   onSkipDeadRubber: () => void
   /** End the season: run the off-season (aging, retirements) and open the next year's campaign. */
   onRunOffseason: () => void
+  /** The off-season has already been run for this series (the page was reloaded part-way through it). */
+  seasonClosed?: boolean
   /** The dynasty's calendar + archive — drives the year strip. */
   dynasty: DynastyState
   /** The current year's resolved roster (feeds the form guide). */
@@ -81,9 +86,11 @@ export function SeriesHubScreen({
   currentContext,
   careerSummary,
   seriesMvp,
+  onMenu,
   onPick,
   onSkipDeadRubber,
   onRunOffseason,
+  seasonClosed = false,
   dynasty,
   roster,
   daily,
@@ -125,6 +132,9 @@ export function SeriesHubScreen({
 
   return (
     <div className="app-shell hub-screen">
+      <button type="button" className="btn-ghost hub-menu" onClick={onMenu}>
+        Menu
+      </button>
       <Wordmark sub={`${dynasty.currentYear} season`} />
       <header className="hub-header">
         <p className="hub-kicker">{complete ? 'Series Complete' : 'State of Origin Series'}</p>
@@ -134,6 +144,8 @@ export function SeriesHubScreen({
           {complete ? shieldHeadline(state) : 'THE SERIES'}
         </h1>
       </header>
+
+      {complete && state.seriesWinner && <ShieldScene winner={state.seriesWinner} />}
 
       <DynastyTimeline
         dynasty={dynasty}
@@ -145,6 +157,23 @@ export function SeriesHubScreen({
       <TheEight streak={streak} />
 
       <SeriesScoreboard state={state} upcoming={upcoming} />
+
+      {complete ? null : deadRubberPending ? (
+        <div className="hub-actions">
+          <button className="btn-primary" onClick={onPick}>
+            Play the dead rubber · {nextLabel}
+          </button>
+          <button className="btn-ghost" onClick={onSkipDeadRubber}>
+            Skip to the series wrap
+          </button>
+        </div>
+      ) : (
+        <div className="hub-actions">
+          <button className="btn-primary" onClick={onPick}>
+            Pick your side for {nextLabel}
+          </button>
+        </div>
+      )}
 
       {!complete && (
         <p className="hub-opponent">
@@ -169,26 +198,11 @@ export function SeriesHubScreen({
           <ShareCard text={buildShareCard(state, seriesMvp, newFeatNames, eraLine)} />
           <div className="hub-actions">
             <button className="btn-primary" onClick={onRunOffseason}>
-              End the season · run the off-season
+              {seasonClosed ? `Begin the ${dynasty.currentYear} campaign` : 'End the season · run the off-season'}
             </button>
           </div>
         </>
-      ) : deadRubberPending ? (
-        <div className="hub-actions">
-          <button className="btn-primary" onClick={onPick}>
-            Play the dead rubber · {nextLabel}
-          </button>
-          <button className="btn-ghost" onClick={onSkipDeadRubber}>
-            Skip to the series wrap
-          </button>
-        </div>
-      ) : (
-        <div className="hub-actions">
-          <button className="btn-primary" onClick={onPick}>
-            Pick your side for {nextLabel}
-          </button>
-        </div>
-      )}
+      ) : null}
 
       {spotlight === 'chase' && chaseBlock}
 

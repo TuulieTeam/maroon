@@ -57,9 +57,8 @@ export function resolveRoster(base: Player[], overlay: YearOverlay, year: number
         // A 30+ man reads as the veteran he now is; younger men keep their authored identity.
         tag: age >= 30 ? 'veteran' : p.tag,
         status: 'available',
-        formNote: debutsThisYear
-          ? p.formNote
-          : `Age ${age} in ${year} — season ${year - startYear + 1} of your dynasty.`,
+        // The age is news once he's getting on. On every card, every year, it's just noise.
+        formNote: debutsThisYear ? p.formNote : age >= 33 ? `${age} this year. There aren’t many of these left in him.` : undefined,
       }
     })
 }

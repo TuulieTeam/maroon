@@ -24,7 +24,7 @@ export type {
   PhaseBucket,
   IconicMoment,
 } from './types'
-export { simulateMatch } from './simulate'
+export { attackEdges, simulateMatch } from './simulate'
 export { pickIconicMoment, renderIconicLine, iconicMomentSegment } from './iconicMoment'
 export { makeRng, chance, pick, gauss } from './rng'
 export type { Rng } from './rng'
@@ -38,3 +38,18 @@ export type { CommentaryContext, CommentaryInput } from './commentary'
 export { buildBroadcast, yourEdgeFor, yourEdgePhrase } from './broadcast'
 export { PERSONAS, MAROONS_VOICES, BLUES_VOICES } from './personas'
 export type { Persona, PersonaId, PersonaRole } from './personas'
+export { COACHING, DEFAULT_PLAN, goalOdds } from './coaching'
+export type {
+  AttackFocus,
+  AttackStyle,
+  BenchSnapshot,
+  CoachCall,
+  CoachingSetup,
+  Decision,
+  DecisionKind,
+  DecisionOption,
+  DefenceStyle,
+  GamePlan,
+  LiveState,
+  TeamTalk,
+} from './coaching'

@@ -399,9 +399,9 @@ const PRE_GAMBLE_DANIKA = [
 ]
 
 const PRE_NO_GAMBLE_DANIKA = [
-  "It's a settled, full-strength Queensland side and the mood trackside is calm and confident. No injury clouds, no late dramas — they just want the whistle to blow.",
-  "No late changes, no dramas down here — Queensland are at full strength and itching to get into it. The crowd's already deafening.",
-  "Trackside it's all business for Queensland — a clean team sheet, everyone fit, and a {ground} crowd ready to lift them from the first whistle.",
+  "No late changes to the Queensland side and the mood trackside is calm and confident. No dramas in the warm-up — they just want the whistle to blow.",
+  "No late changes, no dramas down here — the nineteen Queensland named are the nineteen who'll play, and they're itching to get into it. The crowd's already deafening.",
+  "Trackside it's all business for Queensland — a clean team sheet, everyone through the warm-up, and {ground} already on its feet.",
 ]
 
 const PRE_PREDICT_BRACEY = [
@@ -450,15 +450,15 @@ const SERIES_WRAP_CLAUSE: Record<SeriesWrap, string> = {
 }
 
 const PRE_OPEN_BRACEY_SERIES = [
-  'Good evening and welcome to {stadium} for {gameLabel} — the cauldron is full, the air is electric, and Queensland have named their hand. {seriesStakes} {fe} and {hb} steer the ship tonight.',
+  'Good evening and welcome to {stadium} for {gameLabel} — {crowd}, the air electric, and Queensland have named their hand. {seriesStakes} {fe} and {hb} steer the ship tonight.',
   "Welcome in. It's State of Origin, it's {city}, and it doesn't get any bigger. {seriesStakes} Queensland go with {fe} at five-eighth and {hb} at halfback — let's get the desk's read.",
-  '{gameLabel} from {stadium}, a Maroon sea, and the shield on the line. {seriesStakes} {hb} has the keys at halfback for Queensland — we will unpack it all before kick off.',
+  '{gameLabel} from {stadium}, {crowd}, and not a spare seat in the place. {seriesStakes} {hb} has the keys at halfback for Queensland — we will unpack it all before kick off.',
 ]
 
 const PRE_PREDICT_BRACEY_SERIES = [
   "So there it is — {seriesStakes} The danger's {threatPhrase}, the key's that Queensland spine. Strap in. KICK OFF moments away.",
   "Everything points to a tight one decided on the edges. {seriesStakes} The Maroons faithful are ready. Let's play some Origin football.",
-  "The desk is split, the crowd is not. {gameLabel} from {stadium} — {seriesStakes} here we go. Over to the middle for the kick off.",
+  "The desk is split. {gameLabel} from {stadium} — {seriesStakes} here we go. Over to the middle for the kick off.",
 ]
 
 // ---- HALF-TIME ----
@@ -578,8 +578,8 @@ const POST_POTM_BRACEY = [
 const POST_VERDICT: Partial<Record<PersonaId, string[]>> = {
   // QLD-leaning (used when Queensland win)
   lockyer: [
-    "That's a proud Queensland performance. They held their nerve, fixed the things that needed fixing, and {decider} got sorted when it counted. Thoroughly deserved.",
-    "Composure won that for the Maroons. They were patient, they trusted their spine, and {decider} stopped being the problem it threatened to be. Big result.",
+    "That's a proud Queensland performance. They held their nerve and fixed the things that needed fixing. {decider} Thoroughly deserved.",
+    "Composure won that for the Maroons. They were patient and they trusted their spine. {decider} Big result.",
     "Queensland did it the hard way and the right way. {decider} The forwards laid the platform and the class told late — that's Origin football.",
   ],
   thurston: [
@@ -588,7 +588,7 @@ const POST_VERDICT: Partial<Record<PersonaId, string[]>> = {
     "Unbelievable scenes! Queensland dug deep, the crowd lifted them, and they got the job done. {decider} Pure Origin.",
   ],
   smith: [
-    "Queensland controlled the controllables. They completed their sets, won the middle, and {decider} The result followed the process — that's how you win Origin.",
+    "Queensland controlled the controllables. They completed their sets and won the middle. {decider} The result followed the process — that's how you win Origin.",
     "Dry as it sounds, that was a game-management win. {decider} Queensland did the simple things better for longer. Job done.",
     "The Maroons earned that through the middle. {decider} Win the ruck, hold the ball, let the halves play — it's not complicated, and they did it.",
   ],
@@ -678,13 +678,25 @@ function seriesBoothVars(setup: MatchSetup, winner: Side | 'DRAW'): SeriesBooth 
   return {
     isSeries: true,
     vars: {
-      gameLabel: originLabel(s.gameNumber),
+      gameLabel: s.oneOff ? 'State of Origin' : originLabel(s.gameNumber),
       stadium: s.venue.stadium,
       ground: s.venue.groundShort,
       city: s.venue.city,
-      seriesStakes: SERIES_STAKES_CLAUSE[s.stakes],
+      crowd:
+        s.venue.id === 'MCG'
+          ? 'the crowd split down the middle'
+          : s.venue.homeSide === 'QLD'
+            ? 'a Maroon sea'
+            : 'a wall of sky blue with pockets of Maroon',
+      seriesStakes: s.oneOff ? 'One match, one crack at it.' : SERIES_STAKES_CLAUSE[s.stakes],
     },
-    wrapMood: SERIES_WRAP_CLAUSE[deriveWrap(s.gameNumber, s.seriesScore, winner)],
+    wrapMood: s.oneOff
+      ? winner === 'QLD'
+        ? `Queensland have done it in ${s.venue.city}.`
+        : winner === 'NSW'
+          ? `The Blues have done it in ${s.venue.city}.`
+          : 'Honours even. They couldn’t be separated.'
+      : SERIES_WRAP_CLAUSE[deriveWrap(s.gameNumber, s.seriesScore, winner)],
   }
 }
 
@@ -798,7 +810,9 @@ export function buildBroadcast(
   // ---- POST-GAME ----
   // Same clean QLD-POV phrasing as half-time — name the edge once, no double-translation.
   const decider = post.deciderEdge
-    ? `New South Wales did their damage down ${yourEdgePhrase(post.deciderEdge)} — that was the difference.`
+    ? post.winner === 'QLD'
+      ? `New South Wales found some room down ${yourEdgePhrase(post.deciderEdge)}, and it still wasn't enough.`
+      : `New South Wales did their damage down ${yourEdgePhrase(post.deciderEdge)} — that was the difference.`
     : `Queensland's defence held up across the park, and that was the platform.`
   const wrapMood = sb.isSeries
     ? (sb.wrapMood as string)
@@ -811,7 +825,7 @@ export function buildBroadcast(
     post.winner === 'QLD'
       ? 'pure Maroon joy — players, staff and fans as one.'
       : post.winner === 'NSW'
-        ? 'a stunned Queensland crowd and jubilant Blues.'
+        ? `${sb.isSeries && setup.series?.venue.homeSide === 'NSW' ? 'Blues fans three deep on the fence and Maroons players sitting where they fell' : 'a stunned Queensland crowd and jubilant Blues'}.`
         : 'a strange, exhausted stillness — nobody quite sure how to feel.'
 
   const postVars: Vars = {

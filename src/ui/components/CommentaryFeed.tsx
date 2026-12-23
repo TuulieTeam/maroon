@@ -1,13 +1,24 @@
-import { useEffect, useRef, useState } from 'react'
+import { useLayoutEffect, useRef, useState } from 'react'
 import type { MatchEvent } from '../../engine'
 import './CommentaryFeed.css'
 
 interface CommentaryFeedProps {
   events: MatchEvent[]
+  /** Show your calls in the log (they're noise when the assistant is making them). */
+  showCalls: boolean
 }
 
 /** How close to the bottom (px) still counts as "watching live" and keeps the feed auto-scrolling. */
 const STICK_THRESHOLD = 48
+
+const MAJOR = new Set(['HALF_TIME', 'FULL_TIME', 'GOLDEN_POINT', 'FIELD_GOAL', 'PENALTY_GOAL', 'CHALLENGE_WON', 'CHALLENGE_LOST'])
+
+/** A call reads as what you decided, not as the question all over again. */
+function lineText(event: MatchEvent): string {
+  if (event.type !== 'DECISION') return event.commentary
+  const chosen = event.decision?.options.find((o) => o.id === event.chosen)
+  return `${event.decision?.title.replace(/[?.]?$/, (m) => m || '.')} Your call: ${chosen?.label.toLowerCase()}.`
+}
 
 function lineClass(event: MatchEvent): string {
   const classes = ['commentary-line']
@@ -16,7 +27,8 @@ function lineClass(event: MatchEvent): string {
   if (event.type === 'PENALTY') classes.push('penalty')
   if (event.type === 'INTERCHANGE') classes.push('interchange')
   if (event.type === 'LINE_BREAK' || event.type === 'HALF_BREAK') classes.push('break')
-  if (event.type === 'HALF_TIME' || event.type === 'FULL_TIME') classes.push('major')
+  if (event.type === 'TACTICS' || event.type === 'DECISION') classes.push(event.side === 'QLD' ? 'box' : 'box blues')
+  if (MAJOR.has(event.type)) classes.push('major')
   return classes.join(' ')
 }
 
@@ -26,13 +38,15 @@ function lineClass(event: MatchEvent): string {
  * a "Jump to live" pill returns you to the action. Only this region scrolls when the pointer is over
  * it, so the page still scrolls normally elsewhere.
  */
-export function CommentaryFeed({ events }: CommentaryFeedProps) {
+export function CommentaryFeed({ events: all, showCalls }: CommentaryFeedProps) {
+  const events = all.filter((e) => e.type !== 'DECISION' || showCalls)
   const scrollRef = useRef<HTMLDivElement>(null)
   const stick = useRef(true)
+  const lastTop = useRef(0)
   const [showJump, setShowJump] = useState(false)
 
   // Chase the live edge when a new call arrives — but only while the viewer is parked at the bottom.
-  useEffect(() => {
+  useLayoutEffect(() => {
     const el = scrollRef.current
     if (el && stick.current) el.scrollTop = el.scrollHeight
   }, [events.length])
@@ -41,8 +55,12 @@ export function CommentaryFeed({ events }: CommentaryFeedProps) {
     const el = scrollRef.current
     if (!el) return
     const atBottom = el.scrollHeight - el.scrollTop - el.clientHeight < STICK_THRESHOLD
-    stick.current = atBottom
-    setShowJump(!atBottom)
+    // Only a scroll UP is the viewer's doing. At 4x the next line can land before the browser reports
+    // our own scroll, which then looks short of the bottom and used to strand the feed for good.
+    if (atBottom) stick.current = true
+    else if (el.scrollTop < lastTop.current) stick.current = false
+    lastTop.current = el.scrollTop
+    setShowJump(!stick.current)
   }
 
   const jumpToLive = () => {
@@ -71,7 +89,7 @@ export function CommentaryFeed({ events }: CommentaryFeedProps) {
               <span className="commentary-minute">{event.minute}&apos;</span>
               <span className="commentary-text">
                 {showSpeaker && <span className={speakerClass}>{event.persona}</span>}
-                {event.commentary}
+                {lineText(event)}
               </span>
             </div>
           )

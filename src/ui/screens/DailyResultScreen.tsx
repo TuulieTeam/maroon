@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react'
 import type { MatchResult } from '../../engine'
 import { buildDailyShareCard, buildGauntletShareCard, challengeFromSeed, dailySeed, formatDateKey, twistById } from '../../daily'
 import type { DailyRecord, DailySummary } from '../../daily'
@@ -12,6 +13,8 @@ import './DailyScreens.css'
 
 interface DailyResultScreenProps {
   result: MatchResult
+  /** What the match would have been, had you called it differently. */
+  doors?: ReactNode
   /** Today's ledger record (already folded in when this screen shows). */
   record: DailyRecord
   /** Streak read AFTER today's result — the number this screen exists to reveal. */
@@ -54,7 +57,7 @@ function streakLine(summary: DailySummary, won: boolean): string {
  * that brings you back: today's verdict, what it did to the streak, the copyable brag, and the door
  * back to the hub (where the countdown to tomorrow's Daily is already running).
  */
-export function DailyResultScreen({ result, record, summary, featMints = [], nearMisses = [], onContinue }: DailyResultScreenProps) {
+export function DailyResultScreen({ result, doors, record, summary, featMints = [], nearMisses = [], onContinue }: DailyResultScreenProps) {
   const v = verdict(result)
   const twist = twistById(record.twistId)
   const potm = result.playerOfMatch
@@ -86,6 +89,8 @@ export function DailyResultScreen({ result, record, summary, featMints = [], nea
 
       <FeatToast mints={featMints} />
       <NearMissLines misses={nearMisses} />
+
+      {doors}
 
       {result.iconicMoment && (
         <div className={`iconic-moment ${result.iconicMoment.side.toLowerCase()}`}>

@@ -29,6 +29,7 @@ function match(over: {
     stats: {
       tries: { QLD: 3, NSW: over.nswTries ?? 2 },
       fieldGoals: { QLD: over.qldFieldGoals ?? 0, NSW: 0 },
+      twoPointFieldGoals: { QLD: 0, NSW: 0 },
       players: {
         hero: { id: 'hero', name: 'Hammer', side: 'QLD', tries: over.heroTries ?? 1 },
       },

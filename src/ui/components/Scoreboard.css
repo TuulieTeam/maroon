@@ -5,7 +5,7 @@
   background: linear-gradient(180deg, var(--maroon-deep), var(--surface));
   border: 1px solid var(--surface-line);
   border-radius: var(--radius);
-  padding: 14px 18px;
+  padding: 8px 18px 10px;
   box-shadow: var(--shadow);
 }
 
@@ -17,7 +17,19 @@
 }
 
 .score-team {
-  text-align: center;
+  display: flex;
+  align-items: center;
+  gap: 18px;
+}
+
+.score-team.qld {
+  justify-content: flex-end;
+}
+
+/* Mirror NSW so both scores sit either side of the clock. */
+.score-team.nsw {
+  flex-direction: row-reverse;
+  justify-content: flex-end;
 }
 
 .score-team .team-name {
@@ -62,12 +74,14 @@
 }
 
 .score-clock {
+  min-width: 11ch;
   text-align: center;
 }
 
 .clock-time {
   font-family: var(--font-pixel);
   font-size: 1.7rem;
+  line-height: 1;
   font-variant-numeric: tabular-nums;
 }
 
@@ -82,7 +96,7 @@
   display: flex;
   justify-content: center;
   gap: 16px;
-  margin-top: 10px;
+  margin-top: 6px;
   font-size: var(--fs-sub);
   color: var(--text-dim);
 }
@@ -94,4 +108,34 @@
 .scoreboard-detail .poss-nsw {
   color: var(--blue-text);
   font-weight: 700;
+}
+
+/* Who's on top: maroon pushes right, blue pushes left. */
+.momentum {
+  position: relative;
+  height: 6px;
+  margin-top: 8px;
+  background: var(--blue);
+}
+
+.momentum-qld {
+  display: block;
+  height: 100%;
+  background: var(--maroon-bright);
+  border-right: 2px solid var(--gold);
+  transition: width 0.5s ease-out;
+}
+
+@media (max-width: 480px) {
+  .scoreboard {
+    padding: 6px 10px 8px;
+  }
+
+  .score-team {
+    gap: 10px;
+  }
+
+  .score-team .team-score {
+    font-size: 2.3rem;
+  }
 }

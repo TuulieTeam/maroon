@@ -230,7 +230,9 @@ describe('dynasty — resolved rosters', () => {
     expect(ponga.attrs.attack).toBe(30) // floor
     expect(ponga.attrs.speed).toBe(99) // ceiling
     expect(ponga.status).toBe('available')
-    expect(ponga.formNote).toContain(String(START + 3))
+    // The 2026 note is gone; only men near the end get a new one.
+    expect(ponga.formNote).toBeUndefined()
+    expect(roster.find((p) => p.id === 'holmes')!.formNote).toContain('34 this year')
     // Coates (injured in 2026) reports fit in a later year.
     expect(roster.find((p) => p.id === 'coates')!.status).toBe('available')
   })

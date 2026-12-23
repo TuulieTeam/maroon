@@ -50,42 +50,43 @@ describe('causal chain: weak left centre is targeted by NSW right edge', () => {
   })
 })
 
-describe('bench quality affects late-match defence (interchange addendum)', () => {
+describe('bench quality affects defence once the bench is on (interchange addendum)', () => {
   const N = 160
 
   // Bench forwards rotate into the MIDDLE channel (PL/PR/HK/LK), so the bench's defensive
-  // quality shows up most directly as NSW middle tries conceded in the back 20 minutes.
+  // quality shows up most directly as NSW middle tries conceded once they start coming on (~20').
+  // Not just the last 20: this fixture is a mismatch, and a side that far clear manages the clock late.
   // Under the 2026 rules only the 4 USABLE bench (INT1–4) enter in a normal match, so only those
   // four carry the tested quality; INT5/INT6 stay neutral (they never come on without an unlock).
-  function lateMiddleNswTries(benchDefence: number): number {
+  function benchMiddleNswTries(benchDefence: number): number {
     const bench: Player[] = [
       { ...makePlayer('b1', benchDefence, { attack: 72 }), naturalPositions: ['PR', 'PL', 'LK'] },
       { ...makePlayer('b2', benchDefence, { attack: 72 }), naturalPositions: ['PL', 'PR', 'LK'] },
       { ...makePlayer('b3', benchDefence, { attack: 72 }), naturalPositions: ['LK', 'PL', 'PR'] },
       { ...makePlayer('b4', benchDefence, { attack: 72 }), naturalPositions: ['PL', 'PR', 'LK'] },
     ]
-    let lateMiddle = 0
+    let middle = 0
     for (let seed = 0; seed < N; seed++) {
       const result = simulateMatch(
         defaultSetup({ INT1: bench[0], INT2: bench[1], INT3: bench[2], INT4: bench[3] }),
         seed,
       )
-      lateMiddle += result.events.filter(
-        (e) => e.type === 'TRY' && e.side === 'NSW' && e.channel === 'MIDDLE' && e.minute >= 60,
+      middle += result.events.filter(
+        (e) => e.type === 'TRY' && e.side === 'NSW' && e.channel === 'MIDDLE' && e.minute >= 20,
       ).length
     }
-    return lateMiddle / N
+    return middle / N
   }
 
-  it('a fresh, strong bench concedes fewer late NSW middle tries than a weak bench', () => {
-    const weakBench = lateMiddleNswTries(28)
-    const strongBench = lateMiddleNswTries(95)
+  it('a fresh, strong bench concedes fewer NSW middle tries than a weak bench', () => {
+    const weakBench = benchMiddleNswTries(28)
+    const strongBench = benchMiddleNswTries(95)
      
     console.log(
-      `[bench] late(60-80) NSW MIDDLE tries weakBench=${weakBench.toFixed(3)} ` +
+      `[bench] (20-80) NSW MIDDLE tries weakBench=${weakBench.toFixed(3)} ` +
         `strongBench=${strongBench.toFixed(3)} (N=${N})`,
     )
     expect(strongBench).toBeLessThan(weakBench)
-    expect(weakBench - strongBench).toBeGreaterThan(0.15)
+    expect(weakBench - strongBench).toBeGreaterThan(0.3)
   })
 })

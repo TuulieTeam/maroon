@@ -41,7 +41,8 @@ describe('simulateMatch invariants', () => {
 
       for (const e of events) {
         expect(e.minute).toBeGreaterThanOrEqual(0)
-        expect(e.minute).toBeLessThanOrEqual(80)
+        // Only golden point runs past eighty.
+        expect(e.minute).toBeLessThanOrEqual(events.some((x) => x.type === 'GOLDEN_POINT') ? 100 : 80)
       }
 
       let prevQld = 0

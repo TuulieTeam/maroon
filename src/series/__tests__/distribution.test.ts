@@ -2,17 +2,17 @@ import { describe, expect, it } from 'vitest'
 import { buildAutoLineup } from '../../data/autoSelect'
 import { bluesById, BLUES_IDS } from '../../data/bluesVariants'
 import { QLD_SQUAD } from '../../data/qldSquad'
-import { STARTING_FORM, STARTING_INJURY } from '../../data/startingForm'
+import { NSW_CAMP_FORM, STARTING_FORM, STARTING_INJURY } from '../../data/startingForm'
 import type { Player, Position } from '../../data/types'
 import { simulateMatch } from '../../engine'
 import type { SelectedTeam, VenueId } from '../../engine'
-import { CONDITIONS_TUNING } from '../conditions'
+import { CONDITIONS_TUNING, formRatingToDelta } from '../conditions'
 import { VENUES } from '../venues'
 
 /**
  * SCORE-SHAPE GUARD — "generally realistic, with the occasional real-life blowout, but never a
  * cricket score". Buckets the margin + total distribution over the full real-game-1 seed grid
- * (starting form on QLD + home edge + every venue + every Blues variant = a fixed, deterministic
+ * (starting form on both sides + home edge + every venue + every Blues variant = a fixed, deterministic
  * 1,080-game sample, so the min/max are CONSTANTS, safe to pin). This is the scenario with the
  * fattest natural tail (hot starting form stacks with the home edge), so it's the honest ceiling
  * guard. The game-management dampener (TUNING.gameManagement) is what keeps the tail here honest —
@@ -44,13 +44,14 @@ describe('score-shape — realistic spread, occasional blowout, no cricket score
   for (const vid of venues) {
     for (const variant of BLUES_IDS) {
       const opp = bluesById(variant)
+      const blues = Object.fromEntries(Object.values(opp.lineup).map((p) => [p.id, formRatingToDelta(NSW_CAMP_FORM)]))
       for (let seed = 1; seed <= 120; seed++) {
         const r = simulateMatch(
           {
             qld,
-            nsw: { side: 'NSW', lineup: { ...opp.lineup }, kickerId: opp.kickerId, edgeThreats: opp.edgeThreats },
+            nsw: { side: 'NSW', lineup: { ...opp.lineup }, kickerId: opp.kickerId, edgeThreats: opp.edgeThreats, defence: opp.defence },
             series: { gameNumber: 1, seriesScore: { qld: 0, nsw: 0 }, venue: VENUES[vid], stakes: 'OPENER' },
-            form,
+            form: { ...form, ...blues },
           },
           seed,
         )
@@ -89,6 +90,7 @@ describe('score-shape — realistic spread, occasional blowout, no cricket score
     expect(report.drubbing35).toBeLessThanOrEqual(0.04)
     expect(report.maxMargin).toBeLessThanOrEqual(50)
     expect(report.maxTotal).toBeLessThanOrEqual(88)
+    // Sixty happens about once a decade of Origin (44-24 at the MCG in 2026): rare, never routine.
     expect(report.over60).toBeLessThanOrEqual(0.03)
   })
 })
