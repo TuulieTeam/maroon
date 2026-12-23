@@ -3,14 +3,15 @@ import type { BluesTeamSheet } from './data/bluesVariants'
 import type { Position } from './data/types'
 import { originLabel, simulateMatch } from './engine'
 import type { GamePlan, MatchResult, MatchSetup, SelectedTeam } from './engine'
-import { loadPlan, savePlan } from './match/fixture'
+import { loadPlan, playFixture, savePlan } from './match/fixture'
 import type { CoachLog, Fixture } from './match/fixture'
+import { readCount } from './match/reads'
 import { scoutingLine } from './match/scouting'
 import { buildPressConference, deriveStorylines, postGameBackPage, preGameBackPage, pressureBand } from './coach'
 import type { BackPage, BoardOutcome, PressExchange, Storyline } from './coach'
 import { useCoach } from './coach/useCoach'
-import { dailyKey, gauntletFromParam, recordDaily, summariseDaily } from './daily'
-import type { DailyChallenge } from './daily'
+import { NEW_DUEL, challengeFromSeed, dailyKey, duelFromParams, duelQuery, firstGo, gauntletFromParam, goAt, nextLegSeed, recordDaily, summariseDaily } from './daily'
+import type { DailyChallenge, Duel, Turn } from './daily'
 import { useDaily } from './daily/useDaily'
 import { dynastySeriesSeed, eraCardLine, shieldStreak } from './dynasty'
 import type { OffseasonReport, StreakFacts } from './dynasty'
@@ -50,6 +51,7 @@ import { DailyResultScreen } from './ui/screens/DailyResultScreen'
 import { OffseasonScreen } from './ui/screens/OffseasonScreen'
 import { GauntletResultScreen } from './ui/screens/GauntletResultScreen'
 import { ScenarioResultScreen } from './ui/screens/ScenarioResultScreen'
+import { Highlights } from './ui/components/Highlights'
 import { SlidingDoors } from './ui/components/SlidingDoors'
 import { STAKES_SHORT } from './ui/seriesStakes'
 
@@ -126,9 +128,11 @@ export default function App() {
 
   // A mate's ?g= link jumps straight into the Gauntlet (browsing costs nothing — it's ephemeral).
   // Everyone else comes in through the front gate, which knows what they were up to.
-  const [gauntlet] = useState<DailyChallenge | null>(() =>
+  const [gauntlet, setGauntlet] = useState<DailyChallenge | null>(() =>
     gauntletFromParam(new URLSearchParams(window.location.search).get('g')),
   )
+  const [duel, setDuel] = useState<Duel>(() => duelFromParams(new URLSearchParams(window.location.search)))
+  const [myGo, setMyGo] = useState<Turn | null>(null)
   const [phase, setPhase] = useState<Phase>(() =>
     gauntlet ? 'gauntlet-select' : 'title',
   )
@@ -160,7 +164,15 @@ export default function App() {
     setFixture({ ...match, plan })
     setPhase(live)
   }
-  const doors = coachLog && fixture ? <SlidingDoors fixture={fixture} log={coachLog} /> : null
+  const played = useMemo(() => (coachLog && fixture ? playFixture(fixture, coachLog.calls) : null), [coachLog, fixture])
+  // Once more with the tries, then what might have been.
+  const doors =
+    played && coachLog && fixture ? (
+      <>
+        <Highlights result={played} venue={fixture.setup.series?.venue} />
+        <SlidingDoors fixture={fixture} log={coachLog} />
+      </>
+    ) : null
   const preGame = match ? { plan, onPlan: choosePlan, scouting: scoutingLine(match.setup) } : null
 
   const [gauntletResult, setGauntletResult] = useState<MatchResult | null>(null)
@@ -169,8 +181,17 @@ export default function App() {
   const exitGauntlet = useCallback(() => {
     window.history.replaceState(null, '', window.location.pathname)
     setGauntletResult(null)
-    setPhase(state.games.length === 0 && state.status === 'in-progress' ? 'select' : 'hub')
-  }, [state.games.length, state.status])
+    setPhase('title')
+  }, [])
+
+  /** You go first in a match nobody has seen: a brand new duel, or the next leg of one. */
+  const setTheMark = useCallback((seed: number, against: Duel) => {
+    window.history.replaceState(null, '', window.location.pathname + duelQuery(seed, against))
+    setGauntlet(challengeFromSeed(seed, 'gauntlet'))
+    setDuel(against)
+    setGauntletResult(null)
+    setPhase('gauntlet-select')
+  }, [])
 
   // Lock in a Gauntlet side — the same boundary composition as the Daily, nothing persisted.
   const handleGauntletKickOff = useCallback(
@@ -571,8 +592,11 @@ export default function App() {
     return (
       <DailySelectionScreen
         challenge={gauntlet}
+        key={gauntlet.seed}
         summary={daily.summary}
         mode="gauntlet"
+        duel={duel}
+        played={goAt(gauntlet.seed)}
         onKickOff={handleGauntletKickOff}
         onBack={exitGauntlet}
       />
@@ -583,9 +607,9 @@ export default function App() {
     return (
       <PreGameScreen
         result={gauntletResult}
-        gameLabel="The Gauntlet"
+        gameLabel="Best of three"
         venueName={gauntlet.venue.stadium}
-        stakesLabel={`⚡ ${gauntlet.twist.label} · same match as your mate`}
+        stakesLabel={`⚡ ${gauntlet.twist.label}${duel.theirs ? ` · ${duel.rival ?? 'your mate'} finished ${duel.theirs.score.qld}–${duel.theirs.score.nsw}` : ''}`}
         {...preGame}
         onKickOff={() => kickOff('gauntlet-live')}
       />
@@ -597,20 +621,31 @@ export default function App() {
       <LiveMatchScreen
         key={`gauntlet-${gauntlet.seed}`}
         fixture={fixture}
-        gameLabel="The Gauntlet"
+        gameLabel="Best of three"
         venueName={gauntlet.venue.stadium}
         stakesLabel={`⚡ ${gauntlet.twist.label}`}
         onComplete={(final, log) => {
           setGauntletResult(final)
           setCoachLog(log)
+          setMyGo(firstGo(gauntlet.seed, { score: final.finalScore, reads: readCount(final.events, log.calls) }))
           setPhase('gauntlet-result')
         }}
       />
     )
   }
 
-  if (phase === 'gauntlet-result' && gauntlet && gauntletResult) {
-    return <GauntletResultScreen result={gauntletResult} doors={doors} challenge={gauntlet} onContinue={exitGauntlet} />
+  if (phase === 'gauntlet-result' && gauntlet && gauntletResult && myGo) {
+    return (
+      <GauntletResultScreen
+        result={gauntletResult}
+        doors={doors}
+        challenge={gauntlet}
+        duel={duel}
+        mine={myGo}
+        onNextLeg={(legs) => setTheMark(nextLegSeed(gauntlet.seed), { rival: duel.rival, legs })}
+        onContinue={exitGauntlet}
+      />
+    )
   }
 
   if (phase === 'scenario-select' && activeScenario) {
@@ -745,6 +780,11 @@ export default function App() {
             label: 'Daily Origin',
             detail: daily.todayRecord ? 'Played. Back tomorrow' : 'One match, one attempt',
             onClick: () => setPhase(daily.todayRecord ? 'hub' : 'daily-select'),
+          },
+          {
+            label: 'Challenge a mate',
+            detail: 'Best of three, by text message',
+            onClick: () => setTheMark(Math.floor(Math.random() * 2 ** 32), NEW_DUEL),
           },
           { label: 'This Day in Origin', detail: 'Ten nights to win your way', onClick: () => setPhase('scenarios') },
           ...(fresh ? [{ label: 'The clubhouse', detail: 'Records, feats and the coach’s job', onClick: () => setPhase('hub') }] : []),

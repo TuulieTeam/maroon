@@ -1,0 +1,63 @@
+.highlights {
+  border: 1px solid var(--surface-line);
+  background: var(--surface);
+  text-align: left;
+}
+
+.highlights-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 14px;
+}
+
+.highlights-head h2 {
+  margin: 0;
+  color: var(--gold);
+  font-size: var(--fs-heading);
+}
+
+/* Room for a long call, so the list below doesn't jump as the call changes. */
+.highlights-call {
+  min-height: 5.2em;
+  margin: 0;
+  padding: 8px 14px;
+  font-size: var(--fs-read);
+  line-height: 1.3;
+}
+
+.highlights-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.highlights-list button {
+  display: grid;
+  grid-template-columns: 2.6em minmax(0, 1fr) auto;
+  gap: 8px;
+  width: 100%;
+  min-height: 44px;
+  align-items: center;
+  padding: 6px 14px;
+  background: none;
+  border: 0;
+  border-top: 1px solid var(--surface-line);
+  color: var(--text);
+  font-size: var(--fs-body);
+  text-align: left;
+}
+
+.highlights-list button.nsw {
+  color: var(--blue-text);
+}
+
+.highlights-list button:hover,
+.highlights-list button[aria-current] {
+  background: var(--surface-2);
+}
+
+.highlights-list button[aria-current] {
+  box-shadow: inset 4px 0 0 var(--gold);
+}

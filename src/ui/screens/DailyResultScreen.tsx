@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react'
 import type { MatchResult } from '../../engine'
-import { buildDailyShareCard, buildGauntletShareCard, challengeFromSeed, dailySeed, formatDateKey, twistById } from '../../daily'
+import { NEW_DUEL, buildDailyShareCard, challengeFromSeed, dailySeed, formatDateKey, loadName, throwDownCard, twistById } from '../../daily'
 import type { DailyRecord, DailySummary } from '../../daily'
 import type { FeatMint, NearMiss } from '../../feats'
 import { BroadcastPanel } from '../components/BroadcastPanel'
@@ -61,6 +61,7 @@ export function DailyResultScreen({ result, doors, record, summary, featMints = 
   const v = verdict(result)
   const twist = twistById(record.twistId)
   const potm = result.playerOfMatch
+  const challenge = challengeFromSeed(dailySeed(record.dateKey), record.dateKey)
   const won = result.winner === 'QLD'
   const newFeatNames = featMints.filter((m) => m.isFirst).map((m) => m.def.name)
 
@@ -117,9 +118,10 @@ export function DailyResultScreen({ result, doors, record, summary, featMints = 
 
       <ShareCard text={buildDailyShareCard(record, summary, newFeatNames)} />
 
-      {/* The Gauntlet: throw this EXACT match at a mate — same Blues, same twist, same seed. */}
+      {/* Throw this EXACT match at a mate: same Blues, same twist, same seed, and your score to beat. */}
       <ShareCard
-        text={buildGauntletShareCard(challengeFromSeed(dailySeed(record.dateKey), record.dateKey), record.finalScore, record.winner)}
+        label="Challenge a mate to it"
+        text={throwDownCard(challenge.seed, `at ${challenge.venue.groundShort}`, loadName(), { score: record.finalScore }, NEW_DUEL)}
       />
 
       <div className="result-actions">

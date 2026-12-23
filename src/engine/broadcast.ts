@@ -290,7 +290,7 @@ function derivePostGameFacts(result: MatchResult): PostGameFacts {
     qldWon: winner === 'QLD',
     potm: potm.name,
     potmSide: potm.side,
-    potmLine: `${potm.line.runMetres}m, ${potm.line.tries} tries, ${potm.line.tackles} tackles`,
+    potmLine: `${potm.line.runMetres}m, ${potm.line.tries} ${potm.line.tries === 1 ? 'try' : 'tries'}, ${potm.line.tackles} tackles`,
     deciderEdge: deciderChannel ? yourEdgeFor(deciderChannel) : null,
     deciderChannelLabel: deciderChannel ? CHANNEL_LABEL[deciderChannel] : null,
     turningPoint: deriveTurningPoint(events),

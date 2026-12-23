@@ -67,6 +67,8 @@ export type MatchEventType =
   | 'CHALLENGE_LOST'
   /** A plan reaches the field (yours, or the Blues changing theirs). */
   | 'TACTICS'
+  /** QUEENSLANDER! The cry from the box, once a match. */
+  | 'RALLY'
   /** Level after eighty: next score wins. */
   | 'GOLDEN_POINT'
   /** Live color commentary — an analyst's reply, appended right after a triggering play. */

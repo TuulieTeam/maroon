@@ -169,6 +169,9 @@
 }
 
 .live-pitch {
+  /* Never so tall that it pushes the call you're being asked for off the screen. */
+  width: min(100%, max(320px, (100dvh - 430px) * 2.05));
+  margin-inline: auto;
   position: relative;
 }
 

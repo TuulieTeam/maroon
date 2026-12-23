@@ -60,7 +60,8 @@ export async function slidingDoors(
   for (const call of log.calls) {
     if (call.type !== 'DECIDE') continue
     const event = actual.events[call.atSeq]
-    if (event?.type !== 'DECISION' || !event.decision) continue
+    // A shot at goal is a kick, not a call. "If only you'd kicked it" needs no replay.
+    if (event?.type !== 'DECISION' || !event.decision || event.decision.kind === 'STRIKE') continue
     const mine = event.decision.options.find((o) => o.id === event.chosen)
     for (const other of event.decision.options) {
       if (other.id === event.chosen || !mine) continue

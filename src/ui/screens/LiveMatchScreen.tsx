@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import type { GamePlan, MatchResult } from '../../engine'
+import type { GamePlan, MatchEvent, MatchResult, Strike } from '../../engine'
 import { benchNow } from '../../match/bench'
 import type { CoachLog, Fixture } from '../../match/fixture'
 import { readCount, readOf } from '../../match/reads'
@@ -8,12 +8,15 @@ import { BroadcastPanel } from '../components/BroadcastPanel'
 import { CoachBox } from '../components/CoachBox'
 import { CommentaryFeed } from '../components/CommentaryFeed'
 import { DecisionCard } from '../components/DecisionCard'
+import { KickView } from '../components/KickView'
 import { LiveStatsPanel } from '../components/LiveStatsPanel'
 import { PitchView } from '../components/PitchView'
+import { RallyButton } from '../components/RallyButton'
 import { Scoreboard } from '../components/Scoreboard'
 import { Wordmark } from '../components/Wordmark'
 import { useMatchPlayback } from '../hooks/useMatchPlayback'
 import type { PlaybackSpeed } from '../hooks/useMatchPlayback'
+import { blueCrowdAt } from '../crowd'
 import { MatchSound, loadMuted, saveMuted } from '../sound'
 import './LiveMatchScreen.css'
 
@@ -29,28 +32,45 @@ interface LiveMatchScreenProps {
 
 const SPEEDS: PlaybackSpeed[] = [1, 2, 4]
 const CALLS_KEY = 'maroon.takeCalls.v1'
+const KICKS_KEY = 'maroon.takeKicks.v1'
 
-function loadTakeCalls(): boolean {
+function loadSwitch(key: string, usual: boolean): boolean {
   try {
-    return localStorage.getItem(CALLS_KEY) !== '0'
+    const saved = localStorage.getItem(key)
+    return saved === null ? usual : saved !== '0'
   } catch {
-    return true
+    return usual
   }
 }
 
+function saveSwitch(key: string, on: boolean): void {
+  try {
+    localStorage.setItem(key, on ? '1' : '0')
+  } catch {
+    // The setting just won't be remembered.
+  }
+}
+
+/** A swinging aim is all movement, so anyone who has asked for less of it opts in rather than out. */
+const loadTakeKicks = () => loadSwitch(KICKS_KEY, !window.matchMedia('(prefers-reduced-motion: reduce)').matches)
+
 export function LiveMatchScreen({ fixture, gameLabel, venueName, stakesLabel, onComplete }: LiveMatchScreenProps) {
-  const [takeCalls, setTakeCalls] = useState(loadTakeCalls)
-  const playback = useMatchPlayback(fixture, takeCalls)
-  const { result, calls, revealed, current, done, paused, asking, setPaused, order, answer } = playback
+  const [takeCalls, setTakeCalls] = useState(() => loadSwitch(CALLS_KEY, true))
+  const [takeKicks, setTakeKicks] = useState(loadTakeKicks)
+  const playback = useMatchPlayback(fixture, takeCalls, takeKicks)
+  const { result, calls, revealed, current, done, paused, asking, setPaused, order, answer, foresee } = playback
   const [plan, setPlan] = useState<GamePlan>(fixture.plan)
   const [assistantRunsBench, setAssistantRunsBench] = useState(true)
   const [halfTimeSeen, setHalfTimeSeen] = useState(false)
   const [muted, setMuted] = useState(loadMuted)
-  const venue = fixture.setup.series?.venue
-  const blueCrowd = venue?.id === 'MCG' ? 0.5 : venue?.homeSide === 'NSW' ? 0.75 : 0.2
+  const blueCrowd = blueCrowdAt(fixture.setup.series?.venue)
   const sound = useRef<MatchSound | null>(null)
   const resumeRef = useRef<HTMLButtonElement>(null)
   const pauseRef = useRef<HTMLButtonElement>(null)
+  /** A kick in the air: how it was struck, how it ends, and the event that says so. */
+  const inFlight = useRef<{ strike: Strike; seq: number } | null>(null)
+  /** The last kick to land, kept on screen until play moves on. */
+  const [landed, setLanded] = useState<{ question: MatchEvent; until: number } | null>(null)
 
   const halfTimeOpen = !halfTimeSeen && current.type === 'HALF_TIME'
   const { bench, lapsed } = useMemo(
@@ -60,10 +80,30 @@ export function LiveMatchScreen({ fixture, gameLabel, venueName, stakesLabel, on
   const live = current.live
 
   // The verdict on the call just made hangs over the pitch for the next few plays, then gets out of the way.
-  const lastCall = asking ? undefined : revealed.findLast((e) => e.type === 'DECISION')
+  const lastCall = asking ? undefined : revealed.findLast((e) => e.type === 'DECISION' && e.decision?.kind !== 'STRIKE')
   const answered = lastCall && calls.some((c) => c.type === 'DECIDE' && c.atSeq === lastCall.seq)
   const read = answered && current.seq - lastCall.seq <= 4 ? readOf(lastCall) : undefined
   const tally = read ? readCount(revealed, calls) : null
+
+  const lining = asking?.decision?.kind === 'STRIKE' ? asking : null
+  const kick = lining ?? (landed && current.seq <= landed.until ? landed.question : null)
+  const strike = useCallback(
+    (how: Strike) => {
+      const end = foresee(how)
+      inFlight.current = { strike: how, seq: end.seq }
+      sound.current?.boot()
+      return end.made
+    },
+    [foresee],
+  )
+  const ballLanded = () => {
+    if (!lining || !inFlight.current) return
+    setLanded({ question: lining, until: inFlight.current.seq })
+    answer(inFlight.current.strike, inFlight.current.seq)
+  }
+
+  const cry = revealed.find((e) => e.type === 'RALLY')
+  const rally = useCallback(() => order((atSeq) => ({ type: 'RALLY', atSeq })), [order])
 
   const finish = useCallback(
     () => onComplete(result, { plan: fixture.plan, calls }),
@@ -80,6 +120,9 @@ export function LiveMatchScreen({ fixture, gameLabel, venueName, stakesLabel, on
   useEffect(() => {
     sound.current?.play(current)
   }, [current])
+  useEffect(() => {
+    if (lining) sound.current?.hush()
+  }, [lining])
 
   useEffect(() => {
     if (halfTimeOpen) setPaused(true)
@@ -108,7 +151,7 @@ export function LiveMatchScreen({ fixture, gameLabel, venueName, stakesLabel, on
   // Answering a call or leaving the sheds removes the button you were on. Land on Pause, not the top of the page.
   useEffect(() => {
     if (!asking && !halfTimeOpen && document.activeElement === document.body) pauseRef.current?.focus({ preventScroll: true })
-  }, [asking, halfTimeOpen])
+  }, [asking, halfTimeOpen, kick])
 
   const changePlan = (next: GamePlan) => {
     setPlan(next)
@@ -117,11 +160,11 @@ export function LiveMatchScreen({ fixture, gameLabel, venueName, stakesLabel, on
 
   const toggleCalls = (on: boolean) => {
     setTakeCalls(on)
-    try {
-      localStorage.setItem(CALLS_KEY, on ? '1' : '0')
-    } catch {
-      // The setting just won't be remembered.
-    }
+    saveSwitch(CALLS_KEY, on)
+  }
+  const toggleKicks = (on: boolean) => {
+    setTakeKicks(on)
+    saveSwitch(KICKS_KEY, on)
   }
 
   return (
@@ -155,6 +198,9 @@ export function LiveMatchScreen({ fixture, gameLabel, venueName, stakesLabel, on
         <div className="live-play">
           <div className="live-pitch">
             <PitchView event={current} speed={playback.speed} venueName={venueName} blueCrowd={blueCrowd} />
+            {kick?.decision && (
+              <KickView key={kick.seq} decision={kick.decision} blueCrowd={blueCrowd} onStrike={strike} onLanded={ballLanded} />
+            )}
             <p className="live-verdict-slot" role="status">
               {read && tally && (
                 <span key={lastCall?.seq} className={`live-verdict ${read.right ? 'right' : ''}`}>
@@ -164,7 +210,17 @@ export function LiveMatchScreen({ fixture, gameLabel, venueName, stakesLabel, on
             </p>
           </div>
 
-          {asking?.decision && <DecisionCard key={asking.seq} decision={asking.decision} onChoose={answer} />}
+          {asking?.decision && !lining && <DecisionCard key={asking.seq} decision={asking.decision} onChoose={answer} />}
+
+          {!done && (
+            <RallyButton
+              momentum={live?.momentum ?? 0}
+              calledAt={cry?.minute ?? null}
+              sent={calls.some((c) => c.type === 'RALLY')}
+              disabled={halfTimeOpen}
+              onRally={rally}
+            />
+          )}
 
           <div className="live-controls">
             {done ? (
@@ -232,6 +288,10 @@ export function LiveMatchScreen({ fixture, gameLabel, venueName, stakesLabel, on
           <label className="live-takecalls">
             <input type="checkbox" checked={takeCalls} onChange={(e) => toggleCalls(e.target.checked)} />
             Stop play for the big calls
+          </label>
+          <label className="live-takecalls">
+            <input type="checkbox" checked={takeKicks} onChange={(e) => toggleKicks(e.target.checked)} />
+            Take the shots at goal yourself
           </label>
           <LiveStatsPanel revealed={revealed} />
           <ActiveTeamPanel revealed={revealed} startingLineups={{ QLD: fixture.setup.qld.lineup, NSW: fixture.setup.nsw.lineup }} />

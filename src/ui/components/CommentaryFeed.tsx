@@ -11,7 +11,7 @@ interface CommentaryFeedProps {
 /** How close to the bottom (px) still counts as "watching live" and keeps the feed auto-scrolling. */
 const STICK_THRESHOLD = 48
 
-const MAJOR = new Set(['HALF_TIME', 'FULL_TIME', 'GOLDEN_POINT', 'FIELD_GOAL', 'PENALTY_GOAL', 'CHALLENGE_WON', 'CHALLENGE_LOST'])
+const MAJOR = new Set(['HALF_TIME', 'FULL_TIME', 'GOLDEN_POINT', 'RALLY', 'FIELD_GOAL', 'PENALTY_GOAL', 'CHALLENGE_WON', 'CHALLENGE_LOST'])
 
 /** A call reads as what you decided, not as the question all over again. */
 function lineText(event: MatchEvent): string {
@@ -39,7 +39,8 @@ function lineClass(event: MatchEvent): string {
  * it, so the page still scrolls normally elsewhere.
  */
 export function CommentaryFeed({ events: all, showCalls }: CommentaryFeedProps) {
-  const events = all.filter((e) => e.type !== 'DECISION' || showCalls)
+  // A shot at goal speaks for itself: the line that follows says how it went.
+  const events = all.filter((e) => e.type !== 'DECISION' || (showCalls && e.decision?.kind !== 'STRIKE'))
   const scrollRef = useRef<HTMLDivElement>(null)
   const stick = useRef(true)
   const lastTop = useRef(0)

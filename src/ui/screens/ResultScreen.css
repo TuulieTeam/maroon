@@ -264,3 +264,8 @@
     align-items: center;
   }
 }
+
+/* These float over the page, so nothing should show through them. */
+.result-actions .btn-ghost {
+  background: var(--bg);
+}

@@ -3,12 +3,13 @@ import type { Player, Position } from '../../data/types'
 import { POSITION_META } from '../../data/positions'
 import { QLD_SQUAD } from '../../data/qldSquad'
 import type { SelectedTeam } from '../../engine'
-import type { DailyChallenge, DailySummary } from '../../daily'
-import { formatDateKey } from '../../daily'
+import type { DailyChallenge, DailySummary, Duel, Turn } from '../../daily'
+import { duelCard, formatDateKey, loadName } from '../../daily'
 import { PlayerCard } from '../components/PlayerCard'
 import { FieldLineup } from '../components/FieldLineup'
 import { OppositionPanel } from '../components/OppositionPanel'
 import { MatchupPanel } from '../components/MatchupPanel'
+import { ShareCard } from '../components/ShareCard'
 import { Wordmark } from '../components/Wordmark'
 import { useSquadSelection } from '../hooks/useSquadSelection'
 import './SelectionScreen.css'
@@ -25,6 +26,10 @@ interface DailySelectionScreenProps {
   mode?: 'daily' | 'gauntlet' | 'scenario'
   /** A scenario's win condition, framed on the challenge card ("🎯 Win and hold NSW under 12"). */
   winLine?: string
+  /** Who you're up against, and what they did in this match. */
+  duel?: Duel
+  /** You've already had your go at this one. */
+  played?: Turn
 }
 
 /**
@@ -33,7 +38,7 @@ interface DailySelectionScreenProps {
  * takes away, and the one-shot stakes are framed up top. Kicking off is the moment the day's single
  * attempt is committed; backing out from here costs nothing.
  */
-export function DailySelectionScreen({ challenge, summary, onKickOff, onBack, mode = 'daily', winLine }: DailySelectionScreenProps) {
+export function DailySelectionScreen({ challenge, summary, onKickOff, onBack, mode = 'daily', winLine, duel, played }: DailySelectionScreenProps) {
   const { twist, opponent, venue } = challenge
   const isGauntlet = mode === 'gauntlet'
   const isScenario = mode === 'scenario'
@@ -106,7 +111,9 @@ export function DailySelectionScreen({ challenge, summary, onKickOff, onBack, mo
           hero
           sub={
             isGauntlet
-              ? `The Gauntlet · a mate threw this exact match at you — pick a better 19 than they did.`
+              ? duel?.theirs
+                ? 'Best of three · the same match they played. Finish further in front than they did.'
+                : 'Best of three · you go first. Then send your mate the same match.'
               : isScenario
                 ? `This Day in Origin · a pinned match, retryable — same game every time. Beat the condition.`
                 : `The Daily Origin · ${formatDateKey(challenge.dateKey)} · one match, one attempt — pick it right.`
@@ -122,6 +129,26 @@ export function DailySelectionScreen({ challenge, summary, onKickOff, onBack, mo
           </span>
         </div>
         <p className="daily-challenge-blurb">{twist.blurb}</p>
+        {isGauntlet && duel && (duel.theirs || duel.legs.you + duel.legs.them > 0) && (
+          <p className="duel-mark">
+            {duel.theirs && (
+              <strong>
+                {duel.rival ?? 'Your mate'} finished {duel.theirs.score.qld}–{duel.theirs.score.nsw}
+                {duel.theirs.reads ? ` and read ${duel.theirs.reads.right} of ${duel.theirs.reads.total}` : ''}. Beat that.
+              </strong>
+            )}
+            {duel.legs.you + duel.legs.them > 0 && (
+              <span>
+                Legs: you {duel.legs.you}, {duel.rival ?? 'them'} {duel.legs.them}.
+              </span>
+            )}
+          </p>
+        )}
+        {played && (
+          <p className="daily-challenge-stakes">
+            You’ve had your go: {played.score.qld}–{played.score.nsw}. Play it again if you like, but the first one counts.
+          </p>
+        )}
         {ruledOutNames.length > 0 && (
           <div className="team-news">
             <span className="team-news-label">Unavailable today</span>
@@ -143,6 +170,10 @@ export function DailySelectionScreen({ challenge, summary, onKickOff, onBack, mo
           </p>
         )}
       </div>
+
+      {played && duel && (
+        <ShareCard label="Your card" text={duelCard(challenge.seed, `at ${venue.groundShort}`, loadName(), played, duel)} />
+      )}
 
       <div className="selection-layout">
         <section ref={poolRef}>
@@ -212,7 +243,7 @@ export function DailySelectionScreen({ challenge, summary, onKickOff, onBack, mo
         )}
         {selection.validation.valid && (
           <button className="btn-primary" onClick={handleKickOff}>
-            {isGauntlet ? 'LOCK IN · ANSWER THE GAUNTLET' : isScenario ? 'LOCK IN · RUN THE SCENARIO' : 'LOCK IN · PLAY THE DAILY'}
+            {isGauntlet ? duel?.theirs ? 'LOCK IN · ANSWER IT' : 'LOCK IN · SET THE MARK' : isScenario ? 'LOCK IN · RUN THE SCENARIO' : 'LOCK IN · PLAY THE DAILY'}
           </button>
         )}
       </div>

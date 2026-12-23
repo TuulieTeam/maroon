@@ -755,6 +755,8 @@ export interface KickResolveContext {
   catcherSpeed: number
   /** The coach read the defence: `add` is the extra chance it comes off, `scale` multiplies the usual one. */
   read?: { add: number; scale: number }
+  /** A field goal somebody has already struck: the chance it lands, in place of the usual one. */
+  strike?: number
 }
 
 /**
@@ -810,7 +812,7 @@ export function resolveKick(rng: Rng, type: KickType, ctx: KickResolveContext): 
       return { kind: 'HANDOVER', fieldGain: clamp(40 + Math.round(b * 12), 34, 54) }
     }
     case 'FIELD_GOAL': {
-      if (a < fieldGoalOdds(ctx.kickSkill, ctx.fieldPosition)) return { kind: 'FIELD_GOAL_MADE' }
+      if (a < (ctx.strike ?? fieldGoalOdds(ctx.kickSkill, ctx.fieldPosition))) return { kind: 'FIELD_GOAL_MADE' }
       // Missed shot — sails dead / fielded, the defending side gets it deep (long-kick territory).
       return { kind: 'FIELD_GOAL_MISS', fieldGain: clamp(36 + Math.round(b * 10), 30, 50) }
     }

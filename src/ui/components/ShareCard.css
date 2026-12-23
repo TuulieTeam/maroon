@@ -34,8 +34,15 @@
   text-align: center;
 }
 
+.share-card-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+}
+
 .share-card-copy {
-  min-width: 200px;
+  min-width: 160px;
 }
 
 /* Off-screen mirror used only for the execCommand copy fallback. */
