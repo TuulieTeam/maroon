@@ -256,6 +256,66 @@ Recent feature work:
     origin ~33%, hard 9–13%, legendary 0.7–3.3% for the reference side; hold-the-cauldron re-tiered
     hard, kids-crusade re-tiered legendary, Immortal Territory now NSW +8).
 
+- **The Fortnight** (2026-07-12) — the between-games layer. The club round already simulated
+  everything (form regression + swings, club injuries, HIA/foul-play/send-off carryover) but told the
+  player none of it; the gap between games was a silent hub. Now it's a news cycle:
+  - **The news wire** (`series/newsWire.ts`) — built once at fold time inside `applyGameResult` from
+    the before/after condition maps, persisted as structured facts (`SeriesState.newsWire`, optional
+    field, lenient validation like `nswDamage`), rendered from authored tabloid-wire pools
+    (`renderNewsWire`, seeded picks, stable per story). Stories: ruled out (cause-specific — failed
+    HIA / foul play / club knock), the judiciary, fresh doubts, returns ("strapped, sore, and
+    desperately needed"), served bans, form surges/slumps with the club named (Origin-night
+    attribution when `originPerformanceDelta` earned it), door-knockers outside the last 19, and
+    capped Blues-camp leaks (outs always told; ONE form whisper max — the fog of war holds).
+    `NewsWirePanel` leads the hub between games, above the compact form guide.
+  - **The Blues cop the fortnight too** (`series/nswVacancies.ts`) — previously an NSW man who failed
+    his HIA or got sent off STILL ran out next game (availability only gated QLD). `fillBluesVacancies`
+    re-seats the drawn sheet around its OUT/SUSPENDED men (best natural-fit cover promoted, bench
+    backfilled from reserves, kicker handover, ruled-out danger men off the scouting billing; a fully
+    fit sheet returns reference-identical). Wired once in App — selection scouting, the matchup read,
+    the engine lineup, and the live team panel all field the same re-seated side, and the wire names
+    the exact call-up.
+  - **Injury causes surfaced** — `InjuryState.cause` existed but was never rendered anywhere; now the
+    selection team-news banner and the hub form guide say WHY ("out · failed HIA", "doubtful · club
+    injury") via `INJURY_CAUSE_LABEL`.
+  - **Form-aware matchup read** — `matchupRead` always supported a `youForm` map; the selection panel
+    now passes live `conditionFormDelta`s so the bars reflect who's actually hot/hurt, and the at-risk
+    headlines name the DRAWN side's danger men (were hardcoded to the classic sheet's).
+  - **Tension-aware pacing** (`useMatchPlayback`) — the ticker breathes with the match: a one-score
+    game slows from the 65th (crawls inside the last five), garbage time hurries up, and a try / card /
+    failed HIA holds a ~0.9s beat before the next line. Purely presentational; engine untouched.
+
+- **The booth recast + the selection overhaul** (2026-07-12):
+  - **The booth is a three-man box** — Mat Thompson calls every play-by-play line solo (Peter
+    Psaltis removed; `callerFor()` is now a constant voice), with expert comments from Andrew Johns
+    and Cameron Smith only (`colorCommentary.ts` pools re-authored: Joey's excitable
+    halves/kicking-game read + Smithy's dry forwards/game-management read cover all six moments,
+    6–9 lines each, side-neutral). The studio desk around the match (broadcast.ts — Gus, Freddy,
+    Locky, JT, Bracey, Danika) is untouched. Pinned by `booth.test.ts`; `contentPools.test.ts`
+    floors re-based for the two-man panel.
+  - **Selection screen overhaul** — every card now leads with an honest **OVR badge** (the exact
+    5-attr mean the auto-picker, storyline engine, and NSW re-seat rank by — `data/rating.ts
+    playerOverall`, tiered gold ≥85 / plain ≥78 / dim below); **sort chips** (Squad / Overall /
+    Form) + **role filter** (All / Backs / Halves / Forwards) on the pool, composing with the
+    natural-fit float; a **live team rating** line on the sheet ("Starting XIII 82.2 · Bench
+    76.6") so every pick moves a visible aggregate; GK shown only when the boot is real (≥40);
+    injury chips carry their cause as a tooltip. Verified at 375px (no horizontal scroll).
+
+- **The coach's box** (2026-12-23) — the match stopped being something you watch:
+  - **Live calls** (`engine/coaching.ts`, `match/`) — game plan, last-tackle options, penalties, captain's challenge,
+    interchanges and the half-time talk. Calls are data and the match re-simulates from them, so it stays fully seeded.
+  - **Reading the moment** — most calls carry a clue. Over 440 matches: reading them all right won about 66%, the
+    assistant 52%, reading them all wrong 48%. The verdict shows over the pitch as soon as you choose.
+  - **Sliding doors** — after full time, up to three calls replayed the other way, plus 100 replays each way for the
+    odds. It only judges a call when the gap is bigger than luck.
+  - **The pitch, sound and shield scene** — drawn and synthesised in code, no assets.
+  - **2026 squads, grounds and laws** — Blues sheets, scenarios and balance re-tuned around them.
+  - **Seasons checked end to end** — 100 simulated twelve-year careers, assistant coaching: 54% of games won in year one,
+    a 69% peak around year six, a rebuild down to 36%, then recovery. Left as is; it plays like a real era.
+  - **Fixed** — reloading in the off-season stranded the save; reloading mid-series lost earlier Players of the Match.
+    A call made on the siren is always played out, a break on the last no longer earns a seventh tackle, a man who
+    passes his head check can return, and `ACCOR_SYD` is back to 0.8 home edge now those rules hold.
+
 ## Deferred backlog
 
 Paused 2026-06-16 — no committed dates. Roughly highest-leverage first.
@@ -269,9 +329,13 @@ Paused 2026-06-16 — no committed dates. Roughly highest-leverage first.
 3. **Editable-squad / JSON import layer** + a data-consistency test (status/form/injury tables agree).
    `persist.ts` stores IDs only, so an attribute overlay drops in without save migrations. (Would also
    make new Blues sides + difficulty curves authorable without a redeploy.)
-4. **Polish** — expand the 3 "pressure" Gus speeches (`speeches.ts`); replace the stock-Vite
-   `README.md`; optionally flip analyst color lines to surnames (`renderColorLine`) to match the callers;
+4. **Polish** — expand the 3 "pressure" Gus speeches (`speeches.ts`); optionally flip analyst color lines to surnames (`renderColorLine`) to match the callers;
    surface the beaten Blues side + difficulty on the career ledger ("beat the Big Blue Wall on Hard").
+
+5. **Play as New South Wales** — half the audience. The engine is side-agnostic but coaching, selection, the
+   commentary's tilt and the career screens all assume Queensland.
+6. **Names and licensing** — real players, coaches and commentators, with invented quotes. Needs permission, or
+   fictional stand-ins, before the game is promoted or sold.
 
 ## Vision — making it elite (keeping the magic alive year-round)
 

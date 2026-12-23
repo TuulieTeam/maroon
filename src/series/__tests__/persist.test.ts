@@ -141,6 +141,34 @@ describe('persist — defensive discard', () => {
   })
 })
 
+describe('persist — a man who has since left the squad', () => {
+  it('keeps a series that Jai Arrow already played in', () => {
+    const s = validState()
+    s.games[0].qldLineup.LK = 'arrow'
+    saveSeries(s)
+    expect(loadSeries()?.games[0].qldLineup.LK).toBe('arrow')
+  })
+})
+
+describe('persist — what a series remembers', () => {
+  const potm = { id: KNOWN_ID, name: 'Kalyn Ponga', side: 'QLD' as const, rating: 9, line: {} as never }
+
+  it('keeps the man of the match and the speech through a reload', () => {
+    const s = validState()
+    s.games[0].playerOfMatch = potm
+    s.games[0].speechTitle = 'Stand up'
+    saveSeries(s)
+    expect(loadSeries()?.games[0]).toMatchObject({ playerOfMatch: potm, speechTitle: 'Stand up' })
+  })
+
+  it('discards a save with a mangled award', () => {
+    const s = validState()
+    s.games[0].playerOfMatch = { ...potm, rating: 'nine' as never }
+    saveSeries(s)
+    expect(loadSeries()).toBeNull()
+  })
+})
+
 describe('persist — resilience', () => {
   it('saveSeries does not throw when storage is unavailable', () => {
     vi.stubGlobal('localStorage', {

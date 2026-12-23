@@ -112,13 +112,15 @@ export function useSquadSelection(init?: SquadSelectionInit) {
     setKickerId(null)
   }, [])
 
-  const autoFill = useCallback(() => {
+  const fill = useCallback((named: Lineup, kicking: string | null) => {
     // Skip the ruled-out men, and rank the rest by FORM-adjusted quality (hot rises, slumping/doubtful fall).
     const next = buildAutoLineup(
       squad.filter((p) => !ruledOut.has(p.id)),
       (id) => formDeltas.get(id) ?? 0,
+      named,
     )
     setLineup(next)
+    if (kicking && MATCHDAY_POSITIONS.some((p) => next[p] === kicking)) return
     // Kicker must be one of the 19 on the team sheet (not a 20th/21st man).
     const kicker = MATCHDAY_POSITIONS.map((p) => next[p])
       .filter(Boolean)
@@ -126,6 +128,10 @@ export function useSquadSelection(init?: SquadSelectionInit) {
       .sort((a, b) => b.goalKicking - a.goalKicking)[0]
     if (kicker) setKickerId(kicker.id)
   }, [playerById, ruledOut, formDeltas, squad])
+  /** The best side from scratch. */
+  const autoFill = useCallback(() => fill({}, null), [fill])
+  /** Keep every pick so far and fill the empty spots around them. */
+  const fillGaps = useCallback(() => fill(lineup, kickerId), [fill, lineup, kickerId])
 
   const validation = useMemo<SelectionValidation>(() => {
     const filled = MATCHDAY_POSITIONS.filter((p) => lineup[p]).length
@@ -175,6 +181,7 @@ export function useSquadSelection(init?: SquadSelectionInit) {
     assign,
     clear,
     autoFill,
+    fillGaps,
     setKickerId,
     validation,
     buildTeam,

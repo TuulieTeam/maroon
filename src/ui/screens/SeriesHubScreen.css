@@ -5,6 +5,12 @@
   max-width: var(--content-narrow);
 }
 
+.hub-menu {
+  align-self: flex-end;
+  margin-bottom: -54px;
+  z-index: 1;
+}
+
 .hub-header {
   text-align: center;
 }

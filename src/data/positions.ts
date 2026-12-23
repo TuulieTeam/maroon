@@ -18,8 +18,8 @@ export const POSITION_META: Record<Position, PositionMeta> = {
   INT2: { position: 'INT2', channel: null, role: 'forward', isCover: false, jersey: 15, label: 'Interchange' },
   INT3: { position: 'INT3', channel: null, role: 'forward', isCover: false, jersey: 16, label: 'Interchange' },
   INT4: { position: 'INT4', channel: null, role: 'forward', isCover: false, jersey: 17, label: 'Interchange' },
-  INT5: { position: 'INT5', channel: null, role: 'forward', isCover: false, jersey: 18, label: 'Interchange (locked)' },
-  INT6: { position: 'INT6', channel: null, role: 'forward', isCover: false, jersey: 19, label: 'Interchange (locked)' },
+  INT5: { position: 'INT5', channel: null, role: 'forward', isCover: false, jersey: 18, label: 'Interchange' },
+  INT6: { position: 'INT6', channel: null, role: 'forward', isCover: false, jersey: 19, label: 'Interchange' },
   RES20: { position: 'RES20', channel: null, role: 'forward', isCover: false, jersey: 20, label: '20th Man' },
   RES21: { position: 'RES21', channel: null, role: 'forward', isCover: false, jersey: 21, label: '21st Man' },
 }
@@ -35,16 +35,13 @@ export const STARTING_POSITIONS: Position[] = POSITION_ORDER.filter(
 
 export const BENCH_POSITIONS: Position[] = ['INT1', 'INT2', 'INT3', 'INT4', 'INT5', 'INT6']
 
-/** The two locked bench slots (jerseys 18–19) — only usable once extra-bench unlocks in-match. */
-export const LOCKED_BENCH_POSITIONS: Position[] = ['INT5', 'INT6']
-
 /** Pre-game camp-injury cover only (20th & 21st man) — never an in-match interchange. */
 export const RESERVE_POSITIONS: Position[] = ['RES20', 'RES21']
 
 /** The 19 named to the match-day team sheet (starting 13 + 6-man bench). */
 export const MATCHDAY_POSITIONS: Position[] = [...STARTING_POSITIONS, ...BENCH_POSITIONS]
 
-/** Distinct bench players allowed onto the field in normal play (before any unlock). */
+/** Six are named and any four may be used (2026 law), until two failed HIAs or foul play frees the rest. */
 export const USABLE_BENCH_NORMAL = 4
 /** Interchange cap per side (tactical swaps + rested-starter returns; HIA/injury subs are exempt). */
 export const INTERCHANGE_CAP = 8

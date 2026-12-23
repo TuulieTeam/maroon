@@ -1,11 +1,12 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import type { Player, Position } from '../../data/types'
-import { POSITION_META } from '../../data/positions'
+import type { Player, PlayerRole, Position } from '../../data/types'
+import { BENCH_POSITIONS, POSITION_META, STARTING_POSITIONS } from '../../data/positions'
+import { playerOverall } from '../../data/rating'
 import { QLD_SQUAD } from '../../data/qldSquad'
 import { bluesById } from '../../data/bluesVariants'
 import type { BluesTeamSheet } from '../../data/bluesVariants'
 import type { SelectedTeam } from '../../engine'
-import { conditionFormDelta, DIFFICULTIES, DIFFICULTY_META } from '../../series'
+import { conditionFormDelta, DIFFICULTIES, DIFFICULTY_META, INJURY_CAUSE_LABEL } from '../../series'
 import type { Difficulty, SeriesState } from '../../series'
 import { PlayerCard } from '../components/PlayerCard'
 import { FieldLineup } from '../components/FieldLineup'
@@ -32,6 +33,8 @@ interface SelectionScreenProps {
   /** When today's Daily Origin is still unplayed, the teaser row that jumps to it (a fresh save
    *  starts HERE, not on the hub — without this the Daily would be undiscoverable until game 1). */
   onPlayDaily?: () => void
+  /** Back to the front gate. */
+  onMenu: () => void
   /** The selectable pool — a dynasty year passes its resolved roster; defaults to the base squad. */
   squad?: Player[]
   /** The grudge callback — a past nemesis returning in this series' Blues sheet ("He's back."). */
@@ -51,6 +54,7 @@ export function SelectionScreen({
   initialLineup,
   initialKickerId,
   onPlayDaily,
+  onMenu,
   squad = QLD_SQUAD,
   grudgeLine,
   opponent: opponentProp,
@@ -72,24 +76,51 @@ export function SelectionScreen({
   )
   const selection = useSquadSelection({ initialLineup, initialKickerId, ruledOutIds, formDeltas, squad })
   const [activePosition, setActivePosition] = useState<Position | null>(null)
+  // Pool browsing tools — sort by the number that matters, narrow to a role. 'squad' keeps the
+  // authored order (spine-first) so the default feel is unchanged.
+  const [poolSort, setPoolSort] = useState<'squad' | 'overall' | 'form'>('squad')
+  const [roleFilter, setRoleFilter] = useState<'all' | PlayerRole>('all')
 
   // A starting slot (XIII) has natural-fit specialists; INT/RES slots take anyone, so no fit-sorting.
   const activeIsStarting =
     activePosition != null && !activePosition.startsWith('INT') && !activePosition.startsWith('RES')
   const poolRef = useRef<HTMLDivElement>(null)
 
-  // When a specialist slot is being filled, float its natural fits to the top of the pool so the eye
-  // doesn't have to scan the whole 32-man list across the column gap; INT/RES keep the squad order.
+  // The browsable pool: role filter first, then the chosen sort, and — when a specialist slot is
+  // being filled — its natural fits still float to the top (sorted within each group) so the eye
+  // never has to leave the column to find the right man.
   const { orderedPool, fitCount } = useMemo(() => {
-    if (!activeIsStarting || !activePosition) return { orderedPool: squad, fitCount: 0 }
+    const roleOf = (p: Player) => POSITION_META[p.naturalPositions[0]].role
+    const filtered = roleFilter === 'all' ? squad : squad.filter((p) => roleOf(p) === roleFilter)
+    const sorted =
+      poolSort === 'overall'
+        ? [...filtered].sort((a, b) => playerOverall(b) - playerOverall(a))
+        : poolSort === 'form'
+          ? [...filtered].sort((a, b) => (conditions[b.id]?.form ?? 50) - (conditions[a.id]?.form ?? 50))
+          : filtered
+    if (!activeIsStarting || !activePosition) return { orderedPool: sorted, fitCount: 0 }
     const fits: Player[] = []
     const rest: Player[] = []
-    for (const p of squad) {
+    for (const p of sorted) {
       if (p.naturalPositions.includes(activePosition)) fits.push(p)
       else rest.push(p)
     }
     return { orderedPool: [...fits, ...rest], fitCount: fits.length }
-  }, [activeIsStarting, activePosition, squad])
+  }, [activeIsStarting, activePosition, squad, roleFilter, poolSort, conditions])
+
+  // The live class read on the sheet as it fills — the aggregate consequence of every pick.
+  const teamRating = useMemo(() => {
+    const avg = (positions: Position[]): number | null => {
+      const men = positions
+        .map((pos) => selection.lineup[pos])
+        .filter((id): id is string => !!id)
+        .map((id) => selection.playerById.get(id))
+        .filter((p): p is Player => !!p)
+      if (men.length === 0) return null
+      return men.reduce((n, p) => n + playerOverall(p), 0) / men.length
+    }
+    return { starting: avg(STARTING_POSITIONS), bench: avg(BENCH_POSITIONS) }
+  }, [selection.lineup, selection.playerById])
 
   // Bring the pool back into view when a slot opens (it sits above the lineup on a narrow, stacked
   // layout). Instant scroll, so it respects prefers-reduced-motion.
@@ -105,7 +136,10 @@ export function SelectionScreen({
           const k = conditions[p.id]?.injury.kind
           return k === 'out' || k === 'suspended' || k === 'doubtful'
         })
-        .map((p) => ({ name: p.name, kind: conditions[p.id].injury.kind })),
+        .map((p) => {
+          const injury = conditions[p.id].injury
+          return { name: p.name, kind: injury.kind, cause: injury.cause ? INJURY_CAUSE_LABEL[injury.cause] : null }
+        }),
     [conditions, squad],
   )
 
@@ -145,8 +179,11 @@ export function SelectionScreen({
 
   return (
     <div className="app-shell">
-      <header>
-        <Wordmark hero sub={`${gameLabel} · Pick Queensland's 19 + 2 reserves, lock in, then watch it unfold.`} />
+      <header className="selection-header">
+        <button type="button" className="btn-ghost" onClick={onMenu}>
+          Menu
+        </button>
+        <Wordmark hero sub={`${gameLabel} · Pick Queensland's 19 + 2 reserves, then coach them through it.`} />
       </header>
 
       {onPlayDaily && (
@@ -192,6 +229,47 @@ export function SelectionScreen({
               </button>
             </div>
           </div>
+          <div className="pool-toolbar">
+            <div className="pool-chipset" role="group" aria-label="Sort the pool">
+              {(
+                [
+                  ['squad', 'Squad'],
+                  ['overall', 'Overall'],
+                  ['form', 'Form'],
+                ] as const
+              ).map(([key, label]) => (
+                <button
+                  key={key}
+                  type="button"
+                  className={`pool-chip ${poolSort === key ? 'active' : ''}`}
+                  aria-pressed={poolSort === key}
+                  onClick={() => setPoolSort(key)}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
+            <div className="pool-chipset" role="group" aria-label="Filter by role">
+              {(
+                [
+                  ['all', 'All'],
+                  ['back', 'Backs'],
+                  ['half', 'Halves'],
+                  ['forward', 'Forwards'],
+                ] as const
+              ).map(([key, label]) => (
+                <button
+                  key={key}
+                  type="button"
+                  className={`pool-chip ${roleFilter === key ? 'active' : ''}`}
+                  aria-pressed={roleFilter === key}
+                  onClick={() => setRoleFilter(key)}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
+          </div>
           <div className="pool-active-hint">
             {activePosition
               ? `Choose a player for #${POSITION_META[activePosition].jersey} ${POSITION_META[activePosition].label}` +
@@ -203,7 +281,7 @@ export function SelectionScreen({
               <span className="team-news-label">Team news</span>
               {teamNews.map((t) => (
                 <span key={t.name} className={`team-news-item news-${t.kind}`}>
-                  {t.name} <em>{t.kind}</em>
+                  {t.name} <em>{t.kind}{t.cause ? ` · ${t.cause}` : ''}</em>
                 </span>
               ))}
             </div>
@@ -239,6 +317,7 @@ export function SelectionScreen({
             activePosition={activePosition}
             kickerId={selection.kickerId}
             validation={selection.validation}
+            teamRating={teamRating}
             onSelectSlot={handleSlotClick}
             onSetKicker={selection.setKickerId}
           />
@@ -248,14 +327,21 @@ export function SelectionScreen({
             threats={opponent.edgeThreats}
             grudgeLine={grudgeLine}
           />
-          <MatchupPanel you={you} opp={opponent.lineup} />
+          <MatchupPanel you={you} opp={opponent.lineup} youForm={formDeltas} threats={opponent.edgeThreats} />
         </aside>
       </div>
 
       <div className="kickoff-bar">
-        <button className="btn-primary" disabled={!selection.validation.valid} onClick={handleKickOff}>
-          {selection.validation.valid ? 'LOCK IN · KICK OFF' : 'NAME YOUR 19 + 2 RESERVES'}
-        </button>
+        {!selection.validation.valid && (
+          <button className="btn-primary" onClick={selection.fillGaps}>
+            {selection.usedIds.size === 0 ? 'PICK A SIDE FOR ME' : 'FILL THE GAPS'} · {selection.usedIds.size}/21
+          </button>
+        )}
+        {selection.validation.valid && (
+          <button className="btn-primary" onClick={handleKickOff}>
+            LOCK IN · KICK OFF
+          </button>
+        )}
       </div>
     </div>
   )

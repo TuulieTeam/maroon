@@ -96,7 +96,7 @@ describe('dynastyPersist', () => {
 
   it('round-trips a dynasty with a stored rookie class verbatim', () => {
     let state = fresh()
-    for (let i = 0; i < 3; i++) {
+    for (let i = 0; i < 6; i++) {
       state = runOffseason(state, completed(777 + i)).next
     }
     expect(state.overlay.rookies.length).toBeGreaterThan(0)

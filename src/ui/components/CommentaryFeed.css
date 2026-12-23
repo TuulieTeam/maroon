@@ -14,7 +14,7 @@
   padding: 8px 0;
   display: flex;
   flex-direction: column;
-  max-height: min(62vh, 580px);
+  height: min(46vh, 420px);
   overflow-y: auto;
   overscroll-behavior: contain;
 }
@@ -157,4 +157,12 @@
 }
 .commentary-caller::after {
   content: ':';
+}
+
+/* Messages from the boxes: yours in gold, theirs in blue. */
+.commentary-line.box .commentary-text {
+  color: var(--gold);
+}
+.commentary-line.box.blues .commentary-text {
+  color: var(--blue-text);
 }

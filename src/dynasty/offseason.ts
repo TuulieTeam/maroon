@@ -23,7 +23,7 @@ import type { AttrDelta, DynastyState, OffseasonReport, YearArchive, YearOverlay
  * No immortals, absolutely: 36 is the end, whoever is behind you.
  */
 /** Sydney's coaching carousel — names for the churn line, in succession order. */
-export const NSW_COACHES = ['Laurie Daley', 'Cameron Ciraldo', 'Jason Ryles', 'Trent Barrett', 'Josh Hannay']
+export const NSW_COACHES = ['Laurie Daley', 'Matt King', 'Cameron Ciraldo', 'Jason Ryles', 'Trent Barrett', 'Josh Hannay']
 
 export const VIABILITY = {
   /** The intake planner tops the squad back up toward this size. */

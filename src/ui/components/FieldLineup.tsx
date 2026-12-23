@@ -9,6 +9,8 @@ interface FieldLineupProps {
   activePosition: Position | null
   kickerId: string | null
   validation: SelectionValidation
+  /** Live average overall of the assigned starting XIII / bench — the sheet's class read. */
+  teamRating?: { starting: number | null; bench: number | null }
   onSelectSlot: (position: Position) => void
   onSetKicker: (playerId: string) => void
 }
@@ -82,6 +84,7 @@ export function FieldLineup({
   activePosition,
   kickerId,
   validation,
+  teamRating,
   onSelectSlot,
   onSetKicker,
 }: FieldLineupProps) {
@@ -96,6 +99,20 @@ export function FieldLineup({
   return (
     <div className="field-lineup">
       <h3>Your Queensland 19 (+ 2 reserves)</h3>
+      {teamRating && (teamRating.starting != null || teamRating.bench != null) && (
+        <div className="lineup-rating">
+          {teamRating.starting != null && (
+            <span>
+              Starting XIII <strong>{teamRating.starting.toFixed(1)}</strong>
+            </span>
+          )}
+          {teamRating.bench != null && (
+            <span>
+              Bench <strong>{teamRating.bench.toFixed(1)}</strong>
+            </span>
+          )}
+        </div>
+      )}
       <div className="lineup-slots">
         <div className="lineup-section-label">Starting XIII</div>
         {STARTING_POSITIONS.map((pos) => (

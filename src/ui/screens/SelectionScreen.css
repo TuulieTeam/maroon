@@ -11,6 +11,14 @@
   }
 }
 
+.selection-header {
+  position: relative;
+}
+
+.selection-header .btn-ghost {
+  float: right;
+}
+
 .pool-header {
   display: flex;
   justify-content: space-between;
@@ -25,6 +33,41 @@
 .pool-header .pool-actions {
   display: flex;
   gap: 8px;
+}
+
+/* Pool browsing tools — sort + role filter chip rows. Keycap language, matching the difficulty dial. */
+.pool-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 14px;
+  margin-bottom: 10px;
+}
+
+.pool-chipset {
+  display: flex;
+  gap: 4px;
+}
+
+.pool-chip {
+  font-size: var(--fs-label);
+  text-transform: uppercase;
+  letter-spacing: var(--track-1);
+  padding: 3px 9px;
+  background: var(--surface-2);
+  border: 1px solid var(--surface-line);
+  color: var(--text-dim);
+  cursor: pointer;
+}
+
+.pool-chip:hover {
+  border-color: var(--maroon-bright);
+  color: var(--text);
+}
+
+.pool-chip.active {
+  border-color: var(--gold);
+  color: var(--gold);
+  background: linear-gradient(180deg, rgba(244, 196, 48, 0.1), var(--surface-2));
 }
 
 .pool-active-hint {
@@ -80,8 +123,7 @@
 
 .pool-grid {
   display: grid;
-  /* 240px floor: the card's meta/attr rows grew to the --fs-label size floor. */
-  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  grid-template-columns: 1fr;
   gap: 10px;
 }
 
@@ -89,6 +131,10 @@
   display: flex;
   flex-direction: column;
   gap: 16px;
+}
+
+.kickoff-bar .btn-ghost {
+  background: var(--surface);
 }
 
 .kickoff-bar {

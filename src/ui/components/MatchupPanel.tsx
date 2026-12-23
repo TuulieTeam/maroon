@@ -1,4 +1,4 @@
-import type { Channel, Player, Position } from '../../data/types'
+import type { Channel, EdgeThreat, Player, Position } from '../../data/types'
 import { matchupRead } from '../../engine'
 import type { EdgeMatchup, HeadToHead } from '../../engine'
 import './MatchupPanel.css'
@@ -8,6 +8,10 @@ interface MatchupPanelProps {
   you: Partial<Record<Position, Player>>
   /** The fixed NSW opponent. */
   opp: Record<Position, Player>
+  /** Your players' live form deltas — the read then reflects who's actually hot, hurt, or cold. */
+  youForm?: ReadonlyMap<string, number>
+  /** The drawn side's scouting threats — names the actual danger men in an at-risk warning. */
+  threats?: EdgeThreat[]
 }
 
 const EDGE_LABEL: Record<Channel, string> = {
@@ -29,15 +33,26 @@ const FILL_HINT: Record<Channel, string> = {
   RIGHT: 'Fill your right edge to see the read.',
 }
 
-/** A short at-risk headline per edge, framed as the Blues targeting your weak channel. */
-function atRiskHeadline(channel: Channel): string {
+/**
+ * A short at-risk headline per edge, framed as the Blues targeting your weak channel — naming the
+ * DRAWN side's actual danger men on that side of the park when the scouting report has them.
+ */
+function atRiskHeadline(channel: Channel, opponentChannel: Channel, threats?: EdgeThreat[]): string {
+  const men = threats?.find((t) => t.channel === opponentChannel)?.dangerMen.slice(0, 2) ?? []
+  const who = men.length === 2 ? `${men[0]} & ${men[1]}` : men[0]
   if (channel === 'LEFT') {
-    return '⚠ Your left edge is under-strength against their right — expect Staggs & Nawaqanitawase to target it.'
+    return who
+      ? `⚠ Your left edge is under-strength against their right — expect ${who} to target it.`
+      : '⚠ Your left edge is under-strength against their right — they will run everything at it.'
   }
   if (channel === 'RIGHT') {
-    return '⚠ Your right edge is under-strength against their left — Koula & To’o will run at it.'
+    return who
+      ? `⚠ Your right edge is under-strength against their left — ${who} will run at it.`
+      : '⚠ Your right edge is under-strength against their left — they will run everything at it.'
   }
-  return '⚠ Your middle is under-strength — the Blues pack will roll through the ruck.'
+  return who
+    ? `⚠ Your middle is under-strength — ${who} will roll through the ruck.`
+    : '⚠ Your middle is under-strength — the Blues pack will roll through the ruck.'
 }
 
 /** Bar width as a % of a fixed 100-point scale, clamped so very high ratings still fit. */
@@ -78,7 +93,7 @@ function H2H({ label, h2h }: { label: string; h2h: HeadToHead }) {
   )
 }
 
-function EdgeRow({ edge }: { edge: EdgeMatchup }) {
+function EdgeRow({ edge, threats }: { edge: EdgeMatchup; threats?: EdgeThreat[] }) {
   const complete = edge.attack != null && edge.defence != null
   const atRisk =
     edge.attack?.verdict === 'at-risk' || edge.defence?.verdict === 'at-risk'
@@ -91,7 +106,7 @@ function EdgeRow({ edge }: { edge: EdgeMatchup }) {
       <div className="mu-edge-owners">{EDGE_OWNERS[edge.channel]}</div>
       {complete ? (
         <>
-          {atRisk && <div className="mu-warning">{atRiskHeadline(edge.channel)}</div>}
+          {atRisk && <div className="mu-warning">{atRiskHeadline(edge.channel, edge.opponentChannel, threats)}</div>}
           <H2H label="Attack" h2h={edge.attack!} />
           <H2H label="Defence" h2h={edge.defence!} />
         </>
@@ -102,19 +117,19 @@ function EdgeRow({ edge }: { edge: EdgeMatchup }) {
   )
 }
 
-export function MatchupPanel({ you, opp }: MatchupPanelProps) {
-  const read = matchupRead(you, opp)
+export function MatchupPanel({ you, opp, youForm, threats }: MatchupPanelProps) {
+  const read = matchupRead(you, opp, youForm)
   return (
     <div className="matchup-panel">
       <h3>Matchup Read — your lineup vs the Blues</h3>
       <p className="matchup-sub">
         Each edge attacks the opposite NSW edge and defends what NSW sends back. Attack pits your
-        strike against their cover; defence pits their strike against your cover. Pick to shore up
-        anything in red.
+        strike against their cover; defence pits their strike against your cover. Live form (and any
+        man playing hurt) is folded in. Pick to shore up anything in red.
       </p>
       <div className="mu-edges">
         {read.map((edge) => (
-          <EdgeRow key={edge.channel} edge={edge} />
+          <EdgeRow key={edge.channel} edge={edge} threats={threats} />
         ))}
       </div>
     </div>

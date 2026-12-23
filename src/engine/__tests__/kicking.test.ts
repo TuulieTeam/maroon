@@ -150,8 +150,8 @@ describe('kicking: forced drop-out (CTO correction)', () => {
   })
 })
 
-describe('kicking: field goals score exactly one', () => {
-  it('a field goal moves the score by exactly 1, only at minute>=70, and is rare', () => {
+describe('kicking: field goals', () => {
+  it('a field goal is worth one, or two from outside the 40, only late, and is rare', () => {
     let fgMatches = 0
     const N = 400
     let asserted = false
@@ -166,10 +166,10 @@ describe('kicking: field goals score exactly one', () => {
         asserted = true
         // Only fires in the dying stages.
         expect(fg.minute).toBeGreaterThanOrEqual(70)
-        // The score at the FG event is exactly 1 more (on the scoring side) than just before it.
+        // The score at the FG event is one more (two for a long one) than just before it.
         const before = r.events[i - 1].score
         const delta = fg.score.qld - before.qld + (fg.score.nsw - before.nsw)
-        expect(delta).toBe(1)
+        expect(delta).toBe(fg.reason === 'two' ? 2 : 1)
       }
       if (matchHasFg) fgMatches += 1
     }
@@ -196,7 +196,7 @@ describe('kicking: stats reconcile', () => {
         const ktSum = Object.values(stats.kickTypes[side]).reduce((a, b) => a + b, 0)
         expect(ktSum).toBe(stats.kicks[side])
       }
-      // Final score = tries*4 + conversions*2 + fieldGoals*1, per side.
+      // Final score = tries*4 + conversions*2 + penaltyGoals*2 + fieldGoals*1, per side.
       for (const side of ['QLD', 'NSW'] as Side[]) {
         const conversions = r.events.filter(
           (e) => e.type === 'CONVERSION' && e.side === side,
@@ -209,7 +209,8 @@ describe('kicking: stats reconcile', () => {
           const d = c.score.qld - before.qld + (c.score.nsw - before.nsw)
           if (d === 2) madeConversions += 1
         }
-        const expected = stats.tries[side] * 4 + madeConversions * 2 + stats.fieldGoals[side] * 1
+        const expected =
+          stats.tries[side] * 4 + madeConversions * 2 + stats.penaltyGoals[side] * 2 + stats.fieldGoals[side] + stats.twoPointFieldGoals[side]
         const actual = side === 'QLD' ? r.finalScore.qld : r.finalScore.nsw
         expect(actual).toBe(expected)
       }

@@ -2,7 +2,7 @@ import { originLabel } from '../../engine'
 import type { PlayerOfMatch, SeriesContext } from '../../engine'
 import { bluesById } from '../../data/bluesVariants'
 import { buildShareCard } from '../../series'
-import type { CareerSummary, SeriesState } from '../../series'
+import type { CareerSummary, SeriesState, WireLine } from '../../series'
 import type { CoachEra } from '../../coach'
 import type { Player } from '../../data/types'
 import type { UseDaily } from '../../daily/useDaily'
@@ -16,6 +16,7 @@ import { TheEight } from '../components/TheEight'
 import { hubSpotlight } from '../hubOrder'
 import { SeriesScoreboard } from '../components/SeriesScoreboard'
 import { ClubFormReport } from '../components/ClubFormReport'
+import { NewsWirePanel } from '../components/NewsWirePanel'
 import { ShareCard } from '../components/ShareCard'
 import { CareerLedger } from '../components/CareerLedger'
 import { DailyPanel } from '../components/DailyPanel'
@@ -23,6 +24,7 @@ import { FeatCabinet } from '../components/FeatCabinet'
 import { HotSeat } from '../components/HotSeat'
 import { Wordmark } from '../components/Wordmark'
 import { STAKES_SHORT } from '../seriesStakes'
+import { ShieldScene } from '../components/ShieldScene'
 import './SeriesHubScreen.css'
 
 interface SeriesHubScreenProps {
@@ -32,12 +34,16 @@ interface SeriesHubScreenProps {
   careerSummary: CareerSummary
   /** The series MVP, available only when the series is complete and the POTMs were seen this session. */
   seriesMvp: PlayerOfMatch | null
+  /** Back to the front gate. */
+  onMenu: () => void
   /** Pick the side for the next game (or the dead rubber). */
   onPick: () => void
   /** Close out a clinched series without playing the dead rubber. */
   onSkipDeadRubber: () => void
   /** End the season: run the off-season (aging, retirements) and open the next year's campaign. */
   onRunOffseason: () => void
+  /** The off-season has already been run for this series (the page was reloaded part-way through it). */
+  seasonClosed?: boolean
   /** The dynasty's calendar + archive — drives the year strip. */
   dynasty: DynastyState
   /** The current year's resolved roster (feeds the form guide). */
@@ -60,6 +66,8 @@ interface SeriesHubScreenProps {
   currentEraShields: number
   /** The grudge callback — a past nemesis returning in this series' Blues sheet. */
   grudgeLine?: string | null
+  /** The Fortnight — the between-games news wire, already rendered (empty = quiet fortnight). */
+  wireLines?: WireLine[]
   /** The shield streak — current outright run + best, fills the 8-in-a-row strip. */
   streak: ShieldStreak
   /** The dynasty's long-arc line for the completed-series share card. */
@@ -78,9 +86,11 @@ export function SeriesHubScreen({
   currentContext,
   careerSummary,
   seriesMvp,
+  onMenu,
   onPick,
   onSkipDeadRubber,
   onRunOffseason,
+  seasonClosed = false,
   dynasty,
   roster,
   daily,
@@ -94,6 +104,7 @@ export function SeriesHubScreen({
   coachEras,
   currentEraShields,
   grudgeLine,
+  wireLines = [],
   streak,
   eraLine,
 }: SeriesHubScreenProps) {
@@ -121,6 +132,9 @@ export function SeriesHubScreen({
 
   return (
     <div className="app-shell hub-screen">
+      <button type="button" className="btn-ghost hub-menu" onClick={onMenu}>
+        Menu
+      </button>
       <Wordmark sub={`${dynasty.currentYear} season`} />
       <header className="hub-header">
         <p className="hub-kicker">{complete ? 'Series Complete' : 'State of Origin Series'}</p>
@@ -130,6 +144,8 @@ export function SeriesHubScreen({
           {complete ? shieldHeadline(state) : 'THE SERIES'}
         </h1>
       </header>
+
+      {complete && state.seriesWinner && <ShieldScene winner={state.seriesWinner} />}
 
       <DynastyTimeline
         dynasty={dynasty}
@@ -142,32 +158,7 @@ export function SeriesHubScreen({
 
       <SeriesScoreboard state={state} upcoming={upcoming} />
 
-      {!complete && (
-        <p className="hub-opponent">
-          This series, you face <strong>{opponent.name}</strong> — {opponent.blurb}
-        </p>
-      )}
-      {!complete && grudgeLine && <p className="hub-grudge">{grudgeLine}</p>}
-
-      {!complete && <ClubFormReport state={state} squad={roster} />}
-
-      {complete ? (
-        <>
-          {seriesMvp && (
-            <div className={`hub-mvp ${seriesMvp.side.toLowerCase()}`}>
-              <div className="hub-mvp-label">Player of the Series</div>
-              <div className="hub-mvp-name">{seriesMvp.name}</div>
-              <div className="hub-mvp-side">{seriesMvp.side === 'QLD' ? 'Queensland' : 'New South Wales'}</div>
-            </div>
-          )}
-          <ShareCard text={buildShareCard(state, seriesMvp, newFeatNames, eraLine)} />
-          <div className="hub-actions">
-            <button className="btn-primary" onClick={onRunOffseason}>
-              End the season · run the off-season
-            </button>
-          </div>
-        </>
-      ) : deadRubberPending ? (
+      {complete ? null : deadRubberPending ? (
         <div className="hub-actions">
           <button className="btn-primary" onClick={onPick}>
             Play the dead rubber · {nextLabel}
@@ -183,6 +174,35 @@ export function SeriesHubScreen({
           </button>
         </div>
       )}
+
+      {!complete && (
+        <p className="hub-opponent">
+          This series, you face <strong>{opponent.name}</strong> — {opponent.blurb}
+        </p>
+      )}
+      {!complete && grudgeLine && <p className="hub-grudge">{grudgeLine}</p>}
+
+      {!complete && <NewsWirePanel lines={wireLines} gameLabel={nextLabel} />}
+
+      {!complete && <ClubFormReport state={state} squad={roster} />}
+
+      {complete ? (
+        <>
+          {seriesMvp && (
+            <div className={`hub-mvp ${seriesMvp.side.toLowerCase()}`}>
+              <div className="hub-mvp-label">Player of the Series</div>
+              <div className="hub-mvp-name">{seriesMvp.name}</div>
+              <div className="hub-mvp-side">{seriesMvp.side === 'QLD' ? 'Queensland' : 'New South Wales'}</div>
+            </div>
+          )}
+          <ShareCard text={buildShareCard(state, seriesMvp, newFeatNames, eraLine)} />
+          <div className="hub-actions">
+            <button className="btn-primary" onClick={onRunOffseason}>
+              {seasonClosed ? `Begin the ${dynasty.currentYear} campaign` : 'End the season · run the off-season'}
+            </button>
+          </div>
+        </>
+      ) : null}
 
       {spotlight === 'chase' && chaseBlock}
 

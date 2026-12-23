@@ -1,96 +1,128 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
-import type { Player, Position } from '../../data/types'
-import type { MatchEvent, MatchResult, Side } from '../../engine'
-import { Scoreboard } from '../components/Scoreboard'
-import { CommentaryFeed } from '../components/CommentaryFeed'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import type { GamePlan, MatchResult } from '../../engine'
+import { benchNow } from '../../match/bench'
+import type { CoachLog, Fixture } from '../../match/fixture'
+import { readCount, readOf } from '../../match/reads'
 import { ActiveTeamPanel } from '../components/ActiveTeamPanel'
-import { LiveStatsPanel } from '../components/LiveStatsPanel'
 import { BroadcastPanel } from '../components/BroadcastPanel'
+import { CoachBox } from '../components/CoachBox'
+import { CommentaryFeed } from '../components/CommentaryFeed'
+import { DecisionCard } from '../components/DecisionCard'
+import { LiveStatsPanel } from '../components/LiveStatsPanel'
+import { PitchView } from '../components/PitchView'
+import { Scoreboard } from '../components/Scoreboard'
 import { Wordmark } from '../components/Wordmark'
 import { useMatchPlayback } from '../hooks/useMatchPlayback'
 import type { PlaybackSpeed } from '../hooks/useMatchPlayback'
+import { MatchSound, loadMuted, saveMuted } from '../sound'
 import './LiveMatchScreen.css'
 
 interface LiveMatchScreenProps {
-  result: MatchResult
+  fixture: Fixture
   /** Match identity + stakes echoed from the hub so the tension carries into the broadcast. */
   gameLabel: string
   venueName: string
   stakesLabel: string
-  startingLineups: Record<Side, Record<Position, Player>>
-  onComplete: () => void
-}
-
-const POSSESSION_RESET = new Set(['TRY', 'CONVERSION', 'TURNOVER_DOWNTOWN', 'ERROR', 'PENALTY', 'HALF_TIME', 'KICKOFF'])
-
-function deriveTackle(revealed: MatchEvent[]): number {
-  let tackle = 0
-  for (let i = revealed.length - 1; i >= 0; i--) {
-    const e = revealed[i]
-    if (POSSESSION_RESET.has(e.type) || e.type === 'KICK') return tackle
-    if (e.type === 'HIT_UP' || e.type === 'TACKLE' || e.type === 'MISSED_TACKLE' || e.type === 'OFFLOAD' || e.type === 'LINE_BREAK' || e.type === 'HALF_BREAK') {
-      tackle += 1
-    }
-  }
-  return tackle
-}
-
-function derivePossession(current: MatchEvent | null): 'QLD' | 'NSW' | null {
-  if (!current) return null
-  if (current.type === 'HALF_TIME' || current.type === 'FULL_TIME' || current.type === 'KICKOFF') return null
-  return current.side
+  /** The match as it was actually coached, plus the calls that made it so. */
+  onComplete: (result: MatchResult, log: CoachLog) => void
 }
 
 const SPEEDS: PlaybackSpeed[] = [1, 2, 4]
+const CALLS_KEY = 'maroon.takeCalls.v1'
 
-export function LiveMatchScreen({
-  result,
-  gameLabel,
-  venueName,
-  stakesLabel,
-  startingLineups,
-  onComplete,
-}: LiveMatchScreenProps) {
-  const playback = useMatchPlayback(result)
-  const [halfTimeShown, setHalfTimeShown] = useState(false)
+function loadTakeCalls(): boolean {
+  try {
+    return localStorage.getItem(CALLS_KEY) !== '0'
+  } catch {
+    return true
+  }
+}
+
+export function LiveMatchScreen({ fixture, gameLabel, venueName, stakesLabel, onComplete }: LiveMatchScreenProps) {
+  const [takeCalls, setTakeCalls] = useState(loadTakeCalls)
+  const playback = useMatchPlayback(fixture, takeCalls)
+  const { result, calls, revealed, current, done, paused, asking, setPaused, order, answer } = playback
+  const [plan, setPlan] = useState<GamePlan>(fixture.plan)
+  const [assistantRunsBench, setAssistantRunsBench] = useState(true)
+  const [halfTimeSeen, setHalfTimeSeen] = useState(false)
+  const [muted, setMuted] = useState(loadMuted)
+  const venue = fixture.setup.series?.venue
+  const blueCrowd = venue?.id === 'MCG' ? 0.5 : venue?.homeSide === 'NSW' ? 0.75 : 0.2
+  const sound = useRef<MatchSound | null>(null)
   const resumeRef = useRef<HTMLButtonElement>(null)
-  const { pause, resume } = playback
+  const pauseRef = useRef<HTMLButtonElement>(null)
 
-  // playback.current is the latest revealed event — plain derived state, not a mutable ref, so
-  // alias it before it lands in any dependency array.
-  const currentEvent = playback.current
+  const halfTimeOpen = !halfTimeSeen && current.type === 'HALF_TIME'
+  const { bench, lapsed } = useMemo(
+    () => benchNow(result.bench, result.events, calls, revealed.length),
+    [result, calls, revealed.length],
+  )
+  const live = current.live
 
-  // The interstitial is open from the moment the feed reaches the half-time siren until the user
-  // dismisses it; the ticker is paused behind it.
-  const halfTimeOpen = !halfTimeShown && currentEvent?.type === 'HALF_TIME'
+  // The verdict on the call just made hangs over the pitch for the next few plays, then gets out of the way.
+  const lastCall = asking ? undefined : revealed.findLast((e) => e.type === 'DECISION')
+  const answered = lastCall && calls.some((c) => c.type === 'DECIDE' && c.atSeq === lastCall.seq)
+  const read = answered && current.seq - lastCall.seq <= 4 ? readOf(lastCall) : undefined
+  const tally = read ? readCount(revealed, calls) : null
+
+  const finish = useCallback(
+    () => onComplete(result, { plan: fixture.plan, calls }),
+    [onComplete, result, fixture.plan, calls],
+  )
+
+  // Sound lives and dies with this screen. The kick-off tap is the gesture browsers ask for.
+  useEffect(() => {
+    const s = new MatchSound(blueCrowd)
+    s.start(loadMuted())
+    sound.current = s
+    return () => s.stop()
+  }, [blueCrowd])
+  useEffect(() => {
+    sound.current?.play(current)
+  }, [current])
 
   useEffect(() => {
-    if (halfTimeOpen) pause()
-  }, [halfTimeOpen, pause])
+    if (halfTimeOpen) setPaused(true)
+  }, [halfTimeOpen, setPaused])
 
-  const resumeFromHalfTime = useCallback(() => {
-    setHalfTimeShown(true)
-    resume()
-  }, [resume])
+  const backOut = useCallback(() => {
+    setHalfTimeSeen(true)
+    setPaused(false)
+  }, [setPaused])
 
-  // Move focus into the half-time dialog on open, and let Escape resume — basic modal hygiene so a
-  // keyboard/AT user isn't stranded in the now-hidden feed behind it.
   useEffect(() => {
     if (!halfTimeOpen) return
     resumeRef.current?.focus()
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') resumeFromHalfTime()
+      if (e.key === 'Escape') backOut()
+      // One button in here, so Tab has nowhere else to go.
+      if (e.key === 'Tab') {
+        e.preventDefault()
+        resumeRef.current?.focus()
+      }
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [halfTimeOpen, resumeFromHalfTime])
+  }, [halfTimeOpen, backOut])
 
+  // Answering a call or leaving the sheds removes the button you were on. Land on Pause, not the top of the page.
   useEffect(() => {
-    if (playback.done && currentEvent?.type === 'FULL_TIME') {
-      const t = window.setTimeout(onComplete, 1600)
-      return () => window.clearTimeout(t)
+    if (!asking && !halfTimeOpen && document.activeElement === document.body) pauseRef.current?.focus({ preventScroll: true })
+  }, [asking, halfTimeOpen])
+
+  const changePlan = (next: GamePlan) => {
+    setPlan(next)
+    order((atSeq) => ({ type: 'PLAN', atSeq, plan: next }))
+  }
+
+  const toggleCalls = (on: boolean) => {
+    setTakeCalls(on)
+    try {
+      localStorage.setItem(CALLS_KEY, on ? '1' : '0')
+    } catch {
+      // The setting just won't be remembered.
     }
-  }, [playback.done, currentEvent, onComplete])
+  }
 
   return (
     <div className="app-shell">
@@ -98,8 +130,8 @@ export function LiveMatchScreen({
         <div className="halftime-overlay" role="dialog" aria-modal="true" aria-label="Half time">
           <div className="halftime-modal">
             <BroadcastPanel slot="halfTime" segments={result.broadcast.halfTime} />
-            <button ref={resumeRef} type="button" className="btn-primary halftime-resume" onClick={resumeFromHalfTime}>
-              Back to the match
+            <button ref={resumeRef} type="button" className="btn-primary halftime-resume" onClick={backOut}>
+              {takeCalls ? 'Into the sheds' : 'Back to the match'}
             </button>
           </div>
         </div>
@@ -107,53 +139,103 @@ export function LiveMatchScreen({
 
       <div className="live-strip">
         <Wordmark />
-        <span className={`live-pill ${playback.done ? 'is-fulltime' : ''}`}>
-          {playback.done ? 'FULL TIME' : 'LIVE'}
-        </span>
+        <span className={`live-pill ${done ? 'is-fulltime' : ''}`}>{done ? 'FULL TIME' : 'LIVE'}</span>
         <span className="live-kicker">{gameLabel} · {venueName}</span>
         <span className="live-stakes">{stakesLabel}</span>
       </div>
 
       <Scoreboard
-        current={playback.current}
-        tackleCount={deriveTackle(playback.revealed)}
-        possession={derivePossession(playback.current)}
+        current={current}
+        tackleCount={live?.tackle ?? null}
+        possession={live?.possession ?? null}
+        momentum={live?.momentum ?? 0}
       />
 
-      <div className="live-layout">
-        <div className="live-controls">
-          <div className="speed-group" role="group" aria-label="Playback speed">
-            <span className="label">Speed</span>
-            {SPEEDS.map((s) => (
-              <button
-                key={s}
-                type="button"
-                className={`speed-btn ${playback.speed === s ? 'active' : ''}`}
-                aria-pressed={playback.speed === s}
-                onClick={() => playback.setSpeed(s)}
-              >
-                {s}×
-              </button>
-            ))}
+      <div className="live-main">
+        <div className="live-play">
+          <div className="live-pitch">
+            <PitchView event={current} speed={playback.speed} venueName={venueName} blueCrowd={blueCrowd} />
+            <p className="live-verdict-slot" role="status">
+              {read && tally && (
+                <span key={lastCall?.seq} className={`live-verdict ${read.right ? 'right' : ''}`}>
+                  {read.verdict} <small>{tally.right} of {tally.total}</small>
+                </span>
+              )}
+            </p>
           </div>
-          {playback.done ? (
-            <button type="button" className="btn-primary" onClick={onComplete}>
-              See the result
+
+          {asking?.decision && <DecisionCard key={asking.seq} decision={asking.decision} onChoose={answer} />}
+
+          <div className="live-controls">
+            {done ? (
+              <button type="button" className="btn-primary live-finish" onClick={finish}>
+                See the result
+              </button>
+            ) : (
+              <>
+                <button ref={pauseRef} type="button" className="speed-btn" disabled={!!asking} onClick={() => setPaused(!paused)}>
+                  {paused ? 'Play' : 'Pause'}
+                </button>
+                <div className="speed-group" role="group" aria-label="Playback speed">
+                  {SPEEDS.map((s) => (
+                    <button
+                      key={s}
+                      type="button"
+                      className={`speed-btn ${playback.speed === s ? 'active' : ''}`}
+                      aria-pressed={playback.speed === s}
+                      onClick={() => playback.setSpeed(s)}
+                    >
+                      {s}×
+                    </button>
+                  ))}
+                </div>
+                <button type="button" className="speed-btn" disabled={!!asking} onClick={playback.jumpAhead}>
+                  Next big moment
+                </button>
+                <button type="button" className="speed-btn" disabled={!!asking} onClick={playback.skipToEnd}>
+                  Full time
+                </button>
+              </>
+            )}
+            <button
+              type="button"
+              className="speed-btn live-sound"
+              aria-pressed={!muted}
+              onClick={() => {
+                const next = !muted
+                setMuted(next)
+                saveMuted(next)
+                sound.current?.setMuted(next)
+              }}
+            >
+              Sound {muted ? 'off' : 'on'}
             </button>
-          ) : (
-            <button type="button" className="btn-ghost" onClick={playback.skipToEnd}>
-              Skip to full time
-            </button>
-          )}
+          </div>
+
+          <CommentaryFeed events={revealed} showCalls={takeCalls} />
         </div>
 
-        <div className="live-main">
-          <CommentaryFeed events={playback.revealed} />
-          <aside className="live-side">
-            <LiveStatsPanel revealed={playback.revealed} />
-            <ActiveTeamPanel revealed={playback.revealed} startingLineups={startingLineups} />
-          </aside>
-        </div>
+        <aside className="live-side">
+          <CoachBox
+            plan={plan}
+            onPlan={changePlan}
+            bench={bench}
+            lapsed={lapsed}
+            onSub={(offId, onId) => order((atSeq) => ({ type: 'SUB', atSeq, offId, onId }))}
+            assistantRunsBench={assistantRunsBench}
+            onAssistantBench={(auto) => {
+              setAssistantRunsBench(auto)
+              order((atSeq) => ({ type: 'BENCH', atSeq, auto }))
+            }}
+            disabled={done}
+          />
+          <label className="live-takecalls">
+            <input type="checkbox" checked={takeCalls} onChange={(e) => toggleCalls(e.target.checked)} />
+            Stop play for the big calls
+          </label>
+          <LiveStatsPanel revealed={revealed} />
+          <ActiveTeamPanel revealed={revealed} startingLineups={{ QLD: fixture.setup.qld.lineup, NSW: fixture.setup.nsw.lineup }} />
+        </aside>
       </div>
     </div>
   )

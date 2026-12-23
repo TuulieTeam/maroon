@@ -67,7 +67,7 @@ const PRE_QUIET: Take[] = [
   { stance: 'backs', headline: 'STEADY AS SHE GOES', standfirst: 'No shocks, no gambles — {COACH} has named the side everyone expected. The footy will have to make the news.' },
   { stance: 'backs', headline: 'NO NOTES, {COACHFIRST}', standfirst: 'A settled Queensland sheet. The papers hate it; the dressing room loves it.' },
   { stance: 'backs', headline: 'BORING. GOOD.', standfirst: 'The most dangerous team sheet is the one with nothing to argue about. {COACH} has handed in exactly that.' },
-  { stance: 'backs', headline: 'THE QUIET BEFORE', standfirst: 'Seventeen names, zero surprises. If {COACHFIRST} is nervous about anything, it is not his own selections.' },
+  { stance: 'backs', headline: 'THE QUIET BEFORE', standfirst: 'Nineteen names, zero surprises. If {COACHFIRST} is nervous about anything, it is not his own selections.' },
 ]
 
 /** Post-game resolutions, keyed by stance × whether QLD won. Always about the coach's call. */

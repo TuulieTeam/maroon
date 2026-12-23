@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react'
 import type { Channel } from '../../data/types'
 import type { MatchResult, PlayerStatLine, Side } from '../../engine'
 import { yourEdgeFor, yourEdgePhrase } from '../../engine'
@@ -10,10 +11,13 @@ import { FeatToast } from '../components/FeatToast'
 import { NearMissLines } from '../components/NearMissLines'
 import { SeriesScoreboard } from '../components/SeriesScoreboard'
 import { Wordmark } from '../components/Wordmark'
+import '../components/LiveStatsPanel.css'
 import './ResultScreen.css'
 
 interface ResultScreenProps {
   result: MatchResult
+  /** What the match would have been, had you called it differently. */
+  doors?: ReactNode
   gameLabel: string
   /** Series state AFTER this game has been folded in — drives the standings + the continue button. */
   seriesState: SeriesState
@@ -35,7 +39,7 @@ function verdict(result: MatchResult, gameLabel: string): { cls: string; text: s
     return {
       cls: 'win',
       text: `QUEENSLAND WIN ${gameLabel.toUpperCase()}`,
-      flavour: 'The cauldron erupts. Your 17 got the job done.',
+      flavour: 'The whole state erupts. Your 19 got the job done.',
     }
   }
   if (result.winner === 'NSW') {
@@ -78,26 +82,12 @@ function channelCallout(result: MatchResult): string | null {
   return `NSW scored ${worst.nsw} of their ${totalNsw} tries down ${phrase}.`
 }
 
-function StatCard({
-  title,
-  q,
-  n,
-}: {
-  title: string
-  q: number | string
-  n: number | string
-}) {
+function StatRow({ title, q, n }: { title: string; q: string | number; n: string | number }) {
   return (
-    <div className="stat-card">
-      <div className="stat-title">{title}</div>
-      <div className="stat-row">
-        <span>Queensland</span>
-        <span className="q">{q}</span>
-      </div>
-      <div className="stat-row">
-        <span>New South Wales</span>
-        <span className="n">{n}</span>
-      </div>
+    <div className="live-stat-row">
+      <span className="ls-q">{q}</span>
+      <span className="ls-title">{title}</span>
+      <span className="ls-n">{n}</span>
     </div>
   )
 }
@@ -154,6 +144,7 @@ function PlayerTable({ side, lines }: { side: Side; lines: PlayerStatLine[] }) {
 
 export function ResultScreen({
   result,
+  doors,
   gameLabel,
   seriesState,
   featMints = [],
@@ -198,7 +189,9 @@ export function ResultScreen({
 
       <SeriesScoreboard state={seriesState} />
 
-      {backPage && <BackPagePanel page={backPage} />}
+      {backPage && <BackPagePanel page={backPage} settled />}
+
+      {doors}
 
       {result.iconicMoment && (
         <div className={`iconic-moment ${result.iconicMoment.side.toLowerCase()}`}>
@@ -232,22 +225,28 @@ export function ResultScreen({
         </div>
       )}
 
-      <div className="stats-grid">
-        <StatCard title="Tries" q={stats.tries.QLD} n={stats.tries.NSW} />
-        <StatCard title="Run metres" q={stats.runMetres.QLD} n={stats.runMetres.NSW} />
-        <StatCard title="Line breaks" q={stats.lineBreaks.QLD} n={stats.lineBreaks.NSW} />
-        <StatCard
+      <div className="live-stats-panel result-stats">
+        <div className="live-stats-head">
+          <span className="ls-team q">QLD</span>
+          <h2>The numbers</h2>
+          <span className="ls-team n">NSW</span>
+        </div>
+        <StatRow title="Tries" q={stats.tries.QLD} n={stats.tries.NSW} />
+        <StatRow title="Run metres" q={stats.runMetres.QLD} n={stats.runMetres.NSW} />
+        <StatRow title="Line breaks" q={stats.lineBreaks.QLD} n={stats.lineBreaks.NSW} />
+        <StatRow
           title="Completion"
           q={completionPct(stats.completedSets.QLD, stats.totalSets.QLD)}
           n={completionPct(stats.completedSets.NSW, stats.totalSets.NSW)}
         />
-        <StatCard title="Errors" q={stats.errors.QLD} n={stats.errors.NSW} />
-        <StatCard title="Penalties conceded" q={stats.penalties.QLD} n={stats.penalties.NSW} />
-        <StatCard title="Kicks" q={stats.kicks.QLD} n={stats.kicks.NSW} />
-        <StatCard title="Kick metres" q={stats.kickMetres.QLD} n={stats.kickMetres.NSW} />
-        <StatCard title="40/20s" q={stats.fortyTwenties.QLD} n={stats.fortyTwenties.NSW} />
-        <StatCard title="Forced drop-outs" q={stats.forcedDropOuts.QLD} n={stats.forcedDropOuts.NSW} />
-        <StatCard title="Field goals" q={stats.fieldGoals.QLD} n={stats.fieldGoals.NSW} />
+        <StatRow title="Errors" q={stats.errors.QLD} n={stats.errors.NSW} />
+        <StatRow title="Penalties conceded" q={stats.penalties.QLD} n={stats.penalties.NSW} />
+        <StatRow title="Kicks" q={stats.kicks.QLD} n={stats.kicks.NSW} />
+        <StatRow title="Kick metres" q={stats.kickMetres.QLD} n={stats.kickMetres.NSW} />
+        <StatRow title="40/20s" q={stats.fortyTwenties.QLD} n={stats.fortyTwenties.NSW} />
+        <StatRow title="Forced drop-outs" q={stats.forcedDropOuts.QLD} n={stats.forcedDropOuts.NSW} />
+        <StatRow title="Penalty goals" q={stats.penaltyGoals.QLD} n={stats.penaltyGoals.NSW} />
+        <StatRow title="Field goals" q={stats.fieldGoals.QLD} n={stats.fieldGoals.NSW} />
       </div>
 
       <div className="player-tables">

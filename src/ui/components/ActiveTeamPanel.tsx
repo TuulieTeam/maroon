@@ -134,7 +134,7 @@ function TeamBlock({ side, state, prominent }: { side: Side; state: SideState; p
     <div className={`active-team ${side.toLowerCase()} ${prominent ? 'prominent' : 'compact'}`}>
       <div className="active-team-head">
         <span className="active-team-name">{label}</span>
-        {state.unlocked && <span className="badge unlock">extra bench unlocked</span>}
+        {state.unlocked && <span className="badge unlock">extra man activated</span>}
       </div>
 
       <ul className="onfield-list">

@@ -66,43 +66,25 @@
   font-size: 1rem;
 }
 
-.stats-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
-  gap: 12px;
-  max-width: var(--content-wide);
+.result-stats {
+  max-width: var(--content-narrow);
   margin: 20px auto;
 }
 
-.stat-card {
-  background: var(--surface);
-  border: 1px solid var(--surface-line);
-  border-radius: var(--radius);
-  padding: 14px;
+.result-stats h2 {
+  font-size: var(--fs-heading);
 }
 
-.stat-title {
-  font-size: var(--fs-label);
-  text-transform: uppercase;
-  letter-spacing: var(--track-2);
-  color: var(--text-faint);
-  margin-bottom: 8px;
-}
-
-.stat-row {
-  display: flex;
-  justify-content: space-between;
-  font-size: 0.95rem;
-  padding: 2px 0;
-}
-
-.stat-row .q {
-  color: var(--gold);
-  font-weight: 700;
-}
-.stat-row .n {
-  color: var(--blue-text);
-  font-weight: 700;
+/* One column, one width: the whole wrap reads top to bottom like a paper. */
+.result-screen > .feat-toasts,
+.result-screen > .result-broadcast,
+.result-screen > .near-miss-block,
+.result-screen > .iconic-moment,
+.result-screen > .series-scoreboard,
+.result-screen > .back-page,
+.result-screen > .press-conference {
+  max-width: var(--content-narrow);
+  margin: 0 auto 16px;
 }
 
 .channel-callout {
@@ -243,6 +225,8 @@
 }
 
 .result-actions {
+  position: sticky;
+  bottom: 16px;
   display: flex;
   gap: 12px;
   justify-content: center;
@@ -264,7 +248,19 @@
 }
 
 @media (max-width: 560px) {
-  .stats-grid {
-    grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+}
+
+/* The little facts under a one-off result: a line each, with room to breathe. */
+.result-screen > .daily-wrap-meta {
+  flex-wrap: wrap;
+  gap: 4px 20px;
+  max-width: var(--content-narrow);
+  margin: 14px auto;
+}
+
+@media (max-width: 600px) {
+  .result-screen > .daily-wrap-meta {
+    flex-direction: column;
+    align-items: center;
   }
 }

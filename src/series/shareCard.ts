@@ -37,7 +37,7 @@ export function buildShareCard(
 ): string {
   const lines = ['MAROON · State of Origin 2026', headline(state)]
   const games = state.games
-    .map((g) => `${square(g)} ${VENUES[g.venueId].groundShort} ${g.finalScore.qld}–${g.finalScore.nsw}`)
+    .map((g) => `${square(g)} ${VENUES[g.venueId].groundShort.replace(/^the /, '')} ${g.finalScore.qld}–${g.finalScore.nsw}`)
     .join('\n')
   if (games) lines.push(games)
   if (mvp) lines.push(`👑 Player of the Series: ${mvp.name} (${mvp.side})`)

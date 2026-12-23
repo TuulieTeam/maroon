@@ -77,6 +77,9 @@ export function pickIconicMoment(
       if (crowned.type === 'FIELD_GOAL' && crowned.attacker) {
         return toMoment(crowned, 'FIELD_GOAL', crowned.attacker.id, crowned.attacker.name)
       }
+      if (crowned.type === 'PENALTY_GOAL' && crowned.attacker) {
+        return toMoment(crowned, 'PENALTY_GOAL', crowned.attacker.id, crowned.attacker.name)
+      }
     }
   }
 
@@ -104,11 +107,20 @@ const LINES: Record<IconicMoment['kind'], { ours: string[]; theirs: string[] }> 
   FIELD_GOAL: {
     ours: [
       'The {name} field goal, {minute} minutes in, ice in his veins — they’ll replay that one forever.',
-      'One point off the boot of {name} in the {minute}th. Pubs from Cairns to Coolangatta just erupted.',
+      'Off the boot of {name} in the {minute}th. Pubs from Cairns to Coolangatta just erupted.',
     ],
     theirs: [
-      'The {name} field goal in the {minute}th — the quietest 82,000 people you’ll ever hear.',
-      'A single point from {name}, minute {minute}, and it lands like a piano. That’s the match.',
+      'The {name} field goal in the {minute}th — the quietest full house you’ll ever hear.',
+      '{name}, minute {minute}, off the outside of his boot, and it lands like a piano. That’s the match.',
+    ],
+  },
+  PENALTY_GOAL: {
+    ours: [
+      'Everyone wanted the try. They took the two, {name} landed it in minute {minute}, and that was the difference.',
+      '{name} over the ball, minute {minute}, a whole state holding its breath. Two points. Ball game.',
+    ],
+    theirs: [
+      'It wasn’t pretty: {name}, two points from the tee, minute {minute}. It was enough to break Queensland hearts.',
     ],
   },
   TRY: {
@@ -133,11 +145,18 @@ const LINES: Record<IconicMoment['kind'], { ours: string[]; theirs: string[] }> 
   },
 }
 
+function ordinal(n: number): string {
+  const teen = n % 100 >= 11 && n % 100 <= 13
+  return `${n}${teen ? 'th' : (['th', 'st', 'nd', 'rd'][n % 10] ?? 'th')}`
+}
+
 /** Render the frozen booth line. Pure arithmetic pick — seed × minute, never rng. */
 export function renderIconicLine(moment: IconicMoment, seed: number): string {
   const pool = LINES[moment.kind][moment.side === 'QLD' ? 'ours' : 'theirs']
+  // The clock starts at 0, but nobody has ever scored in minute nought.
+  const minute = Math.max(1, moment.minute)
   const idx = ((seed ^ Math.imul(moment.minute + 1, 0x9e3779b9)) >>> 0) % pool.length
-  return pool[idx].replaceAll('{name}', moment.playerName).replaceAll('{minute}', String(moment.minute))
+  return pool[idx].replaceAll('{name}', moment.playerName).replaceAll('{minute}th', ordinal(minute)).replaceAll('{minute}', String(minute))
 }
 
 /** The post-game beat — Thommo gets the moment (he is "big on the moment" by charter). */

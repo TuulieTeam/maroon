@@ -3,7 +3,7 @@
  * the succession takes over — each with a media TEMPERAMENT that sets where his honeymoon starts
  * (the press give a beloved favourite son more rope than a combative outsider) and colours the
  * presser voice. Succession is deterministic: the roster order, cycling if a dynasty somehow burns
- * through all six.
+ * through all seven.
  */
 export type CoachTemperament = 'beloved' | 'measured' | 'combative'
 
@@ -29,6 +29,7 @@ export const TEMPERAMENT_START: Record<CoachTemperament, number> = {
 
 export const COACHES: Coach[] = [
   { id: 'slater', name: 'Billy Slater', surname: 'Slater', first: 'Billy', billing: 'the favourite son', temperament: 'beloved' },
+  { id: 'boyd', name: 'Darius Boyd', surname: 'Boyd', first: 'Darius', billing: '28 Origins and never a wasted word', temperament: 'measured' },
   { id: 'smith', name: 'Cameron Smith', surname: 'Smith', first: 'Cameron', billing: 'the accountant of the game', temperament: 'measured' },
   { id: 'thurston', name: 'Johnathan Thurston', surname: 'Thurston', first: 'JT', billing: 'the heartbeat of the north', temperament: 'beloved' },
   { id: 'lockyer', name: 'Darren Lockyer', surname: 'Lockyer', first: 'Darren', billing: 'the quiet general', temperament: 'measured' },

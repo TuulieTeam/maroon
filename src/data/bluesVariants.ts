@@ -26,6 +26,8 @@ export interface BluesTeamSheet {
   lineup: Record<Position, Player>
   kickerId: string
   edgeThreats: EdgeThreat[]
+  /** Their habit without the ball. The scouting line tells the coach, and it has an answer. */
+  defence: 'HOLD' | 'RUSH' | 'SLIDE'
 }
 
 /** Terse player builder — keeps two 21-man sheets readable and hard to fat-finger. */
@@ -61,27 +63,27 @@ function p(
 // Spine built around Moses' boot. Comparable total class to the canonical side, mirror-imaged.
 // ----------------------------------------------------------------------------------------------
 const LEFT_SHIFT_LINEUP: Record<Position, Player> = {
-  FB: p('nsl-fb', 'Dylan Edwards', 'Panthers', ['FB'], 80, 84, 84, 82, 88, 92, 'workhorse'),
-  WR: p('nsl-wr', 'Daniel Tupou', 'Roosters', ['WR', 'WL'], 79, 76, 80, 78, 80, 78, 'veteran'),
-  CR: p('nsl-cr', 'Bradman Best', 'Knights', ['CR'], 82, 78, 82, 79, 76, 80, 'bolter'),
-  CL: p('nsl-cl', 'Latrell Mitchell', 'Rabbitohs', ['CL', 'FB'], 92, 82, 84, 88, 80, 82, 'veteran', 80),
-  WL: p('nsl-wl', "Brian To'o", 'Panthers', ['WL'], 84, 80, 86, 80, 84, 86, 'workhorse'),
-  FE: p('nsl-fe', 'Jarome Luai', 'Tigers', ['FE', 'HB'], 84, 78, 82, 85, 84, 82, 'veteran', 40),
-  HB: p('nsl-hb', 'Mitchell Moses', 'Eels', ['HB'], 88, 80, 80, 88, 87, 84, 'veteran', 88),
-  PR: p('nsl-pr', 'Payne Haas', 'Broncos', ['PR', 'PL'], 82, 88, 70, 74, 82, 78, 'veteran'),
-  HK: p('nsl-hk', 'Damien Cook', 'Rabbitohs', ['HK'], 80, 82, 86, 84, 82, 88, 'veteran'),
-  PL: p('nsl-pl', 'Stefano Utoikamanu', 'Storm', ['PL', 'PR'], 78, 84, 70, 72, 76, 76, 'bolter'),
-  SRL: p('nsl-srl', 'Liam Martin', 'Panthers', ['SRL', 'SRR'], 80, 86, 80, 76, 82, 90, 'workhorse'),
-  SRR: p('nsl-srr', 'Angus Crichton', 'Roosters', ['SRR', 'SRL'], 78, 84, 76, 74, 78, 84, 'veteran'),
-  LK: p('nsl-lk', 'Cameron Murray', 'Rabbitohs', ['LK', 'PL'], 80, 86, 80, 82, 84, 92, 'workhorse'),
-  INT1: p('nsl-int1', 'Isaah Yeo', 'Panthers', ['LK', 'SRL'], 84, 88, 74, 86, 90, 94, 'veteran'),
-  INT2: p('nsl-int2', 'Spencer Leniu', 'Roosters', ['PR', 'PL'], 80, 84, 68, 70, 74, 70, 'workhorse'),
-  INT3: p('nsl-int3', 'Keaon Koloamatangi', 'Rabbitohs', ['SRL', 'PL', 'LK'], 80, 84, 78, 76, 78, 84, 'workhorse'),
-  INT4: p('nsl-int4', 'Blayke Brailey', 'Sharks', ['HK'], 76, 82, 76, 84, 80, 84, 'workhorse'),
-  INT5: p('nsl-int5', 'Matt Burton', 'Bulldogs', ['CL', 'FE', 'WL'], 83, 78, 80, 84, 78, 82, 'bolter', 70),
-  INT6: p('nsl-int6', 'Connor Watson', 'Roosters', ['FE', 'HK', 'FB'], 78, 78, 80, 80, 78, 80, 'veteran'),
-  RES20: p('nsl-res20', 'Clint Gutherson', 'Dragons', ['FB', 'CR', 'CL'], 80, 80, 82, 80, 82, 86, 'veteran'),
-  RES21: p('nsl-res21', 'Terrell May', 'Tigers', ['PR', 'PL'], 80, 84, 66, 72, 74, 70, 'bolter'),
+  FB: p('nsl-fb', 'Dylan Edwards', 'Panthers', ['FB'], 83, 89, 84, 82, 88, 92, 'workhorse'),
+  WR: p('nsl-wr', 'Daniel Tupou', 'Roosters', ['WR', 'WL'], 82, 81, 80, 78, 80, 78, 'veteran'),
+  CR: p('nsl-cr', 'Bradman Best', 'Knights', ['CR'], 85, 83, 82, 79, 76, 80, 'bolter'),
+  CL: p('nsl-cl', 'Latrell Mitchell', 'Rabbitohs', ['CL', 'FB'], 95, 87, 84, 88, 80, 82, 'veteran', 80),
+  WL: p('nsl-wl', "Brian To'o", 'Panthers', ['WL'], 87, 85, 86, 80, 84, 86, 'workhorse'),
+  FE: p('nsl-fe', 'Jarome Luai', 'Tigers', ['FE', 'HB'], 87, 83, 82, 85, 84, 82, 'veteran', 40),
+  HB: p('nsl-hb', 'Mitchell Moses', 'Eels', ['HB'], 91, 85, 80, 88, 87, 84, 'veteran', 88),
+  PR: p('nsl-pr', 'Payne Haas', 'Broncos', ['PR', 'PL'], 85, 93, 70, 74, 82, 78, 'veteran'),
+  HK: p('nsl-hk', 'Damien Cook', 'Dragons', ['HK'], 83, 87, 86, 84, 82, 88, 'veteran'),
+  PL: p('nsl-pl', 'Stefano Utoikamanu', 'Storm', ['PL', 'PR'], 81, 89, 70, 72, 76, 76, 'bolter'),
+  SRL: p('nsl-srl', 'Liam Martin', 'Panthers', ['SRL', 'SRR'], 83, 91, 80, 76, 82, 90, 'workhorse'),
+  SRR: p('nsl-srr', 'Angus Crichton', 'Roosters', ['SRR', 'SRL'], 81, 89, 76, 74, 78, 84, 'veteran'),
+  LK: p('nsl-lk', 'Cameron Murray', 'Rabbitohs', ['LK', 'PL'], 83, 91, 80, 82, 84, 92, 'workhorse'),
+  INT1: p('nsl-int1', 'Isaah Yeo', 'Panthers', ['LK', 'SRL'], 87, 93, 74, 86, 90, 94, 'veteran'),
+  INT2: p('nsl-int2', 'Spencer Leniu', 'Roosters', ['PR', 'PL'], 83, 89, 68, 70, 74, 70, 'workhorse'),
+  INT3: p('nsl-int3', 'Keaon Koloamatangi', 'Rabbitohs', ['SRL', 'PL', 'LK'], 83, 89, 78, 76, 78, 84, 'workhorse'),
+  INT4: p('nsl-int4', 'Blayke Brailey', 'Sharks', ['HK'], 79, 87, 76, 84, 80, 84, 'workhorse'),
+  INT5: p('nsl-int5', 'Matt Burton', 'Bulldogs', ['CL', 'FE', 'WL'], 86, 83, 80, 84, 78, 82, 'bolter', 70),
+  INT6: p('nsl-int6', 'Connor Watson', 'Roosters', ['FE', 'HK', 'FB'], 81, 83, 80, 80, 78, 80, 'veteran'),
+  RES20: p('nsl-res20', 'Clint Gutherson', 'Dragons', ['FB', 'CR', 'CL'], 83, 85, 82, 80, 82, 86, 'veteran'),
+  RES21: p('nsl-res21', 'Jacob Saifiti', 'Knights', ['PR', 'PL'], 82, 89, 66, 71, 76, 72, 'workhorse'),
 }
 
 const LEFT_SHIFT_THREATS: EdgeThreat[] = [
@@ -103,31 +105,31 @@ const LEFT_SHIFT_THREATS: EdgeThreat[] = [
 
 // ----------------------------------------------------------------------------------------------
 // THE BIG BLUE WALL — no edge to speak of; they want the arm-wrestle through the MIDDLE. A relentless,
-// high-stamina pack (Haas/AFB/Yeo/Murray) batters your ruck and asks your forwards to last 80. The
-// halves are game-managers, not magicians — the points come from go-forward, not a flash play.
+// high-stamina pack (Haas/AFB/Yeo/Murray) batters your ruck and asks your forwards to last 80. Moses
+// and Burton boot them out of their own end; the points come from go-forward, not a flash play.
 // ----------------------------------------------------------------------------------------------
 const FORWARDS_LINEUP: Record<Position, Player> = {
-  FB: p('nsm-fb', 'James Tedesco', 'Roosters', ['FB'], 82, 82, 84, 84, 88, 84, 'veteran'),
-  WR: p('nsm-wr', 'Josh Addo-Carr', 'Bulldogs', ['WR', 'WL'], 80, 74, 90, 78, 78, 80, 'veteran'),
-  CR: p('nsm-cr', 'Kotoni Staggs', 'Broncos', ['CR'], 84, 84, 82, 82, 82, 82, 'veteran', 70),
-  CL: p('nsm-cl', 'Stephen Crichton', 'Bulldogs', ['CL', 'CR'], 83, 88, 82, 82, 84, 84, 'veteran'),
-  WL: p('nsm-wl', 'Zac Lomax', 'Eels', ['WL', 'CR'], 80, 78, 80, 80, 80, 82, 'veteran', 80),
-  FE: p('nsm-fe', 'Luke Keary', 'Roosters', ['FE', 'HB'], 82, 76, 78, 86, 84, 80, 'veteran', 40),
-  HB: p('nsm-hb', 'Jamal Fogarty', 'Raiders', ['HB'], 80, 80, 76, 84, 84, 84, 'veteran', 80),
-  PR: p('nsm-pr', 'Payne Haas', 'Broncos', ['PR', 'PL'], 84, 88, 72, 76, 84, 84, 'veteran'),
-  HK: p('nsm-hk', 'Reece Robson', 'Cowboys', ['HK'], 78, 86, 74, 86, 84, 90, 'workhorse'),
-  PL: p('nsm-pl', 'Addin Fonua-Blake', 'Sharks', ['PL', 'PR'], 86, 86, 68, 76, 82, 76, 'veteran'),
-  SRL: p('nsm-srl', 'Keaon Koloamatangi', 'Rabbitohs', ['SRL', 'PL'], 82, 84, 78, 78, 80, 86, 'workhorse'),
-  SRR: p('nsm-srr', 'Hudson Young', 'Raiders', ['SRR', 'SRL'], 80, 84, 78, 80, 80, 86, 'workhorse'),
-  LK: p('nsm-lk', 'Isaah Yeo', 'Panthers', ['LK'], 84, 88, 74, 86, 90, 94, 'veteran'),
-  INT1: p('nsm-int1', 'Cameron Murray', 'Rabbitohs', ['LK', 'PL', 'PR'], 82, 86, 80, 82, 84, 92, 'workhorse'),
-  INT2: p('nsm-int2', 'Stefano Utoikamanu', 'Storm', ['PR', 'PL'], 80, 84, 70, 72, 76, 78, 'bolter'),
-  INT3: p('nsm-int3', 'Spencer Leniu', 'Roosters', ['PR', 'PL'], 82, 84, 68, 70, 74, 72, 'workhorse'),
-  INT4: p('nsm-int4', 'Apisai Koroisau', 'Tigers', ['HK'], 78, 80, 74, 86, 84, 80, 'veteran'),
-  INT5: p('nsm-int5', 'Terrell May', 'Tigers', ['PR', 'PL'], 82, 84, 66, 72, 74, 72, 'bolter'),
-  INT6: p('nsm-int6', 'Victor Radley', 'Roosters', ['LK', 'SRL', 'SRR'], 78, 86, 76, 74, 74, 84, 'workhorse'),
-  RES20: p('nsm-res20', 'Connor Watson', 'Roosters', ['HK', 'FE', 'FB'], 78, 78, 80, 80, 78, 80, 'veteran'),
-  RES21: p('nsm-res21', 'Max King', 'Dragons', ['PR', 'PL'], 78, 82, 66, 70, 72, 70, 'workhorse'),
+  FB: p('nsm-fb', 'James Tedesco', 'Roosters', ['FB'], 86, 87, 84, 84, 88, 84, 'veteran'),
+  WR: p('nsm-wr', 'Josh Addo-Carr', 'Eels', ['WR', 'WL'], 84, 79, 90, 78, 78, 80, 'veteran'),
+  CR: p('nsm-cr', 'Kotoni Staggs', 'Broncos', ['CR'], 88, 89, 82, 82, 82, 82, 'veteran', 70),
+  CL: p('nsm-cl', 'Stephen Crichton', 'Bulldogs', ['CL', 'CR'], 87, 93, 82, 82, 84, 84, 'veteran', 76),
+  WL: p('nsm-wl', 'Casey McLean', 'Panthers', ['WL', 'CL', 'CR'], 86, 83, 83, 79, 74, 80, 'rookie'),
+  FE: p('nsm-fe', 'Matt Burton', 'Bulldogs', ['FE', 'CL'], 87, 83, 80, 84, 78, 82, 'bolter', 70),
+  HB: p('nsm-hb', 'Mitchell Moses', 'Eels', ['HB'], 91, 85, 80, 87, 86, 84, 'veteran', 88),
+  PR: p('nsm-pr', 'Payne Haas', 'Broncos', ['PR', 'PL'], 88, 93, 72, 76, 84, 84, 'veteran'),
+  HK: p('nsm-hk', 'Reece Robson', 'Roosters', ['HK'], 82, 91, 74, 86, 84, 90, 'workhorse'),
+  PL: p('nsm-pl', 'Addin Fonua-Blake', 'Sharks', ['PL', 'PR'], 90, 91, 68, 76, 82, 76, 'veteran'),
+  SRL: p('nsm-srl', 'Keaon Koloamatangi', 'Rabbitohs', ['SRL', 'PL'], 86, 89, 78, 78, 80, 86, 'workhorse'),
+  SRR: p('nsm-srr', 'Hudson Young', 'Raiders', ['SRR', 'SRL'], 84, 89, 78, 80, 80, 86, 'workhorse'),
+  LK: p('nsm-lk', 'Isaah Yeo', 'Panthers', ['LK'], 88, 93, 74, 86, 90, 94, 'veteran'),
+  INT1: p('nsm-int1', 'Cameron Murray', 'Rabbitohs', ['LK', 'PL', 'PR'], 86, 91, 80, 82, 84, 92, 'workhorse'),
+  INT2: p('nsm-int2', 'Stefano Utoikamanu', 'Storm', ['PR', 'PL'], 84, 89, 70, 72, 76, 78, 'bolter'),
+  INT3: p('nsm-int3', 'Spencer Leniu', 'Roosters', ['PR', 'PL'], 86, 89, 68, 70, 74, 72, 'workhorse'),
+  INT4: p('nsm-int4', 'Apisai Koroisau', 'Tigers', ['HK'], 82, 85, 74, 86, 84, 80, 'veteran'),
+  INT5: p('nsm-int5', 'Jacob Saifiti', 'Knights', ['PR', 'PL'], 83, 89, 66, 71, 76, 72, 'workhorse'),
+  INT6: p('nsm-int6', 'Victor Radley', 'Roosters', ['LK', 'SRL', 'SRR'], 82, 91, 76, 74, 74, 84, 'workhorse'),
+  RES20: p('nsm-res20', 'Connor Watson', 'Roosters', ['HK', 'FE', 'FB'], 82, 83, 80, 80, 78, 80, 'veteran'),
+  RES21: p('nsm-res21', 'Max King', 'Bulldogs', ['PR', 'PL'], 82, 87, 66, 70, 72, 70, 'workhorse'),
 }
 
 const FORWARDS_THREATS: EdgeThreat[] = [
@@ -155,6 +157,7 @@ const CLASSIC: BluesTeamSheet = {
   lineup: NSW_LINEUP,
   kickerId: NSW_KICKER_ID,
   edgeThreats: NSW_EDGE_THREATS,
+  defence: 'HOLD',
 }
 
 const LEFT_SHIFT: BluesTeamSheet = {
@@ -165,6 +168,7 @@ const LEFT_SHIFT: BluesTeamSheet = {
   lineup: LEFT_SHIFT_LINEUP,
   kickerId: 'nsl-hb',
   edgeThreats: LEFT_SHIFT_THREATS,
+  defence: 'RUSH',
 }
 
 const FORWARDS: BluesTeamSheet = {
@@ -175,6 +179,7 @@ const FORWARDS: BluesTeamSheet = {
   lineup: FORWARDS_LINEUP,
   kickerId: 'nsm-hb',
   edgeThreats: FORWARDS_THREATS,
+  defence: 'SLIDE',
 }
 
 /** Every Blues side that can be drawn. `classic` first so index 0 is the legacy opponent. */

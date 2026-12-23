@@ -60,18 +60,33 @@
   color: var(--gold);
 }
 
-.live-layout {
-  display: flex;
-  flex-direction: column;
-  gap: 14px;
-  margin-top: 16px;
-}
-
 .live-controls {
   display: flex;
-  justify-content: space-between;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 10px;
+  gap: 6px;
+}
+
+.live-finish {
+  flex: 1;
+}
+
+.live-sound {
+  margin-left: auto;
+}
+
+.live-takecalls {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 36px;
+  font-size: var(--fs-sub);
+}
+
+.live-takecalls input {
+  width: 20px;
+  height: 20px;
+  accent-color: var(--gold);
 }
 
 .speed-group {
@@ -80,17 +95,12 @@
   align-items: center;
 }
 
-.speed-group .label {
-  font-size: var(--fs-label);
-  color: var(--text-faint);
-}
-
 .speed-btn {
   background: var(--surface-2);
   border: 1px solid var(--surface-line);
   color: var(--text-dim);
   padding: 9px 14px;
-  min-height: 36px;
+  min-height: 40px;
   font-weight: 700;
   font-size: var(--fs-sub);
 }
@@ -106,22 +116,25 @@
   grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
   gap: 14px;
   align-items: start;
+  margin-top: 12px;
+}
+
+.live-play {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
 }
 
 .live-side {
   display: flex;
   flex-direction: column;
   gap: 14px;
-  position: sticky;
-  top: 12px;
 }
 
 @media (max-width: 920px) {
   .live-main {
     grid-template-columns: 1fr;
-  }
-  .live-side {
-    position: static;
   }
 }
 
@@ -153,4 +166,56 @@
   align-self: center;
   padding: 12px 40px;
   letter-spacing: 0.06em;
+}
+
+.live-pitch {
+  position: relative;
+}
+
+/* Sits over the crowd, not the play. */
+.live-verdict-slot {
+  position: absolute;
+  inset: 8px 0 auto;
+  margin: 0;
+  text-align: center;
+  pointer-events: none;
+}
+
+.live-verdict {
+  display: inline-block;
+  padding: 4px 14px;
+  background: var(--bg);
+  border: 2px solid var(--text-dim);
+  color: var(--text);
+  font-size: var(--fs-read);
+  animation: feed-in 0.2s ease;
+}
+
+.live-verdict.right {
+  border-color: var(--gold);
+  color: var(--gold);
+}
+
+.live-verdict small {
+  margin-left: 8px;
+  color: var(--text-dim);
+  font-size: var(--fs-sub);
+}
+
+@media (max-width: 600px) {
+  .live-verdict-slot {
+    inset: 0 0 auto;
+  }
+
+  .live-verdict {
+    padding: 0 10px;
+    border-width: 1px;
+    font-size: var(--fs-sub);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .live-verdict {
+    animation: none;
+  }
 }

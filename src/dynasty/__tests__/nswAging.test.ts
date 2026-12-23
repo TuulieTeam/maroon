@@ -61,12 +61,12 @@ describe('nsw — canonical identity', () => {
     expect(years.size).toBe(1)
   })
 
-  it('birth years spread WITHIN tag bands and give sane 2026 ages', () => {
+  it('real birth years give sane 2026 ages', () => {
     for (const sheet of BLUES_VARIANTS) {
       for (const p of Object.values(sheet.lineup)) {
         const age = START - nswBirthYear(p)
         expect(age, `${p.name} is ${age}`).toBeGreaterThanOrEqual(19)
-        expect(age, `${p.name} is ${age}`).toBeLessThanOrEqual(32)
+        expect(age, `${p.name} is ${age}`).toBeLessThanOrEqual(35)
       }
     }
   })

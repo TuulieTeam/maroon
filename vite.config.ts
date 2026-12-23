@@ -23,7 +23,7 @@ export default defineConfig(({ command }) => ({
       manifest: {
         name: 'Maroon · State of Origin',
         short_name: 'Maroon',
-        description: 'The text-broadcast State of Origin dynasty game. Unapologetically Queensland.',
+        description: 'Pick the side, make the calls, win Queensland the shield.',
         theme_color: '#6a0f2b',
         background_color: '#120308',
         display: 'standalone',

@@ -13,20 +13,20 @@ const qldWin: PlayedGame = {
 }
 
 describe('buildSeriesContext', () => {
-  it('game 1 of a fresh series is the Brisbane opener at 0-0', () => {
+  it('game 1 of a fresh series is the Sydney opener at 0-0', () => {
     const ctx = buildSeriesContext(initSeries(1))
     expect(ctx.gameNumber).toBe(1)
     expect(ctx.seriesScore).toEqual({ qld: 0, nsw: 0 })
-    expect(ctx.venue.id).toBe('SUNCORP')
-    expect(ctx.venue.city).toBe('Brisbane')
+    expect(ctx.venue.id).toBe('ACCOR_SYD')
+    expect(ctx.venue.city).toBe('Sydney')
     expect(ctx.stakes).toBe('OPENER')
   })
 
-  it('after a QLD game-1 win, game 2 is the Sydney can-clinch at 1-0', () => {
+  it('after a QLD game-1 win, game 2 is the Melbourne can-clinch at 1-0', () => {
     const ctx = buildSeriesContext(applyGameResult(initSeries(1), qldWin))
     expect(ctx.gameNumber).toBe(2)
     expect(ctx.seriesScore).toEqual({ qld: 1, nsw: 0 })
-    expect(ctx.venue.id).toBe('ACCOR_SYD')
+    expect(ctx.venue.id).toBe('MCG')
     expect(ctx.stakes).toBe('G2_CAN_CLINCH')
   })
 

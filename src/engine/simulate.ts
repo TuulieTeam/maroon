@@ -2,7 +2,6 @@ import type { Channel, Player, Position } from '../data/types'
 import {
   BENCH_POSITIONS,
   CHANNEL_OWNERS,
-  LOCKED_BENCH_POSITIONS,
   POSITION_META,
   RESERVE_POSITIONS,
   STARTING_POSITIONS,
@@ -10,6 +9,7 @@ import {
 import type {
   KickType,
   MatchEvent,
+  MatchEventType,
   MatchResult,
   MatchSetup,
   MatchStats,
@@ -22,6 +22,8 @@ import type {
 import { makeRng, gauss } from './rng'
 import type { Rng } from './rng'
 import {
+  fieldGoalOdds,
+  fieldGoalPoints,
   TUNING,
   channelAttackWeights,
   channelUnit,
@@ -31,6 +33,7 @@ import {
   homeEdgeBySide,
   kickSkill,
   gameManagementDampen,
+  shootoutDampen,
   offloadChance,
   pickCarrier,
   pickChannel,
@@ -43,9 +46,27 @@ import {
   resolveKick,
   resolveMissedTackle,
   resolvePenalty,
+  spineEdge,
 } from './ratings'
+import {
+  COACHING,
+  DEFAULT_PLAN,
+  autoPenalty,
+  bluesPlan,
+  decisionForChallenge,
+  decisionForLastTackle,
+  decisionForPenalty,
+  decisionForTeamTalk,
+  lastTackleLook,
+  readEdge,
+  shedRead,
+  talkEffect,
+  goalOdds,
+  planMessage,
+} from './coaching'
+import type { BenchSnapshot, CoachCall, Decision, GamePlan, TalkEffect, TeamTalk } from './coaching'
 import type { KickOutcome } from './ratings'
-import { bucketFieldZone, bucketPhase, bucketScoreline, renderCommentary } from './commentary'
+import { bucketFieldZone, bucketPhase, bucketScoreline, renderCommentary, scorePhrase, surname } from './commentary'
 import type { CommentaryContext, CommentaryInput } from './commentary'
 import { buildBroadcast } from './broadcast'
 import { iconicMomentSegment, pickIconicMoment, renderIconicLine } from './iconicMoment'
@@ -57,9 +78,21 @@ import type { PersonaId } from './personas'
 
 const HALF_MINUTE = 40
 const FULL_MINUTE = 80
+
+const ROSTER_EVENTS = new Set<MatchEventType>([
+  'INTERCHANGE',
+  'HEAD_KNOCK',
+  'HIA_PASS',
+  'HIA_FAIL',
+  'INJURY_REPLACEMENT',
+  'SIN_BIN',
+  'SIN_BIN_RETURN',
+  'SEND_OFF',
+  'RESERVE_ACTIVATED',
+])
 const TRY_POINTS = 4
 const CONVERSION_POINTS = 2
-const FIELD_GOAL_POINTS = 1
+const PENALTY_GOAL_POINTS = 2
 const PENALTY_FIELD_GAIN = 22
 
 /**
@@ -82,7 +115,7 @@ const ROTATION = {
   /** Minimum minutes a player must have been on the field before he can be rotated off. */
   minStintMin: 12,
   /** Minimum minutes a rested player must sit before he's eligible to return. */
-  minRestMin: 11,
+  minRestMin: 12,
   /** The incoming body must be at least this many fatigue points fresher than the man he replaces. */
   freshnessGap: 4,
 } as const
@@ -91,7 +124,7 @@ interface TeamRuntime {
   side: Side
   /** Position -> the player currently ON the field at that slot. */
   onField: Record<Position, Player>
-  /** Available bench bodies not currently on the field (INT1–6; locked slots gated by unlock). */
+  /** Available bench bodies not currently on the field (INT1–6; any four may be used). */
   bench: Player[]
   /** Starting-slot players currently resting (rotated off, free to return). */
   resting: Map<string, { player: Player; slot: Position }>
@@ -103,7 +136,7 @@ interface TeamRuntime {
   interchangesUsed: number
   /** Distinct bench players who have taken the field (the "only 4 usable" gate). */
   benchEntered: Set<string>
-  /** Set once 3 failed HIAs OR a foul-play match-ending injury unlocks the 5th/6th bench. */
+  /** Set once 2 failed HIAs OR a foul-play match-ending injury frees a fifth man off the bench. */
   extraBenchUnlocked: boolean
   failedHia: number
   /** Ruled out for the rest of the match (failed HIA, send-off, foul injury). */
@@ -114,8 +147,6 @@ interface TeamRuntime {
   sinBin: Map<string, { returnAtClock: number; slot: Position }>
   /** Players on the field right now (13 minus those in the bin / sent off). */
   menOnField: number
-  /** Ids of the 5th & 6th (locked) bench bodies — entering one under unlock fires RESERVE_ACTIVATED. */
-  lockedIds: Set<string>
   /** Game-clock of this side's last TACTICAL interchange — enforces a minimum gap so subs stagger. */
   lastInterchangeClock: number
   /** Per-player game-clock at which they last took the field — enforces a minimum on-stint. */
@@ -129,9 +160,6 @@ function buildRuntime(team: SelectedTeam): TeamRuntime {
   for (const pos of STARTING_POSITIONS) onField[pos] = team.lineup[pos]
   const bench = BENCH_POSITIONS.map((pos) => team.lineup[pos]).filter(Boolean)
   const reserves = RESERVE_POSITIONS.map((pos) => team.lineup[pos]).filter(Boolean)
-  const lockedIds = new Set(
-    LOCKED_BENCH_POSITIONS.map((pos) => team.lineup[pos]?.id).filter((id): id is string => Boolean(id)),
-  )
   const fatigue = new Map<string, number>()
   for (const pos of STARTING_POSITIONS) fatigue.set(team.lineup[pos].id, 0)
   for (const b of bench) fatigue.set(b.id, 0)
@@ -154,7 +182,6 @@ function buildRuntime(team: SelectedTeam): TeamRuntime {
     hiaPending: new Map(),
     sinBin: new Map(),
     menOnField: STARTING_POSITIONS.length,
-    lockedIds,
     lastInterchangeClock: -Infinity,
     enteredAt,
     restingSince: new Map(),
@@ -193,11 +220,11 @@ function offFieldIds(rt: TeamRuntime): Set<string> {
   return ids
 }
 
-function advanceFatigue(rt: TeamRuntime, minutes: number): void {
+function advanceFatigue(rt: TeamRuntime, minutes: number, mult = 1): void {
   for (const pos of STARTING_POSITIONS) {
     const player = rt.onField[pos]
     const rate =
-      (isForwardSlot(pos) ? TUNING.fatigueForwardPerMin : TUNING.fatigueBackPerMin) * staminaMult(player)
+      (isForwardSlot(pos) ? TUNING.fatigueForwardPerMin : TUNING.fatigueBackPerMin) * staminaMult(player) * mult
     const next = Math.min(TUNING.fatigueCap, (rt.fatigue.get(player.id) ?? 0) + rate * minutes)
     rt.fatigue.set(player.id, next)
   }
@@ -380,6 +407,8 @@ function emptyStats(): MatchStats {
     fortyTwenties: { QLD: 0, NSW: 0 },
     forcedDropOuts: { QLD: 0, NSW: 0 },
     fieldGoals: { QLD: 0, NSW: 0 },
+    twoPointFieldGoals: { QLD: 0, NSW: 0 },
+    penaltyGoals: { QLD: 0, NSW: 0 },
     kickTypes: { QLD: emptyKickTypes(), NSW: emptyKickTypes() },
     players: {},
   }
@@ -412,6 +441,9 @@ function primaryOwner(
 
 /** Salt for the independent COLOR rng — ASCII 'lor\0'. Mirrors broadcast.ts's salted-rng pattern. */
 const COLOR_SALT = 0x6c6f7200
+/** Salt for the play-by-play voice. Words never draw from the match rng, so rewriting a line of
+ *  commentary can never change who wins. */
+const VOICE_SALT = 0x766f6963
 
 /**
  * The combined per-player effective-attr delta map for a match: each man's pre-set FORM delta with the
@@ -435,11 +467,24 @@ function buildFormMap(setup: MatchSetup): ReadonlyMap<string, number> {
   return map
 }
 
+/** Attack minus cover for each of a side's channels, fresh, at the opening whistle. No rng. */
+export function attackEdges(setup: MatchSetup, side: Side): Record<Channel, number> {
+  const form = buildFormMap(setup)
+  const [att, def] = side === 'QLD' ? [setup.qld, setup.nsw] : [setup.nsw, setup.qld]
+  const fresh = new Map<string, number>()
+  const edge = (ch: Channel) =>
+    channelUnit(att.lineup, ch, fresh, 0, form).attackRating -
+    channelUnit(def.lineup, defendingChannelFor(ch), fresh, 0, form).defenceRating
+  return { LEFT: edge('LEFT'), MIDDLE: edge('MIDDLE'), RIGHT: edge('RIGHT') }
+}
+
 export function simulateMatch(setup: MatchSetup, seed: number): MatchResult {
-  const rng: Rng = makeRng(seed)
+  let stream: Rng = makeRng(seed)
+  const rng: Rng = () => stream()
   // Independent, salted rng for COLOR commentary — NEVER the match rng, so it cannot perturb the
   // per-play draw count. All fire/skip gates + persona/line picks draw from this and this only.
   const colorRng: Rng = makeRng((seed ^ COLOR_SALT) >>> 0)
+  const voiceRng: Rng = makeRng((seed ^ VOICE_SALT) >>> 0)
   const qld = buildRuntime(setup.qld)
   const nsw = buildRuntime(setup.nsw)
   const runtimes: Record<Side, TeamRuntime> = { QLD: qld, NSW: nsw }
@@ -502,7 +547,7 @@ export function simulateMatch(setup: MatchSetup, seed: number): MatchResult {
   }
 
   const commentaryCtx: CommentaryContext = {
-    rng,
+    rng: voiceRng,
     channelTargetCount: 0,
     score: { qld: 0, nsw: 0 },
     lastTemplateIndex: new Map(),
@@ -512,7 +557,7 @@ export function simulateMatch(setup: MatchSetup, seed: number): MatchResult {
     fieldZone: 'middle',
     // Series context (when present) names the venue + game in the live feed; absent = Suncorp/Origin I.
     venue: setup.series?.venue,
-    gameLabel: setup.series ? originLabel(setup.series.gameNumber) : undefined,
+    gameLabel: setup.series ? (setup.series.oneOff ? 'State of Origin' : originLabel(setup.series.gameNumber)) : undefined,
   }
 
   // COLOR cadence: suppress a new color within MIN_COLOR_GAP events of the last so the feed never
@@ -520,6 +565,181 @@ export function simulateMatch(setup: MatchSetup, seed: number): MatchResult {
   // changes the leader fire color more often (B4).
   const MIN_COLOR_GAP = 3
   let lastColorSeq = -Infinity
+  // Decision cards aren't broadcast lines: they must not count towards the spacing between analyst
+  // lines, or merely having a coach in the box would change what the booth says.
+  let cardsShown = 0
+
+  // ---- The coach's box (see coaching.ts). Pure state; decisions arrive as data on the setup. ----
+  const coached = setup.coaching !== undefined
+  const plans: Record<Side, GamePlan> = { QLD: setup.coaching?.plan ?? DEFAULT_PLAN, NSW: DEFAULT_PLAN }
+  const orders = (setup.coaching?.calls ?? [])
+    .filter((c): c is Exclude<CoachCall, { type: 'DECIDE' }> => c.type !== 'DECIDE')
+    .sort((a, b) => a.atSeq - b.atSeq)
+  const answers = new Map<number, string>()
+  for (const c of setup.coaching?.calls ?? []) if (c.type === 'DECIDE') answers.set(c.atSeq, c.choice)
+  let nextOrder = 0
+  const bench: BenchSnapshot[] = []
+  let lastSnapshotClock = -Infinity
+  /** Someone has come on or gone off since the box last looked. */
+  let rosterMoved = false
+  /** -100 all Blue … +100 all Maroon. */
+  let momentum = 0
+  /** Each side's recent attacking traffic share by channel — what the defence has seen, and covers. */
+  const traffic: Record<Side, Record<Channel, number>> = {
+    QLD: { ...TUNING.channelBase },
+    NSW: { ...TUNING.channelBase },
+  }
+  const talks: Record<Side, { effect: TalkEffect; until: number } | null> = { QLD: null, NSW: null }
+  const challengeLeft: Record<Side, boolean> = { QLD: true, NSW: true }
+  let lastTackleAskedAt = -Infinity
+  /** What the box can see comes off its own dice, so it never moves the match's. */
+  const eyes: Rng = makeRng((seed ^ 0x5eed0e7e) >>> 0)
+  let lookOn: string | null = null
+  let tapUnset = false
+  let tapPlays = 0
+  let runningLast = false
+  /** A tap has been called and not yet taken. */
+  let tapWaiting = false
+  let nextBluesThink = 0
+  let coverWarnedAt = -Infinity
+  let golden = false
+  let assistantRunsBench = true
+
+  const sign = (side: Side): number => (side === 'QLD' ? 1 : -1)
+  function swing(side: Side, amount: number): void {
+    momentum = Math.max(-100, Math.min(100, momentum + sign(side) * amount))
+  }
+  /** The siren doesn't kill a play already called: a tap, or a run on the last, is always seen out. */
+  function playToCome(): boolean {
+    return runningLast || tapWaiting
+  }
+  function clearCalledPlays(): void {
+    runningLast = false
+    tapWaiting = false
+    tapPlays = 0
+    lookOn = null
+  }
+  function leadOf(side: Side): number {
+    return side === 'QLD' ? score.qld - score.nsw : score.nsw - score.qld
+  }
+  function talkFor(side: Side) {
+    const t = talks[side]
+    return t && clock < t.until ? t.effect : null
+  }
+  /** How loaded-up the defence is on this attacking channel, in rating points. */
+  function coverOn(side: Side, channel: Channel): number {
+    const pts = (traffic[side][channel] - TUNING.channelBase[channel]) * COACHING.coverPerShare
+    return Math.max(-COACHING.coverMax, Math.min(COACHING.coverMax, pts))
+  }
+  function liveState() {
+    return {
+      field: Math.round(possession === 'QLD' ? fieldPosition : 100 - fieldPosition),
+      possession,
+      tackle: Math.min(6, tackleCount + 1),
+      momentum: Math.round(momentum),
+    }
+  }
+
+  /** Put a question to the coach; answers come from the calls list, silence from the assistant. */
+  function decide(decision: Decision): string {
+    if (!coached) return decision.defaultId
+    if (rosterMoved) snapshotBench()
+    cardsShown += 1
+    const at = seq
+    const given = answers.get(at)
+    const chosen = given && decision.options.some((o) => o.id === given) ? given : decision.defaultId
+    events.push({
+      minute: Math.round(clock),
+      seq: seq++,
+      type: 'DECISION',
+      side: 'QLD',
+      decision,
+      chosen,
+      live: liveState(),
+      score: { qld: score.qld, nsw: score.nsw },
+      commentary: `${decision.title}. ${decision.situation}`,
+    })
+    if (setup.coaching?.rebounce?.atSeq === at) stream = makeRng(setup.coaching.rebounce.seed)
+    return chosen
+  }
+
+  /** Honour every plan change and substitution made up to this point in the broadcast. */
+  function applyOrders(): void {
+    while (nextOrder < orders.length && orders[nextOrder].atSeq <= seq) {
+      const order = orders[nextOrder++]
+      if (order.type === 'PLAN') {
+        const message = planMessage(plans.QLD, order.plan)
+        plans.QLD = order.plan
+        emit({ type: 'TACTICS', side: 'QLD', reason: message }, clock)
+      } else if (order.type === 'BENCH') {
+        assistantRunsBench = order.auto
+      } else {
+        coachSub(order.offId, order.onId)
+      }
+    }
+  }
+
+  function snapshotBench(): void {
+    const energy = (p: Player) => Math.round(100 - ((qld.fatigue.get(p.id) ?? 0) / TUNING.fatigueCap) * 100)
+    const off = offFieldIds(qld)
+    const available = [...qld.bench, ...[...qld.resting.values()].map((r) => r.player)].filter((p) => !off.has(p.id))
+    bench.push({
+      seq,
+      minute: Math.round(clock),
+      onField: STARTING_POSITIONS.filter((slot) => !off.has(qld.onField[slot].id)).map((slot) => ({
+        id: qld.onField[slot].id,
+        name: qld.onField[slot].name,
+        slot,
+        energy: energy(qld.onField[slot]),
+      })),
+      bench: available.map((p) => ({
+        id: p.id,
+        name: p.name,
+        energy: energy(p),
+        usable: qld.resting.has(p.id) || benchEntryAllowed(qld, p),
+      })),
+      interchangesLeft: TUNING.interchangeCap - qld.interchangesUsed,
+      challengeLeft: challengeLeft.QLD && !golden,
+      bluesCover: { LEFT: coverOn('QLD', 'LEFT'), MIDDLE: coverOn('QLD', 'MIDDLE'), RIGHT: coverOn('QLD', 'RIGHT') },
+    })
+    lastSnapshotClock = clock
+    rosterMoved = false
+  }
+
+  /** The Blues coach thinks at kick-off, every ten minutes, and at the break. */
+  function bluesThink(): void {
+    const edges = {} as Record<Channel, number>
+    for (const ch of ['LEFT', 'MIDDLE', 'RIGHT'] as Channel[]) {
+      edges[ch] =
+        channelUnit(nsw.onField, ch, nsw.fatigue, 0, formMap).attackRating -
+        channelUnit(qld.onField, defendingChannelFor(ch), qld.fatigue, 0, formMap).defenceRating -
+        coverOn('NSW', ch)
+    }
+    const next = bluesPlan({ clock, lead: leadOf('NSW'), edges, previous: plans.NSW, habit: setup.nsw.defence })
+    const before = plans.NSW
+    plans.NSW = next
+    nextBluesThink = clock + 10
+    if (clock <= 1) return
+    const weakMan = (ch: Channel) => primaryOwner(qld.onField, defendingChannelFor(ch), offFieldIds(qld)).name
+    if (next.style !== before.style && next.style !== 'BALANCED') {
+      emit(
+        {
+          type: 'TACTICS',
+          side: 'NSW',
+          reason:
+            next.style === 'EXPANSIVE'
+              ? 'The Blues have thrown the plan away. They’re chasing it now: offloads, wide shifts, the lot.'
+              : 'The Blues are shutting up shop. One-out runs, kick to the corners, dare you to beat them.',
+        },
+        clock,
+      )
+    } else if (next.focus !== before.focus && next.focus !== 'BALANCED') {
+      emit(
+        { type: 'TACTICS', side: 'NSW', reason: `The Blues have found something they like. They’re sending everything at ${weakMan(next.focus)}.` },
+        clock,
+      )
+    }
+  }
 
   function emit(input: CommentaryInput, minute: number): void {
     commentaryCtx.score = { qld: score.qld, nsw: score.nsw }
@@ -528,9 +748,9 @@ export function simulateMatch(setup: MatchSetup, seed: number): MatchResult {
     commentaryCtx.phase = bucketPhase(minute)
     commentaryCtx.fieldZone = bucketFieldZone(fieldPosition)
     const commentary = renderCommentary(input, commentaryCtx)
-    // Attribute the call to a named caller (pure, no rng) so the play-by-play has a voice — the lead
-    // takes the moments, the co-caller the grind. COLOR (analyst) events go through emitColor instead.
-    const caller = callerFor(input.type)
+    // Attribute the call to the play-by-play voice (pure, no rng) — Mat Thompson calls it all.
+    // COLOR (expert analyst) events go through emitColor instead.
+    const caller = callerFor()
     events.push({
       minute: Math.round(minute),
       seq: seq++,
@@ -547,9 +767,11 @@ export function simulateMatch(setup: MatchSetup, seed: number): MatchResult {
       reason: input.reason,
       persona: caller.name,
       personaRole: caller.role,
+      live: liveState(),
       score: { qld: score.qld, nsw: score.nsw },
       commentary,
     })
+    if (ROSTER_EVENTS.has(input.type)) rosterMoved = true
   }
 
   /** Defence-rating penalty for a side that's a man (or more) down in the bin / sent off. */
@@ -569,35 +791,16 @@ export function simulateMatch(setup: MatchSetup, seed: number): MatchResult {
       side,
       persona,
       personaRole,
+      live: liveState(),
       score: { qld: score.qld, nsw: score.nsw },
       commentary: line,
     })
-    lastColorSeq = events[events.length - 1].seq
+    lastColorSeq = events[events.length - 1].seq - cardsShown
   }
 
-  /** Persona candidate lists per moment (B5). The colorRng picks one of these deterministically. */
-  function colorCandidates(moment: ColorMoment, scoringSide: Side): PersonaId[] {
-    switch (moment) {
-      case 'try':
-      case 'break':
-        // QLD-scoring leans the Maroon warmth (JT/Locky); NSW-scoring leans Joey. Gus/Freddy spice both.
-        return scoringSide === 'QLD'
-          ? ['thurston', 'lockyer', 'fittler']
-          : ['johns', 'gould', 'fittler']
-      case 'middle':
-        // Repeated middle targeting — Cam Smith's wheelhouse, Joey/Gus back him.
-        return ['smith', 'johns', 'gould']
-      case 'discipline':
-        // Gus primary, Freddy secondary; Joey for the tactical fallout.
-        return ['gould', 'fittler', 'johns']
-      case 'swing':
-        // Momentum swing (e.g. a 40/20) — Joey's kicking-game read leads, laconic Gus/Freddy spice.
-        return ['johns', 'gould', 'fittler']
-      case 'late':
-        // Late tension (e.g. a field goal) — laconic Gus or Freddy, measured Locky.
-        return ['gould', 'fittler', 'lockyer']
-    }
-  }
+  /** The booth's two experts — Joey and Smithy trade every moment (B5). The colorRng picks one
+   *  deterministically; their pools carry the per-moment specialty (kicking game vs the middle). */
+  const BOOTH_EXPERTS: PersonaId[] = ['johns', 'smith']
 
   /**
    * Consider a color reply for a just-emitted trigger event. Draws EXACTLY ONE colorRng() fire/skip
@@ -616,10 +819,10 @@ export function simulateMatch(setup: MatchSetup, seed: number): MatchResult {
     // moment ALWAYS draws its analyst reply. Probabilistic triggers honour the min-gap so the feed
     // never double-stacks color (target ~1 color per 8-12 caller lines).
     const guaranteed = chance >= 1
-    if (!guaranteed && seq - lastColorSeq <= MIN_COLOR_GAP) return
+    if (!guaranteed && seq - cardsShown - lastColorSeq <= MIN_COLOR_GAP) return
     // ONE gate draw per eligible trigger — deterministic, salted, independent of the play stream.
     if (colorRng() >= chance) return
-    const pick = pickColor(colorRng, moment, colorCandidates(moment, scoringSide), {
+    const pick = pickColor(colorRng, moment, BOOTH_EXPERTS, {
       attacker: attacker?.name,
       defender: defender?.name,
       score: { qld: score.qld, nsw: score.nsw },
@@ -640,7 +843,20 @@ export function simulateMatch(setup: MatchSetup, seed: number): MatchResult {
 
   emit({ type: 'KICKOFF', side: 'NSW' }, 0)
 
-  while (clock < FULL_MINUTE) {
+  for (;;) {
+    if (!golden && clock >= FULL_MINUTE && !playToCome()) {
+      if (score.qld !== score.nsw) break
+      // Level after eighty. Origin doesn't do draws: next score wins.
+      golden = true
+      emit({ type: 'GOLDEN_POINT', side: 'QLD' }, Math.max(FULL_MINUTE, clock))
+      clearCalledPlays()
+      flipPossession(rng() < 0.5 ? 'QLD' : 'NSW', 30)
+    }
+    if (golden && (score.qld !== score.nsw || clock >= COACHING.goldenPointCap)) break
+    if (clock >= nextBluesThink) bluesThink()
+    applyOrders()
+    if (rosterMoved || clock - lastSnapshotClock >= 1) snapshotBench()
+
     const atk = runtimes[possession]
     const defSide: Side = possession === 'QLD' ? 'NSW' : 'QLD'
     const def = runtimes[defSide]
@@ -651,12 +867,53 @@ export function simulateMatch(setup: MatchSetup, seed: number): MatchResult {
     const defOff = offFieldIds(def)
 
     const weights = channelAttackWeights(atk.onField, def.onField, atk.fatigue, def.fatigue, defDebuff, formMap, formMap)
+    const plan = plans[possession]
+    const defPlan = COACHING.defences[plans[defSide].defence]
+    const style = COACHING.styles[plan.style]
+    const atkTalk = talkFor(possession)
+    const defTalk = talkFor(defSide)
+    if (plan.focus !== 'BALANCED') {
+      weights[plan.focus] *= COACHING.focusWeight
+      const sum = weights.LEFT + weights.MIDDLE + weights.RIGHT
+      for (const ch of ['LEFT', 'MIDDLE', 'RIGHT'] as Channel[]) weights[ch] /= sum
+    }
     const channel: Channel = pickChannel(rng, weights)
     const defChannel = defendingChannelFor(channel)
 
     const attacker = primaryOwner(atk.onField, channel, atkOff)
     const defender = primaryOwner(def.onField, defChannel, defOff)
     const atkUnit = channelUnit(atk.onField, channel, atk.fatigue, 0, formMap)
+    const defUnit = channelUnit(def.onField, defChannel, def.fatigue, 0, formMap)
+    const cover = coverOn(possession, channel)
+    const edgePoints =
+      style.breakPts +
+      defPlan.breakPts +
+      COACHING.counters[plans[defSide].defence][plan.style] +
+      (atkTalk?.attack ?? 0) -
+      (defTalk?.defence ?? 0) -
+      cover +
+      (momentum / 100) * sign(possession) * COACHING.momentum.points +
+      Math.min(COACHING.desperation.max, Math.max(0, -leadOf(possession) - COACHING.desperation.from) * COACHING.desperation.perPoint) +
+      (tapPlays > 0 ? (tapUnset ? COACHING.reads.tapBreakPts : COACHING.tap.breakPts) : 0) +
+      (runningLast ? (lookOn === 'RUN' ? COACHING.reads.runBreakPts : COACHING.runLast.breakPts) : 0) +
+      spineEdge(atk.onField, atk.fatigue, formMap)
+    const errorMult = style.error * defPlan.oppError * (atkTalk?.error ?? 1) * (tapPlays > 0 ? COACHING.tap.error : 1)
+    const penaltyMult = defPlan.penalty * (defTalk?.penalty ?? 1)
+    if (tapPlays > 0) tapPlays -= 1
+    tapWaiting = false
+    // The defence learns: traffic drifts toward what it keeps seeing, and the cover follows it.
+    for (const ch of ['LEFT', 'MIDDLE', 'RIGHT'] as Channel[]) {
+      traffic[possession][ch] =
+        traffic[possession][ch] * (1 - COACHING.coverMemory) + (ch === channel ? COACHING.coverMemory : 0)
+    }
+    momentum *= COACHING.momentum.decay
+    if (possession === 'QLD' && plan.focus === channel && cover >= 3 && clock - coverWarnedAt >= 12) {
+      coverWarnedAt = clock
+      emit(
+        { type: 'TACTICS', side: 'NSW', reason: 'The Blues have woken up to it. They’re loading that side of the field, and it’s leaving space elsewhere.' },
+        clock,
+      )
+    }
     const fbCoverSpeed = def.onField.FB.attrs.speed - (def.fatigue.get(def.onField.FB.id) ?? 0) + fdelta(def.onField.FB.id)
 
     channelTargetCounts[possession][channel] += 1
@@ -670,7 +927,17 @@ export function simulateMatch(setup: MatchSetup, seed: number): MatchResult {
     }
 
     // 1) Error check first (handling under pressure).
-    if (resolveError(rng, attacker, atk.fatigue.get(attacker.id) ?? 0, fdelta(attacker.id))) {
+    if (resolveError(rng, attacker, atk.fatigue.get(attacker.id) ?? 0, fdelta(attacker.id), errorMult)) {
+      if (challenged('ERROR', attacker, possession)) {
+        // Overturned: an opposition hand got to it. Fresh set.
+        runningLast = false
+        tackleCount = 0
+        swing(possession, COACHING.momentum.big)
+        stepClock(playMinutes)
+        continue
+      }
+      runningLast = false
+      swing(possession, COACHING.momentum.error)
       stats.errors[possession] += 1
       bumpStat(attacker, (l) => (l.errors += 1))
       emit({ type: 'ERROR', side: possession, channel, attacker, setComplete: true }, clock)
@@ -683,10 +950,31 @@ export function simulateMatch(setup: MatchSetup, seed: number): MatchResult {
     // (binned / sent off / HIA) can't concede the penalty, so they're filtered out of the candidate
     // pool first — resolvePenalty still draws exactly one rng() regardless of pool size.
     const penaltyOwners = CHANNEL_OWNERS[defChannel].map((p) => def.onField[p]).filter((p) => !defOff.has(p.id))
-    const offender = resolvePenalty(rng, penaltyOwners.length > 0 ? penaltyOwners : CHANNEL_OWNERS[defChannel].map((p) => def.onField[p]), def.fatigue, formMap)
+    const offender = resolvePenalty(rng, penaltyOwners.length > 0 ? penaltyOwners : CHANNEL_OWNERS[defChannel].map((p) => def.onField[p]), def.fatigue, formMap, penaltyMult)
     if (offender) {
+      runningLast = false
+      if (challenged('PENALTY', offender, defSide)) {
+        swing(defSide, COACHING.momentum.big)
+        flipPossession(defSide, 100 - fieldPosition)
+        stepClock(playMinutes)
+        continue
+      }
+      swing(defSide, COACHING.momentum.penalty)
       stats.penalties[defSide] += 1
       emit({ type: 'PENALTY', side: defSide, channel: defChannel, defender: offender }, clock)
+      const choice = penaltyChoice(atk, channel)
+      if (choice === 'GOAL') {
+        kickPenaltyGoal(atk, channel)
+        stepClock(playMinutes * 3)
+        continue
+      }
+      if (choice === 'TAP') {
+        tapPlays = COACHING.tap.plays
+        tapWaiting = true
+        tackleCount = 0
+        stepClock(playMinutes)
+        continue
+      }
       // Kick for touch: the side AWARDED the penalty (the attacking side `possession`) takes the kick,
       // gains territory and retains the feed. Territory arithmetic is from the kicker's boot — ZERO
       // extra match rng is drawn here (only the KICK event's own commentary draw), so the penalty
@@ -732,10 +1020,15 @@ export function simulateMatch(setup: MatchSetup, seed: number): MatchResult {
       defenceDebuff: defDebuff,
       attackerForm: fdelta(attacker.id),
       defenderForm: fdelta(defender.id),
-      breakDampen: gameManagementDampen(attackerLead, clock),
+      breakDampen: gameManagementDampen(attackerLead, clock) + shootoutDampen(score.qld + score.nsw),
+      defenceUnitRating: defUnit.defenceRating,
+      edgePoints,
     })
+    // Running it on the last inside the twenty: a clean break from there is a try.
+    const wasLastRun = runningLast
+    runningLast = false
 
-    if (outcome.kind === 'TRY') {
+    if (outcome.kind === 'TRY' || (wasLastRun && outcome.kind === 'LINE_BREAK' && fieldPosition >= 78)) {
       // Credit the strike carrier (FB/edge), keep the primary-owner defender for the contest signal.
       const runner = pickCarrier(rng, atk.onField, channel, 'STRIKE', atkOff)
       const m = Math.round(Math.max(15, gauss(rng, 26, 8)))
@@ -757,8 +1050,10 @@ export function simulateMatch(setup: MatchSetup, seed: number): MatchResult {
       // COLOR (B4): LINE_BREAK 0.15. Appended before any head-knock so it reads straight off the break.
       maybeColor('break', 0.15, possession, clock, runner, defender)
       fieldPosition = Math.min(96, fieldPosition + m)
+      swing(possession, COACHING.momentum.lineBreak)
       tackleCount += 1
       maybeHeadKnock(def, defender, true)
+      closeSetIfDone(wasLastRun, atk, def, defSide, channel, defender)
       stepClock(playMinutes)
       continue
     }
@@ -771,6 +1066,7 @@ export function simulateMatch(setup: MatchSetup, seed: number): MatchResult {
       emit({ type: 'HALF_BREAK', side: possession, channel, attacker: runner, defender, metres: m }, clock)
       fieldPosition = Math.min(94, fieldPosition + m)
       tackleCount += 1
+      closeSetIfDone(wasLastRun, atk, def, defSide, channel, defender)
       stepClock(playMinutes)
       continue
     }
@@ -788,26 +1084,26 @@ export function simulateMatch(setup: MatchSetup, seed: number): MatchResult {
     let bigCollision = false
     if (missed) {
       const runner = pickCarrier(rng, atk.onField, channel, 'STRIKE', atkOff)
-      const m = Math.round(Math.max(4, gauss(rng, 12, 4)))
+      const m = Math.round(Math.max(4, gauss(rng, 12, 4)) * defPlan.metres)
       recordCarry(runner, m)
       bumpStat(runner, (l) => (l.tackleBreaks += 1))
       bumpStat(defender, (l) => (l.missedTackles += 1))
       emit({ type: 'MISSED_TACKLE', side: possession, channel, attacker: runner, defender, metres: m }, clock)
       // COLOR (B4): only on REPEATED targeting of this channel (>=3), then 0.5 — Cam Smith's middle read.
-      if (commentaryCtx.channelTargetCount >= 3) {
+      if (commentaryCtx.channelTargetCount >= 3 && channel === 'MIDDLE') {
         maybeColor('middle', 0.5, possession, clock, runner, defender)
       }
       fieldPosition = Math.min(95, fieldPosition + m)
     } else if (clock < FULL_MINUTE && offloadChance(rng, attacker, atk.fatigue.get(attacker.id) ?? 0, fdelta(attacker.id))) {
       const runner = pickCarrier(rng, atk.onField, channel, 'GRIND', atkOff)
-      const m = Math.round(Math.max(3, gauss(rng, 10, 4)))
+      const m = Math.round(Math.max(3, gauss(rng, 10, 4)) * defPlan.metres)
       recordCarry(runner, m)
       creditTackle(def, defChannel)
       emit({ type: 'OFFLOAD', side: possession, channel, attacker: runner, metres: m }, clock)
       fieldPosition = Math.min(95, fieldPosition + m)
     } else if (tackleCount >= 4) {
       const runner = pickCarrier(rng, atk.onField, channel, 'GRIND', atkOff)
-      const m = Math.round(Math.max(2, gauss(rng, 9, 3)))
+      const m = Math.round(Math.max(2, gauss(rng, 9, 3)) * defPlan.metres)
       recordCarry(runner, m)
       creditTackle(def, defChannel)
       emit({ type: 'HIT_UP', side: possession, channel, attacker: runner, defender, metres: m }, clock)
@@ -815,7 +1111,7 @@ export function simulateMatch(setup: MatchSetup, seed: number): MatchResult {
       bigCollision = true
     } else {
       const runner = pickCarrier(rng, atk.onField, channel, 'GRIND', atkOff)
-      const m = Math.round(Math.max(2, gauss(rng, 9, 3)))
+      const m = Math.round(Math.max(2, gauss(rng, 9, 3)) * defPlan.metres)
       recordCarry(runner, m)
       creditTackle(def, defChannel)
       emit({ type: 'TACKLE', side: possession, channel, attacker: runner, defender, metres: m }, clock)
@@ -827,25 +1123,115 @@ export function simulateMatch(setup: MatchSetup, seed: number): MatchResult {
     maybeFoulPlay(def, defender, attacker, channel)
 
     tackleCount += 1
-    if (tackleCount >= 6) {
-      resolveLastTackleKick(atk, def, defSide, channel, defender)
-    }
+    closeSetIfDone(wasLastRun, atk, def, defSide, channel, defender)
     stepClock(playMinutes)
   }
 
-  emit({ type: 'FULL_TIME', side: 'QLD' }, FULL_MINUTE)
+  emit({ type: 'FULL_TIME', side: 'QLD' }, Math.max(FULL_MINUTE, clock))
+  snapshotBench()
 
   const winner: Side | 'DRAW' = score.qld > score.nsw ? 'QLD' : score.nsw > score.qld ? 'NSW' : 'DRAW'
   const playerOfMatch = pickPlayerOfMatch(stats, winner)
-  const broadcast = buildBroadcast(setup, { finalScore: score, winner, events, stats, playerOfMatch }, seed)
+  const broadcast = buildBroadcast(setup, { finalScore: score, winner, events, stats, playerOfMatch, bench }, seed)
   // The iconic moment: a pure post-hoc scan of the finished stream — zero rng draws, so the
   // play-by-play above is byte-identical with this feature on. Thommo closes the wrap with it.
   const picked = pickIconicMoment(events, winner, playerOfMatch)
   const iconicMoment = picked ? { ...picked, line: renderIconicLine(picked, seed) } : undefined
   if (iconicMoment) broadcast.postGame.push(iconicMomentSegment(iconicMoment))
-  return { finalScore: score, winner, events, stats, playerOfMatch, broadcast, ...(iconicMoment ? { iconicMoment } : {}) }
+  return { finalScore: score, winner, events, stats, playerOfMatch, broadcast, bench, ...(iconicMoment ? { iconicMoment } : {}) }
 
   // ---- inner helpers (close over loop state) ----
+
+  /**
+   * The captain's challenge: one each, kept while it keeps winning. Some rulings are genuinely
+   * contentious; the box hears how sure its man is and decides. Draws are identical whether or not
+   * anyone is coaching. Returns true when the ruling is overturned.
+   */
+  function challenged(call: 'ERROR' | 'PENALTY', player: Player, side: Side): boolean {
+    if (rng() >= COACHING.challenge.contentious) return false
+    const sure = rng() < 0.5
+    const wrongCall = rng() < (sure ? COACHING.challenge.sure : COACHING.challenge.unsure)
+    if (!challengeLeft[side] || golden) return false
+    const question = decisionForChallenge(player, call, sure)
+    if ((side === 'QLD' ? decide(question) : question.defaultId) !== 'CHALLENGE') return false
+    if (!wrongCall) challengeLeft[side] = false
+    emit({ type: wrongCall ? 'CHALLENGE_WON' : 'CHALLENGE_LOST', side, attacker: player }, clock)
+    return wrongCall
+  }
+
+  function penaltyChoice(atk: TeamRuntime, channel: Channel): string {
+    const roll = rng()
+    const kicker = findKicker(atk)
+    const view = {
+      fieldPosition,
+      lead: leadOf(possession),
+      clock,
+      odds: goalOdds(kicker, fieldPosition, channel),
+    }
+    const auto = autoPenalty(view, roll)
+    tapUnset = false
+    if (possession !== 'QLD' || fieldPosition < 60) return auto
+    tapUnset = eyes() < COACHING.reads.tapUnset
+    return decide(decisionForPenalty(view, kicker, 100 - fieldPosition, scorePhrase(score), auto, tapUnset))
+  }
+
+  function kickPenaltyGoal(atk: TeamRuntime, channel: Channel): void {
+    const side = atk.side
+    const kicker = findKicker(atk)
+    const made = rng() < goalOdds(kicker, fieldPosition, channel)
+    if (made) {
+      if (side === 'QLD') score.qld += PENALTY_GOAL_POINTS
+      else score.nsw += PENALTY_GOAL_POINTS
+      stats.penaltyGoals[side] += 1
+      swing(side, COACHING.momentum.set)
+      emit({ type: 'PENALTY_GOAL', side, attacker: kicker, metres: 100 - fieldPosition }, clock)
+      restartAfterPoints(side)
+    } else {
+      emit({ type: 'PENALTY_GOAL_MISS', side, attacker: kicker, metres: 100 - fieldPosition }, clock)
+      flipPossession(side === 'QLD' ? 'NSW' : 'QLD', 20)
+    }
+  }
+
+  /** League restart: the side that conceded kicks off, so the scorers get the ball straight back. */
+  function restartAfterPoints(scorer: Side): void {
+    flipPossession(scorer, 30)
+  }
+
+  /** After any tackle, however it was made: a run on the last hands it over, a sixth tackle asks the question. */
+  function closeSetIfDone(
+    ranTheLast: boolean,
+    atk: TeamRuntime,
+    def: TeamRuntime,
+    defSide: Side,
+    channel: Channel,
+    defender: Player,
+  ): void {
+    if (ranTheLast) endSetOnTheSpot(defSide)
+    else if (tackleCount >= 6) resolveLastTackleKick(atk, def, defSide, channel, defender)
+  }
+
+  function endSetOnTheSpot(defSide: Side): void {
+    stats.completedSets[possession] += 1
+    emit({ type: 'TURNOVER_DOWNTOWN', side: possession, reason: 'run' }, clock)
+    flipPossession(defSide, clampField(100 - fieldPosition))
+  }
+
+  /** A substitution called from the box. Ignored if the moment has passed (man already off, cap hit). */
+  function coachSub(offId: string, onId: string): void {
+    if (qld.interchangesUsed >= TUNING.interchangeCap) return
+    const slot = slotOf(qld, offId)
+    if (!slot || offFieldIds(qld).has(offId)) return
+    const fromBench = qld.bench.find((p) => p.id === onId)
+    const incoming = fromBench ?? qld.resting.get(onId)?.player
+    if (!incoming || offFieldIds(qld).has(onId)) return
+    if (fromBench && !benchEntryAllowed(qld, incoming)) return
+    const off = qld.onField[slot]
+    takeOffForReplacement(qld, off, slot, incoming, Boolean(fromBench), 'fatigue')
+    qld.interchangesUsed += 1
+    qld.lastInterchangeClock = clock
+    emit({ type: 'INTERCHANGE', side: 'QLD', attacker: incoming, playerOn: incoming, playerOff: off, reason: 'coach' }, clock)
+    snapshotBench()
+  }
 
   function bumpStat(p: Player, fn: (l: PlayerStatLine) => void): void {
     const l = statLine(p)
@@ -886,12 +1272,15 @@ export function simulateMatch(setup: MatchSetup, seed: number): MatchResult {
   }
 
   function stepClock(playMinutes: number): void {
-    advanceFatigue(qld, playMinutes)
-    advanceFatigue(nsw, playMinutes)
+    for (const side of ['QLD', 'NSW'] as Side[]) {
+      const mult = COACHING.styles[plans[side].style].fatigue * COACHING.defences[plans[side].defence].fatigue
+      advanceFatigue(runtimes[side], playMinutes, mult)
+    }
     clock += playMinutes
 
     for (const side of ['QLD', 'NSW'] as Side[]) {
       resolvePendingDrama(runtimes[side])
+      if (side === 'QLD' && !assistantRunsBench) continue
       const swaps = maybeRotate(runtimes[side])
       for (const swap of swaps) {
         emit(
@@ -903,14 +1292,28 @@ export function simulateMatch(setup: MatchSetup, seed: number): MatchResult {
             playerOff: swap.off,
             reason: swap.reason,
           },
-          Math.min(clock, FULL_MINUTE),
+          golden ? clock : Math.min(clock, FULL_MINUTE),
         )
       }
+      if (rosterMoved) snapshotBench()
     }
 
-    if (!halfTimeDone && clock >= HALF_MINUTE) {
+    if (!halfTimeDone && clock >= HALF_MINUTE && !playToCome()) {
       halfTimeDone = true
-      emit({ type: 'HALF_TIME', side: 'QLD' }, HALF_MINUTE)
+      emit({ type: 'HALF_TIME', side: 'QLD' }, Math.max(HALF_MINUTE, clock))
+      const shed = shedRead({
+        lead: leadOf('QLD'),
+        errors: stats.errors.QLD,
+        theirErrors: stats.errors.NSW,
+        triesAgainst: stats.tries.NSW,
+      })
+      const talk = decide(decisionForTeamTalk(scorePhrase(score), shed)) as TeamTalk
+      const until = HALF_MINUTE + COACHING.talkMinutes
+      talks.QLD = { effect: talkEffect(talk, talk === shed.on), until }
+      talks.NSW = { effect: COACHING.talks[leadOf('NSW') < -8 ? 'FIRE_UP' : 'CALM'], until }
+      momentum *= 0.4
+      nextBluesThink = clock
+      clearCalledPlays()
       possession = 'NSW'
       tackleCount = 0
       fieldPosition = 30
@@ -942,19 +1345,33 @@ export function simulateMatch(setup: MatchSetup, seed: number): MatchResult {
 
     const ks = kickSkill(kicker, atk.fatigue.get(kicker.id) ?? 0, fdelta(kicker.id))
     // (1 draw) what kind of kick.
-    const type = chooseKickType(rng, {
+    const auto = chooseKickType(rng, {
       fieldPosition,
       clock,
       scoreMargin: Math.abs(score.qld - score.nsw),
+      lead: leadOf(possession),
       kickSkill: ks,
     })
+    lookOn = null
+    const type = lastTackleCall(kicker, ks, auto, def)
+    if (type === 'RUN') {
+      // One more play off the back of the ruck; the loop settles it and the set ends there.
+      runningLast = true
+      return
+    }
     // The catcher is the defending fullback (with fatigue applied to the read attrs).
     const fb = def.onField.FB
     const fbFatigue = def.fatigue.get(fb.id) ?? 0
     const catcherHands = effectiveAttr(fb.attrs.hands, fbFatigue, fdelta(fb.id))
     const catcherSpeed = effectiveAttr(fb.attrs.speed, fbFatigue, fdelta(fb.id))
     // (2 draws) the outcome.
-    const oc = resolveKick(rng, type, { fieldPosition, kickSkill: ks, catcherHands, catcherSpeed })
+    const oc = resolveKick(rng, type, {
+      fieldPosition,
+      kickSkill: ks,
+      catcherHands,
+      catcherSpeed,
+      ...(lookOn ? { read: readEdge(type, lookOn) } : {}),
+    })
 
     // Kick distance for the KICK event's `metres` — a believable length per type/field position.
     const dist = kickDistance(type, fieldPosition, oc)
@@ -968,12 +1385,13 @@ export function simulateMatch(setup: MatchSetup, seed: number): MatchResult {
     stats.kicks[possession] += 1
     stats.kickMetres[possession] += dist
     stats.kickTypes[possession][type] += 1
-    emit({ type: 'KICK', side: possession, channel, attacker: kicker, metres: dist, kickType: type, setComplete: true }, clock)
+    emit({ type: 'KICK', side: possession, channel, attacker: kicker, metres: dist, kickType: type, setComplete: true, ...(type === 'FIELD_GOAL' && fieldGoalPoints(fieldPosition) === 2 ? { reason: 'two' } : {}) }, clock)
 
     switch (oc.kind) {
       case 'HANDOVER': {
         stats.completedSets[possession] += 1
-        emit({ type: 'TURNOVER_DOWNTOWN', side: possession }, clock)
+        swing(possession, COACHING.momentum.set)
+        emit({ type: 'TURNOVER_DOWNTOWN', side: possession, kickType: type }, clock)
         // fieldGain is how far downfield the kick travels; the defending side restarts that far from
         // THEIR own line (i.e. 100 - reception point of the kicking side).
         flipPossession(defSide, clampField(100 - (fieldPosition + oc.fieldGain)))
@@ -1001,6 +1419,7 @@ export function simulateMatch(setup: MatchSetup, seed: number): MatchResult {
         // (possession is retained). forcedDropOuts is credited to the kicking side + kicker.
         stats.completedSets[possession] += 1
         stats.forcedDropOuts[possession] += 1
+        swing(possession, COACHING.momentum.dropOut)
         bumpStat(kicker, (l) => (l.forcedDropOuts += 1))
         emit({ type: 'DROP_OUT', side: possession }, clock)
         tackleCount = 0
@@ -1018,24 +1437,49 @@ export function simulateMatch(setup: MatchSetup, seed: number): MatchResult {
         break
       }
       case 'FIELD_GOAL_MADE': {
-        if (possession === 'QLD') score.qld += FIELD_GOAL_POINTS
-        else score.nsw += FIELD_GOAL_POINTS
+        const points = fieldGoalPoints(fieldPosition)
+        if (possession === 'QLD') score.qld += points
+        else score.nsw += points
         stats.fieldGoals[possession] += 1
+        if (points === 2) stats.twoPointFieldGoals[possession] += 1
         bumpStat(kicker, (l) => (l.fieldGoals += 1))
         stats.completedSets[possession] += 1
-        emit({ type: 'FIELD_GOAL', side: possession, attacker: kicker }, clock)
+        emit({ type: 'FIELD_GOAL', side: possession, attacker: kicker, ...(points === 2 ? { reason: 'two' } : {}) }, clock)
         // COLOR (Pass 2): a made one-pointer is late-game ice — laconic Gus/Freddy, measured Locky. 0.7.
         maybeColor('late', 0.7, possession, clock, kicker)
-        flipPossession(defSide, 30)
+        restartAfterPoints(possession)
         break
       }
       case 'FIELD_GOAL_MISS': {
         stats.completedSets[possession] += 1
-        emit({ type: 'TURNOVER_DOWNTOWN', side: possession }, clock)
+        emit({ type: 'TURNOVER_DOWNTOWN', side: possession, kickType: type }, clock)
         flipPossession(defSide, clampField(100 - (fieldPosition + oc.fieldGain)))
         break
       }
     }
+  }
+
+  /** The last-tackle call, when it's worth asking: in range of something, and not every single set. */
+  function lastTackleCall(kicker: Player, ks: number, auto: KickType, def: TeamRuntime): KickType | 'RUN' {
+    if (possession !== 'QLD') return auto
+    const lead = leadOf('QLD')
+    const long = fieldGoalPoints(fieldPosition) === 2
+    const halfTime = clock >= 36 && clock < 40 && Math.abs(lead) <= 6
+    const fieldGoalOn = long
+      ? fieldPosition > 50 && (golden || halfTime || (clock >= 72 && lead >= -2 && lead <= 6))
+      : golden || halfTime || (clock >= 65 && lead >= -1 && lead <= 7)
+    const tightFinish = clock >= 65 && Math.abs(lead) <= 7
+    if (fieldPosition < 78 && !fieldGoalOn) return auto
+    if (!tightFinish && !golden && clock - lastTackleAskedAt < COACHING.lastTackleGap) return auto
+    lastTackleAskedAt = clock
+    const look = lastTackleLook(eyes, fieldPosition, {
+      fb: surname(def.onField.FB.name),
+      wing: surname(def.onField[eyes() < 0.5 ? 'WL' : 'WR'].name),
+    })
+    lookOn = look.on
+    return decide(
+      decisionForLastTackle(fieldPosition, 100 - fieldPosition, kicker, scorePhrase(score), fieldGoalOn, fieldGoalOdds(ks, fieldPosition), auto, look),
+    ) as KickType | 'RUN'
   }
 
   function scoreTry(side: Side, channel: Channel, attacker: Player, defender: Player, metres: number): void {
@@ -1045,6 +1489,8 @@ export function simulateMatch(setup: MatchSetup, seed: number): MatchResult {
     else score.nsw += TRY_POINTS
     stats.tries[side] += 1
     stats.completedSets[side] += 1
+    swing(side, COACHING.momentum.try)
+    fieldPosition = 100
     if (side === 'QLD') stats.byChannel[channel].qldTries += 1
     else stats.byChannel[channel].nswTries += 1
     emit({ type: 'TRY', side, channel, attacker, defender, metres, setComplete: true }, clock)
@@ -1058,6 +1504,8 @@ export function simulateMatch(setup: MatchSetup, seed: number): MatchResult {
     const tryChance = changedLead ? 0.5 : last10 && tight ? 0.4 : 0.25
     maybeColor('try', tryChance, side, clock, attacker, defender)
 
+    // Golden point: the try ends it. Nobody lines up a conversion with the crowd on the field.
+    if (golden) return
     const team = runtimes[side]
     const kicker = findKicker(team)
     const made = attemptConversion(rng, kicker)
@@ -1065,9 +1513,9 @@ export function simulateMatch(setup: MatchSetup, seed: number): MatchResult {
       if (side === 'QLD') score.qld += CONVERSION_POINTS
       else score.nsw += CONVERSION_POINTS
     }
-    emit({ type: 'CONVERSION', side, attacker: kicker }, clock)
+    emit({ type: 'CONVERSION', side, attacker: kicker, reason: made ? 'made' : 'missed' }, clock)
 
-    flipPossession(side === 'QLD' ? 'NSW' : 'QLD', 30)
+    restartAfterPoints(side)
   }
 
   // ---- drama bookkeeping (all in simulate; resolvers in ratings are pure) ----
@@ -1111,8 +1559,12 @@ export function simulateMatch(setup: MatchSetup, seed: number): MatchResult {
       const outcome = resolveHiaOutcome(rng)
       if (outcome === 'PASS') {
         emit({ type: 'HIA_PASS', side: rt.side, attacker: player, reason: 'hia' }, clock)
-        // Cleared — becomes available bench cover again (does not auto-return to the field).
-        if (!rt.bench.includes(player) && !onFieldHas(rt, player.id)) rt.bench.push(player)
+        // Cleared: he sits with the rested men, getting his wind back. He's been on already, so he never
+        // counts as another bench body.
+        if (!onFieldHas(rt, player.id)) {
+          rt.resting.set(player.id, { player, slot: pending.slot })
+          rt.restingSince.set(player.id, clock)
+        }
       } else {
         rt.failedHia += 1
         rt.unavailable.add(player.id)
@@ -1219,7 +1671,7 @@ export function simulateMatch(setup: MatchSetup, seed: number): MatchResult {
       const wasNew = !rt.benchEntered.has(incoming.id)
       rt.bench = rt.bench.filter((b) => b.id !== incoming.id)
       rt.benchEntered.add(incoming.id)
-      if (wasNew && rt.extraBenchUnlocked && isLockedBenchEntry(rt, incoming)) {
+      if (wasNew && rt.benchEntered.size > TUNING.usableBenchNormal) {
         emit({ type: 'RESERVE_ACTIVATED', side: rt.side, attacker: incoming, playerOn: incoming, reason }, clock)
       }
     } else {
@@ -1230,10 +1682,6 @@ export function simulateMatch(setup: MatchSetup, seed: number): MatchResult {
       rt.resting.set(off.id, { player: off, slot })
       rt.restingSince.set(off.id, clock)
     }
-  }
-
-  function isLockedBenchEntry(rt: TeamRuntime, player: Player): boolean {
-    return rt.lockedIds.has(player.id)
   }
 
   /**
@@ -1340,14 +1788,9 @@ function pickPlayerOfMatch(stats: MatchStats, winner: Side | 'DRAW'): PlayerOfMa
 }
 
 function findKicker(rt: TeamRuntime): Player {
-  for (const pos of STARTING_POSITIONS) {
-    if (rt.onField[pos].id === rt.kickerId) return rt.onField[pos]
-  }
-  let best = rt.onField.FB
-  for (const pos of STARTING_POSITIONS) {
-    if (rt.onField[pos].goalKicking > best.goalKicking) best = rt.onField[pos]
-  }
-  return best
+  const off = offFieldIds(rt)
+  const men = STARTING_POSITIONS.map((pos) => rt.onField[pos]).filter((p) => !off.has(p.id))
+  return men.find((p) => p.id === rt.kickerId) ?? men.reduce((best, p) => (p.goalKicking > best.goalKicking ? p : best), men[0] ?? rt.onField.FB)
 }
 
 function attemptConversion(rng: Rng, kicker: Player): boolean {

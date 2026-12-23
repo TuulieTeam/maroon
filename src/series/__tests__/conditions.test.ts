@@ -166,6 +166,14 @@ describe('advanceConditions', () => {
     }
   })
 
+  it('picks up men who joined the squad after the save began', () => {
+    const old = initConditions(players.slice(0, 2))
+    const next = advanceConditions(old, ctx())
+    expect(Object.keys(next).sort()).toEqual(['a', 'b', 'c'])
+    const hurt = advanceConditions(old, ctx({ carryover: [{ id: 'c', kind: 'suspended', cause: 'send-off' }] }))
+    expect(hurt.c.injury.kind).toBe('suspended')
+  })
+
   it('runs the injury lifecycle: OUT -> DOUBTFUL(returned) -> FIT', () => {
     const prev: ConditionMap = { a: { form: 50, injury: { kind: 'out', gamesOut: 1, cause: 'failed-hia' } } }
     const g2 = advanceConditions(prev, ctx({ players: [mkPlayer('a', 'PL')] }))

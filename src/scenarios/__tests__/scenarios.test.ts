@@ -12,7 +12,7 @@ import { recordScenarioRun, scenariosDone } from '../scenarioLedger'
 import { buildScenarioShareCard } from '../shareCard'
 import { EMPTY_SCENARIO_LEDGER } from '../types'
 import type { ScenarioLedger } from '../types'
-import { referenceTeam } from './helpers'
+import { PROVEN_PLANS, referenceTeam } from './helpers'
 
 describe('scenario catalog — integrity', () => {
   it('ids are unique and every opponent/venue is a real one', () => {
@@ -36,16 +36,25 @@ describe('scenario catalog — integrity', () => {
   })
 
   it('WINNABILITY: the reference side meets every win condition on its pinned seed', () => {
-    // The load-bearing guard. A scenario whose pinned match can't be won by a solid,
-    // position-correct side CANNOT ship — retune the seed in catalog.ts if this ever trips
-    // (e.g. after an engine balance change).
+    // The load-bearing guard. A scenario that a solid, position-correct side can't win on its pinned
+    // seed CANNOT ship. Easy ones win on autopilot; the rest win with a known opening plan.
     for (const def of SCENARIOS) {
       const team = referenceTeam(def)
-      const result = simulateMatch(buildScenarioSetup(def, team), def.seed)
+      const plan = PROVEN_PLANS[def.id]
+      const setup = buildScenarioSetup(def, team)
+      const result = simulateMatch(plan ? { ...setup, coaching: { plan, calls: [] } } : setup, def.seed)
       expect(
         def.winCondition(result, team),
         `"${def.id}" is not winnable on its pinned seed (${def.seed}) — final ${result.finalScore.qld}-${result.finalScore.nsw}`,
       ).not.toBe(false)
+    }
+  })
+
+  it('anything above easy has to be COACHED: autopilot loses it', () => {
+    for (const def of SCENARIOS.filter((d) => d.tier !== 'easy')) {
+      const team = referenceTeam(def)
+      const result = simulateMatch(buildScenarioSetup(def, team), def.seed)
+      expect(def.winCondition(result, team), `"${def.id}" wins itself`).toBe(false)
     }
   })
 

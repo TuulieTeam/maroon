@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react'
 import type { MatchResult } from '../../engine'
 import { buildGauntletShareCard } from '../../daily'
 import type { DailyChallenge } from '../../daily'
@@ -9,6 +10,8 @@ import './DailyScreens.css'
 
 interface GauntletResultScreenProps {
   result: MatchResult
+  /** What the match would have been, had you called it differently. */
+  doors?: ReactNode
   challenge: DailyChallenge
   onContinue: () => void
 }
@@ -18,7 +21,7 @@ interface GauntletResultScreenProps {
  * and it carries the link so the chain keeps going. Your mate's margin vs yours settles it in the
  * group chat, where it belongs.
  */
-export function GauntletResultScreen({ result, challenge, onContinue }: GauntletResultScreenProps) {
+export function GauntletResultScreen({ result, doors, challenge, onContinue }: GauntletResultScreenProps) {
   const won = result.winner === 'QLD'
   const drew = result.winner === 'DRAW'
   return (
@@ -36,6 +39,8 @@ export function GauntletResultScreen({ result, challenge, onContinue }: Gauntlet
         <span>⚔️ Gauntlet #{challenge.seed}</span>
         <span>⚡ {challenge.twist.label}</span>
       </div>
+
+      {doors}
 
       {result.iconicMoment && (
         <div className={`iconic-moment ${result.iconicMoment.side.toLowerCase()}`}>

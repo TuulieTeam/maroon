@@ -203,17 +203,18 @@ export function DailySelectionScreen({ challenge, summary, onKickOff, onBack, mo
 
       <div className="kickoff-bar">
         <button className="btn-ghost" onClick={onBack}>
-          Back to the hub
+          Back
         </button>
-        <button className="btn-primary" disabled={!selection.validation.valid} onClick={handleKickOff}>
-          {selection.validation.valid
-            ? isGauntlet
-              ? 'LOCK IN · ANSWER THE GAUNTLET'
-              : isScenario
-                ? 'LOCK IN · RUN THE SCENARIO'
-                : 'LOCK IN · PLAY THE DAILY'
-            : 'NAME YOUR 19 + 2 RESERVES'}
-        </button>
+        {!selection.validation.valid && (
+          <button className="btn-primary" onClick={selection.fillGaps}>
+            {selection.usedIds.size === 0 ? 'PICK A SIDE FOR ME' : 'FILL THE GAPS'} · {selection.usedIds.size}/21
+          </button>
+        )}
+        {selection.validation.valid && (
+          <button className="btn-primary" onClick={handleKickOff}>
+            {isGauntlet ? 'LOCK IN · ANSWER THE GAUNTLET' : isScenario ? 'LOCK IN · RUN THE SCENARIO' : 'LOCK IN · PLAY THE DAILY'}
+          </button>
+        )}
       </div>
     </div>
   )

@@ -30,6 +30,10 @@ export interface CommentaryContext {
   fieldZone?: FieldZone
   /** The match venue, for {ground}/{city} tokens. Omitted = the legacy Suncorp/Brisbane default. */
   venue?: Venue
+  /** How many times each defender has been beaten (id -> count). Filled in by renderCommentary. */
+  beaten?: Map<string, number>
+  /** Tries so far by player id, for "that's two" and hat-tricks. Filled in by renderCommentary. */
+  tries?: Map<string, number>
   /** The game label for {gameLabel} (e.g. "Origin II"). Omitted = the legacy "Origin I" default. */
   gameLabel?: string
 }
@@ -94,7 +98,7 @@ export interface CommentaryInput {
 }
 
 /** Context selectors a template opts into. 'any' templates are always eligible (the safe fallback). */
-export type ContextTag = 'any' | 'tight' | 'blowout' | 'comeback' | 'last10' | 'early' | 'redzone'
+export type ContextTag = 'two' | 'opener' | 'takesLead' | 'levels' | 'trailing' | 'run' | 'any' | 'tight' | 'blowout' | 'comeback' | 'last10' | 'early' | 'redzone'
 
 export interface TaggedTemplate {
   tags: ContextTag[]
@@ -117,7 +121,7 @@ const TEMPLATES: Record<MatchEventType, TaggedTemplate[]> = {
   KICKOFF: flat(
     'And we are underway at {ground} — {side} get us started.',
     'The whistle goes, the ball is in the air, {gameLabel} is LIVE.',
-    'Here we go. {side} kick off and the cauldron erupts.',
+    'Here we go. {side} kick off and the place erupts.',
   ),
   // HIGH-FREQUENCY — tagged pools (12-16 each). 'any' lines carry the load; tagged ones colour the
   // moment (some carry {score} so the call references the scoreboard; some are goal-line 'redzone').
@@ -158,7 +162,7 @@ const TEMPLATES: Record<MatchEventType, TaggedTemplate[]> = {
     { tags: ['early'], text: 'Defensive line up fast and proud — {defender} pins {attacker} behind the advantage line.' },
     { tags: ['tight', 'comeback'], text: 'This is desperation defence — {defender} drives {attacker} back, the line holding under siege.' },
     { tags: ['tight', 'comeback'], text: 'It’s {score} and every tackle’s a war — {defender} stands {attacker} up and won’t let him fall forward.' },
-    { tags: ['redzone'], text: 'Goal-line defence at its best — {defender} bundles {attacker} into touch-in-goal, the line holds!' },
+    { tags: ['redzone'], text: 'Goal-line defence at its best — {defender} gets under {attacker} and holds him up. The line holds!' },
     { tags: ['last10'], text: 'Legs gone, hearts still pumping — {defender} digs in and drops {attacker}.' },
     { tags: ['last10'], text: '{defender} throws the body on the line late, {attacker} held up short.' },
     { tags: ['blowout'], text: '{defender} still completing his tackles even with the game gone — {attacker} held.' },
@@ -176,7 +180,7 @@ const TEMPLATES: Record<MatchEventType, TaggedTemplate[]> = {
     { tags: ['early'], text: 'Early warning sign — {defender} flies out of the line and {attacker} skips through the {channelPhrase}.' },
     { tags: ['tight', 'comeback'], text: 'Could be the moment! {defender} jams in, {attacker} darts through the gap in the {channelPhrase}.' },
     { tags: ['tight', 'comeback'], text: 'At {score} you cannot miss them — {defender} does, and {attacker} is away through the {channelPhrase}!' },
-    { tags: ['redzone'], text: 'Metres out and {defender} misses the tackle — {attacker} is over the top of him, this looks a try!' },
+    { tags: ['redzone'], text: 'Metres out and {defender} misses the tackle — {attacker} is over the top of him and it takes three men to drag him down!' },
     { tags: ['last10'], text: 'Fatigue tells — {defender} can’t get there and {attacker} slices through late.' },
     { tags: ['last10'], text: 'Tired legs, soft shoulder — {attacker} brushes {defender} aside down the {channelPhrase}.' },
     { tags: ['blowout'], text: '{defender}’s heart isn’t in it now — {attacker} waltzes through the {channelPhrase}.' },
@@ -271,6 +275,8 @@ const TEMPLATES: Record<MatchEventType, TaggedTemplate[]> = {
     { tags: ['any'], kickType: 'FIELD_GOAL', text: '{attacker} drops into the pocket… lining up the one-pointer.' },
     { tags: ['any'], kickType: 'FIELD_GOAL', text: 'Here’s the field-goal attempt — {attacker} steps back into the pocket and takes aim at the posts.' },
     { tags: ['any'], kickType: 'FIELD_GOAL', text: '{attacker} sets for the drop goal — one point on offer, and up it goes.' },
+    { tags: ['two'], kickType: 'FIELD_GOAL', text: '{attacker} drops back outside the 40. He’s having a crack at the two-pointer!' },
+    { tags: ['two'], kickType: 'FIELD_GOAL', text: 'No, surely not. {attacker} from halfway-ish... he’s going for two!' },
     { tags: ['last10', 'tight'], kickType: 'FIELD_GOAL', text: 'This could win it! At {score} {attacker} drops into the pocket for the one-pointer…' },
     // TOUCH — a penalty kick for touch (set by the penalty branch).
     { tags: ['any'], kickType: 'TOUCH', text: '{attacker} takes the kick for touch — territory gained, and the {side} keep the feed.' },
@@ -281,30 +287,69 @@ const TEMPLATES: Record<MatchEventType, TaggedTemplate[]> = {
     { tags: ['any'], text: '{attacker} hoists a kick downfield to end the set.' },
     { tags: ['last10'], text: 'Time almost up — {attacker} kicks, the chasers desperate to force the error.' },
   ],
+  // Every line here names the scorer. That is the rule for this pool (pinned in commentary.test.ts).
   TRY: [
-    { tags: ['any'], text: 'TRY! {attacker} plants it down the {channelPhrase}!' },
-    { tags: ['any'], text: 'They’ve scored! {attacker} crashes over through the {channelPhrase}!' },
-    { tags: ['any'], text: '{attacker} dives in! Four points down the {channelPhrase}!' },
-    { tags: ['any'], text: 'Over he goes! {attacker} grounds it in the corner off the {channelPhrase}!' },
-    { tags: ['any'], text: 'FOUR POINTS! {attacker} finishes it off in the {channelPhrase}!' },
-    { tags: ['any'], text: 'He’s reached out and got it down! {attacker} stretches over the line in the {channelPhrase}!' },
-    { tags: ['any'], text: 'What a finish! {attacker} beats the fullback and slides in beside the posts off the {channelPhrase}!' },
-    { tags: ['any'], text: 'They’ve gone the length! It ends with {attacker} planting it in the {channelPhrase}!' },
-    { tags: ['any'], text: '{attacker} skips out of the tackle and reaches out one-handed — TRY in the {channelPhrase}!' },
-    { tags: ['early'], text: 'First blood! {attacker} opens the scoring through the {channelPhrase}!' },
-    { tags: ['tight', 'comeback'], text: 'WHAT A TIME TO SCORE! {attacker} crosses in the {channelPhrase} and this game has turned!' },
-    { tags: ['tight', 'comeback'], text: 'Right on cue! {attacker} barges over the {channelPhrase} with the contest on a knife edge!' },
-    { tags: ['tight', 'comeback'], text: 'And that could be the lead! {attacker} dives over in the {channelPhrase} — it’s {score}!' },
-    { tags: ['redzone'], text: 'The pressure tells! {attacker} forces his way over from close range in the {channelPhrase}!' },
-    { tags: ['last10'], text: 'LATE TRY! {attacker} goes over down the {channelPhrase} — drama at the death!' },
-    { tags: ['blowout'], text: 'They’re piling it on — {attacker} adds another through the {channelPhrase}.' },
+    { tags: ['any'], text: 'TRY! {attackerFull} plants it down on the {channelPhrase}!' },
+    { tags: ['any'], text: 'They’ve scored! {attackerFull} crashes over on the {channelPhrase}!' },
+    { tags: ['any'], text: '{attackerFull} dives in! Four points on the {channelPhrase}!' },
+    { tags: ['any'], text: 'Over he goes! {attackerFull} gets it down and {defender} can only watch!' },
+    { tags: ['any'], text: 'FOUR POINTS! {attackerFull} finishes it off on the {channelPhrase}!' },
+    { tags: ['any'], text: 'He’s reached out and got it down! {attackerFull}, over the line on the {channelPhrase}!' },
+    { tags: ['any'], text: 'What a finish! {attackerFull} beats the fullback and slides in!' },
+    { tags: ['any'], text: 'Through {defender}, through the cover, and {attackerFull} is IN! TRY!' },
+    { tags: ['any'], text: '{attackerFull} skips out of the tackle and reaches out one-handed. TRY!' },
+    { tags: ['any'], text: 'Quick hands, half a gap, gone! {attackerFull} scores on the {channelPhrase}!' },
+    { tags: ['any'], text: 'Nobody’s catching him! {attackerFull} runs it in from {metres} out!' },
+    { tags: ['any'], text: '{defender} comes up, misses, and {attackerFull} says thank you very much. TRY!' },
+    { tags: ['opener'], text: 'First blood to the {side}! {attackerFull} opens the scoring on the {channelPhrase}!' },
+    { tags: ['opener'], text: 'The deadlock’s broken! {attackerFull} is over, and the {side} strike first!' },
+    { tags: ['takesLead'], text: 'THEY HIT THE FRONT! {attackerFull} crosses on the {channelPhrase}, and it’s {score}!' },
+    { tags: ['takesLead'], text: 'The lead changes hands! {attackerFull} barges over and the {side} are in front, {score}!' },
+    { tags: ['levels'], text: 'ALL SQUARE! {attackerFull} goes over and it’s {score} with the kick to come!' },
+    { tags: ['trailing'], text: 'They’re not done yet! {attackerFull} drags the {side} back into it, {score}!' },
+    { tags: ['trailing'], text: 'A sniff! {attackerFull} is over and the {side} have a pulse at {score}!' },
+    { tags: ['last10'], text: 'LATE TRY! {attackerFull} goes over on the {channelPhrase}! Drama at the death!' },
+    { tags: ['last10'], text: 'When the legs are gone and the heart takes over! {attackerFull} finds the line!' },
+    { tags: ['blowout'], text: 'They’re piling it on now. {attackerFull} adds another on the {channelPhrase}.' },
   ],
   CONVERSION: flat(
-    '{attacker} lines it up... and it sails through. Conversion good.',
-    'The kick from {attacker} is true — extras added.',
+    '{attacker} lines it up... and it sails through. Conversion good. {score}.',
+    'The kick from {attacker} is true. Extras added, {score}.',
     '{attacker} slots the conversion. {score}.',
-    '{attacker} makes no mistake from the tee — two more.',
+    '{attacker} makes no mistake from the tee. Two more, {score}.',
+    'Never looked like missing. {attacker} adds the two and it’s {score}.',
   ),
+  PENALTY_GOAL: [
+    { tags: ['any'], text: '{attacker} from {metres} out... straight through. Two points, {score}.' },
+    { tags: ['any'], text: 'They take the two and {attacker} makes it count. {score}.' },
+    { tags: ['any'], text: 'Head down, follow through, flags up. {attacker} lands the penalty goal, {score}.' },
+    { tags: ['takesLead'], text: '{attacker} knocks it over and the {side} hit the front! {score}.' },
+    { tags: ['levels'], text: '{attacker} levels it up from the tee! {score} and we go again.' },
+    { tags: ['last10'], text: 'All the noise in the world and {attacker} doesn’t hear any of it. Two points. {score}.' },
+  ],
+  PENALTY_GOAL_MISS: flat(
+    '{attacker} from {metres} out... no. It’s drifted away, and the {side} get nothing.',
+    'Hits the upright! {attacker} can’t believe it. No points for the {side}.',
+    '{attacker} pushes it wide. They passed up a set of six for that.',
+  ),
+  // (Neutral on purpose: either side can challenge.)
+  CHALLENGE_WON: flat(
+    'The bunker has a look... and it’s overturned! {attacker} was right all along. {side} ball.',
+    'There it is on the replay, clear as day! Challenge successful, and the {side} keep it.',
+    'Overturned! The {side} get the ball, and they hang on to their challenge.',
+  ),
+  CHALLENGE_LOST: flat(
+    'The bunker isn’t having it. The call stands and the {side} have burnt their challenge.',
+    'No good. {attacker} knew it too, by the look of him. Challenge lost.',
+    'Call stands. That’s the challenge burnt, and it’s a long way home without one.',
+  ),
+  TACTICS: flat('{reason}'),
+  GOLDEN_POINT: flat(
+    'Eighty minutes can’t split them! {score}, and we’re going to GOLDEN POINT. Next score wins Origin.',
+    'The siren goes and nobody moves. {score}. Golden point. One field goal, one try, one mistake.',
+  ),
+  // Rendered by simulate.ts straight from the question itself.
+  DECISION: flat(''),
   // Pass 2 — full tagged outcome pools. These are emitted by the engine AFTER the KICK event as the
   // resolved result of the kicking game. Each substitutes cleanly (no leftover {token}) and is non-empty.
   // DROP_OUT — the kicking side forced it dead in-goal and WINS the drop-out (possession retained).
@@ -334,6 +379,8 @@ const TEMPLATES: Record<MatchEventType, TaggedTemplate[]> = {
     { tags: ['any'], text: '{attacker} makes no mistake with the drop goal — one point, and it could be huge. {score}.' },
     { tags: ['last10', 'tight'], text: 'ICE IN THE VEINS! At the death {attacker} slots the one-pointer for the {side} — {score} and you can’t separate them!' },
     { tags: ['last10'], text: 'The dagger! {attacker} calmly drops one over for the {side} late — {score}.' },
+    { tags: ['two'], text: 'FROM DOWNTOWN! {attacker} from outside the 40, and that is TWO POINTS to the {side}! {score}.' },
+    { tags: ['two'], text: 'He’s absolutely walloped it... it’s got the legs... TWO! {attacker} from another postcode! {score}.' },
   ],
   // REPEAT_SET — possession retained off a regained kick (bomb knocked back by the chasers).
   REPEAT_SET: [
@@ -344,21 +391,27 @@ const TEMPLATES: Record<MatchEventType, TaggedTemplate[]> = {
     { tags: ['tight', 'comeback'], text: 'Massive at {score} — the {side} win the ball back off the chase, repeat set and the squeeze is on.' },
     { tags: ['redzone'], text: 'Right on the line they get it back — a repeat set for the {side}, the line under siege again.' },
   ],
+  // Filtered by the kick that ended the set, so a clearing kick is never called a wasted bomb.
   TURNOVER_DOWNTOWN: [
-    { tags: ['any'], text: 'Turnover! The set comes up empty and possession flips.' },
-    { tags: ['any'], text: 'Handed back on tackle six — no points from that raid.' },
-    { tags: ['any'], text: 'The {side} hand it over, set complete with nothing to show.' },
-    { tags: ['any'], text: 'Nothing comes of it — the {side} cough up possession on the last.' },
-    { tags: ['any'], text: 'The kick’s taken on the full — the {side} get nothing and it’s a changeover.' },
-    { tags: ['any'], text: 'Caught and held in-goal — seven-tackle set the other way for the {side}’s trouble.' },
-    { tags: ['any'], text: 'Six and out for the {side} — the chase is dead and the footy comes back.' },
-    { tags: ['any'], text: 'All that pressure and the {side} have nothing to show — possession surrendered.' },
-    { tags: ['any'], text: 'The bomb’s claimed cleanly — the {side} blew the last-tackle option and hand over.' },
-    { tags: ['tight', 'comeback'], text: 'A wasted set the {side} can’t afford — possession handed straight back.' },
-    { tags: ['tight', 'comeback'], text: 'At {score} that set had to count — instead the {side} get zero and the footy flips.' },
-    { tags: ['redzone'], text: 'Right on the line and the {side} come up empty — the goal-line stand holds!' },
-    { tags: ['last10'], text: 'Big set squandered late — the {side} get nothing for all that field position.' },
-    { tags: ['last10'], text: 'The clock’s their enemy now and the {side} waste the set — costly with time running out.' },
+    { tags: ['any'], kickType: 'CLEARING', text: 'Good chase, good line. That’s a set completed and the {side} will take it.' },
+    { tags: ['any'], kickType: 'CLEARING', text: 'Finds the grass, rolls on. They’ll bring it back from deep in their own end.' },
+    { tags: ['any'], kickType: 'CLEARING', text: 'Six tackles, kick to the corner, next man up. The {side} are happy with that.' },
+    { tags: ['any'], kickType: 'CLEARING', text: 'The {side} chase in a line and pin them there. Arm wrestle stuff.' },
+    { tags: ['last10'], kickType: 'CLEARING', text: 'Down the other end it goes. Every metre’s a mile at this stage.' },
+    { tags: ['any'], kickType: 'BOMB', text: 'Taken! Safe as houses under the high ball, and the {side} come up empty.' },
+    { tags: ['any'], kickType: 'BOMB', text: 'The fullback calls for it and swallows it whole. No joy for the {side}.' },
+    { tags: ['tight', 'comeback'], kickType: 'BOMB', text: 'Defused at {score}! That took some courage with the chasers bearing down.' },
+    { tags: ['any'], kickType: 'GRUBBER', text: 'Cleaned up behind the line and worked back into the field of play. The {side} get nothing.' },
+    { tags: ['any'], kickType: 'GRUBBER', text: 'Too much on it, or not enough. Either way the {side} hand it over.' },
+    { tags: ['any'], kickType: 'CROSS_FIELD', text: 'Batted down in the corner! So close for the {side}.' },
+    { tags: ['any'], kickType: 'CROSS_FIELD', text: 'The winger gets up for it but can’t bring it in. Chance gone.' },
+    { tags: ['any'], kickType: 'FORTY_TWENTY', text: 'Not quite! It stays in the field, but that’s still a mile of territory for the {side}.' },
+    { tags: ['any'], kickType: 'FORTY_TWENTY', text: 'Missed the sideline by a coat of paint. No 40/20, but they’ll start from deep.' },
+    { tags: ['any'], kickType: 'FIELD_GOAL', text: 'Wide! The field goal’s missed and the {side} hand it over.' },
+    { tags: ['any'], kickType: 'FIELD_GOAL', text: 'Charged at, hurried, and it never got up. No good.' },
+    { tags: ['run'], text: 'They ran it on the last and got nothing! The {side} hand it over right there.' },
+    { tags: ['run'], text: 'Brave call to run it. Good read to stop it. Changeover.' },
+    { tags: ['any'], text: 'Turnover on the last. The {side} hand it back.' },
   ],
   INTERCHANGE: flat(
     '{side} go to the bench — {playerOn} on for {playerOff}.',
@@ -407,7 +460,7 @@ const TEMPLATES: Record<MatchEventType, TaggedTemplate[]> = {
     '{attacker} is helped off injured — the {side} bring on cover.',
   ),
   RESERVE_ACTIVATED: flat(
-    'The locked bench is in play — {playerOn} is activated for the {side}.',
+    'The extra man is in play — {playerOn} is activated for the {side}.',
     'They unlock the extra man: {playerOn} comes on for the {side}.',
     '{playerOn} gets the call — the {side} tap into their reserve bench.',
   ),
@@ -426,8 +479,28 @@ const TEMPLATES: Record<MatchEventType, TaggedTemplate[]> = {
   COLOR: flat(''),
 }
 
-const QLD_TRY_LIFT = ['QUEEEEENSLANDER!', 'The Maroons faithful are on their feet!', 'Get up, get up!']
-const NSW_TRY_GROAN = ['...and the Blues make you pay.', 'Silence around {ground}.', 'That one hurts, Maroons fans.']
+const CONVERSION_MISSED = [
+  '{attacker} from out wide... no, he’s pulled it. It stays {score}.',
+  'It hits the post and stays out! {attacker} can’t add the extras. {score}.',
+  'Never quite came back. {attacker} misses the conversion, {score}.',
+  '{attacker} shakes his head. No conversion, and in Origin those two points can haunt you.',
+]
+
+const QLD_TRY_LIFT = [
+  'QUEEEEENSLANDER!',
+  'The Maroons faithful are on their feet!',
+  'Get up, get up!',
+  'You could hear that roar in Cunnamulla!',
+  'Strangers are hugging strangers up there!',
+  'Oh, how good is Origin!',
+]
+const NSW_TRY_GROAN = [
+  'And the Blues make you pay.',
+  'That one hurts, Maroons fans.',
+  'Hands on hips behind the Queensland posts.',
+  'Somewhere in Sydney someone is being unbearable about that.',
+  'Queensland need the next one. Badly.',
+]
 
 // Drama partisanship: an event happening TO NSW lifts the Maroon crowd; TO QLD draws a groan.
 // These are substituted (not raw-appended) so the {ground}/{city} tokens resolve per venue.
@@ -435,35 +508,59 @@ const DRAMA_AGAINST_NSW = ['Advantage Queensland.', 'The Maroons smell blood.', 
 const DRAMA_AGAINST_QLD = ['Heartbreak for the Maroons.', 'You can feel the dread in {city}.', 'This is a body blow.']
 const DRAMA_TYPES = new Set<MatchEventType>(['HIA_FAIL', 'SIN_BIN', 'SEND_OFF', 'INJURY_REPLACEMENT'])
 
-function tagFraming(input: CommentaryInput): string | null {
+/** What the booth adds ABOUT the men involved. Always follows the call; never replaces it. */
+function tagAside(input: CommentaryInput): string | null {
   const a = input.attacker
   const d = input.defender
-  if (input.type === 'TRY' && d?.tag === 'bolter' && d.attrs.defence < 60) {
-    return `${d.name}, the bolter you picked, is found out down the ${CHANNEL_PHRASE[input.channel ?? 'MIDDLE']} again.`
+  if (input.type === 'TRY' && input.side === 'NSW' && d?.tag === 'bolter' && d.attrs.defence < 60) {
+    return `${surname(d.name)}, the bolter, will want that one back.`
   }
-  if (input.type === 'MISSED_TACKLE' && d?.tag === 'rookie') {
-    return `${d.name} is still learning at this level — caught out by ${a?.name ?? 'the runner'}.`
-  }
-  if ((input.type === 'TRY' || input.type === 'LINE_BREAK') && a?.tag === 'veteran' && a.attrs.composure >= 85) {
-    return `Your veteran ${a.name} steers Queensland around the park and finds the opening.`
-  }
-  if (input.type === 'ERROR' && a?.tag === 'bolter' && a.attrs.composure < 55) {
-    return `${a.name} — the bolter — lets the pressure get to him. Costly.`
+  if (input.type === 'LINE_BREAK' && input.side === 'QLD' && a?.tag === 'veteran' && a.attrs.composure >= 85) {
+    return `You can’t coach that. ${surname(a.name)} has seen it all before.`
   }
   return null
 }
 
-function repeatTargetingFraming(input: CommentaryInput, ctx: CommentaryContext): string | null {
+/**
+ * The running story of a man being hunted: counted per DEFENDER, told only on the beats that matter
+ * (second, third, fifth, eighth time), and always after the call itself. It used to be counted per
+ * play through the channel and to REPLACE the call, which swallowed nine tries in ten.
+ */
+function beatenAside(input: CommentaryInput, ctx: CommentaryContext): string | null {
   if (!input.defender || !input.channel) return null
-  const breakish = input.type === 'MISSED_TACKLE' || input.type === 'LINE_BREAK' || input.type === 'TRY'
-  if (!breakish) return null
-  if (ctx.channelTargetCount === 3) {
-    return `That’s the third time they’ve gone at ${input.defender.name}’s ${CHANNEL_PHRASE[input.channel]} — and again it gives.`
-  }
-  if (ctx.channelTargetCount >= 5) {
-    return `They are living at ${input.defender.name}’s ${CHANNEL_PHRASE[input.channel]} all night now.`
-  }
+  if (input.type !== 'MISSED_TACKLE' && input.type !== 'LINE_BREAK' && input.type !== 'TRY') return null
+  const beaten = (ctx.beaten ??= new Map())
+  const count = (beaten.get(input.defender.id) ?? 0) + 1
+  beaten.set(input.defender.id, count)
+  const name = input.defender.name
+  if (count === 3) return `That’s the third time they’ve got past ${name}. They’ve found something.`
+  if (count === 5) return `They are living at ${name} tonight.`
+  if (count === 8) return `${name} can’t wait for this one to end.`
   return null
+}
+
+function scorerAside(input: CommentaryInput, ctx: CommentaryContext): string | null {
+  if (input.type !== 'TRY' || !input.attacker) return null
+  const tries = (ctx.tries ??= new Map())
+  const count = (tries.get(input.attacker.id) ?? 0) + 1
+  tries.set(input.attacker.id, count)
+  if (count === 2) return `That’s two for ${surname(input.attacker.name)}.`
+  if (count === 3) return `HAT-TRICK! Three for ${surname(input.attacker.name)} on the biggest stage of all!`
+  if (count > 3) return `That’s ${count} for ${surname(input.attacker.name)}. This is getting silly.`
+  return null
+}
+
+/** Score-story tags for a scoring play: who it put in front, given the score AFTER it. */
+function scoreTags(input: CommentaryInput, ctx: CommentaryContext): ContextTag[] {
+  const points = input.type === 'TRY' ? 4 : input.type === 'PENALTY_GOAL' ? 2 : 0
+  if (points === 0) return []
+  const after = input.side === 'QLD' ? ctx.score.qld - ctx.score.nsw : ctx.score.nsw - ctx.score.qld
+  const before = after - points
+  if (ctx.score.qld + ctx.score.nsw === points) return ['opener']
+  if (after > 0 && before <= 0) return ['takesLead']
+  if (after === 0) return ['levels']
+  if (after < 0 && after >= -12) return ['trailing']
+  return []
 }
 
 /** The canonical scoreboard phrase used wherever {score} appears (play-by-play + color). */
@@ -473,29 +570,34 @@ export function scorePhrase(score: { qld: number; nsw: number }): string {
 
 /** A caller's in-play reference: the surname only (e.g. "Nathan Cleary" -> "Cleary"), as you'd hear on
  *  the call. Single-word fixture ids ("def-CL") are returned unchanged. */
-function surname(name?: string): string {
+export function surname(name?: string): string {
   if (!name) return ''
   const parts = name.split(/\s+/)
   return parts[parts.length - 1]
 }
 
+// Full names are reserved for {attackerFull}/{defenderFull}; the everyday {attacker}/{defender}
+// resolve to the SURNAME so the call reads like a real broadcaster ("Cleary", not "Nathan Cleary").
+const TOKENS: Record<string, (input: CommentaryInput, ctx: CommentaryContext) => string> = {
+  attackerFull: (i) => i.attacker?.name ?? '',
+  defenderFull: (i) => i.defender?.name ?? '',
+  attacker: (i) => surname(i.attacker?.name),
+  defender: (i) => surname(i.defender?.name),
+  playerOff: (i) => i.playerOff?.name ?? '',
+  playerOn: (i) => i.playerOn?.name ?? i.attacker?.name ?? '',
+  club: (i) => i.attacker?.club ?? '',
+  channelPhrase: (i) => CHANNEL_PHRASE[i.channel ?? 'MIDDLE'],
+  side: (i) => (i.side === 'QLD' ? 'Maroons' : 'Blues'),
+  score: (_, ctx) => scorePhrase(ctx.score),
+  ground: (_, ctx) => ctx.venue?.groundShort ?? 'Suncorp',
+  city: (_, ctx) => ctx.venue?.city ?? 'Brisbane',
+  reason: (i) => i.reason ?? '',
+  metres: (i) => String(i.metres ?? ''),
+  gameLabel: (_, ctx) => ctx.gameLabel ?? 'Origin I',
+}
+
 function substitute(template: string, input: CommentaryInput, ctx: CommentaryContext): string {
-  return template
-    // Full names are reserved for {attackerFull}/{defenderFull}; the everyday {attacker}/{defender}
-    // resolve to the SURNAME so the call reads like a real broadcaster ("Cleary", not "Nathan Cleary").
-    .replace(/\{attackerFull\}/g, input.attacker?.name ?? '')
-    .replace(/\{defenderFull\}/g, input.defender?.name ?? '')
-    .replace(/\{attacker\}/g, surname(input.attacker?.name))
-    .replace(/\{defender\}/g, surname(input.defender?.name))
-    .replace(/\{playerOff\}/g, input.playerOff?.name ?? '')
-    .replace(/\{playerOn\}/g, input.playerOn?.name ?? input.attacker?.name ?? '')
-    .replace(/\{club\}/g, input.attacker?.club ?? '')
-    .replace(/\{channelPhrase\}/g, CHANNEL_PHRASE[input.channel ?? 'MIDDLE'])
-    .replace(/\{side\}/g, input.side === 'QLD' ? 'Maroons' : 'Blues')
-    .replace(/\{score\}/g, scorePhrase(ctx.score))
-    .replace(/\{ground\}/g, ctx.venue?.groundShort ?? 'Suncorp')
-    .replace(/\{city\}/g, ctx.venue?.city ?? 'Brisbane')
-    .replace(/\{gameLabel\}/g, ctx.gameLabel ?? 'Origin I')
+  return template.replace(/\{(\w+)\}/g, (raw, token: string) => TOKENS[token]?.(input, ctx) ?? raw)
 }
 
 function pickTemplate(input: CommentaryInput, ctx: CommentaryContext): string {
@@ -506,14 +608,29 @@ function pickTemplate(input: CommentaryInput, ctx: CommentaryContext): string {
   // draw count is unchanged. For non-KICK events `kickType` is undefined on every template, so this is
   // a no-op pass-through. If a kickType somehow has no matching line, fall back to the full pool.
   let typePool = pool
-  if (input.type === 'KICK') {
+  if (input.type === 'KICK' || input.type === 'TURNOVER_DOWNTOWN') {
     const byType = pool.filter((t) => t.kickType === undefined || t.kickType === input.kickType)
     if (byType.length > 0) typePool = byType
   }
   // Pre-draw, pure tag filter — narrows the pool to context-appropriate phrasings. 'any' is always
   // in the active set, and every pool has ≥1 'any' template, so `filtered` is never empty.
   const tags = activeTags(ctx)
-  const filtered = typePool.filter((t) => t.tags.some((tag) => tags.has(tag)))
+  const story = scoreTags(input, ctx)
+  for (const t of story) tags.add(t)
+  const special = input.reason === 'run' || input.reason === 'two' ? input.reason : null
+  if (special) tags.add(special)
+  // A line about the last ten minutes is only ever true in the last ten minutes, whatever else it says.
+  let filtered = typePool.filter(
+    (t) => t.tags.some((tag) => tags.has(tag)) && (!t.tags.includes('last10') || tags.has('last10')),
+  )
+  // A line written for exactly this moment (the lead changing, a run on the last, a kick that has its
+  // own ending) beats a generic one.
+  const exact = filtered.filter(
+    (t) =>
+      t.tags.some((tag) => story.includes(tag) || tag === special) ||
+      (input.type === 'TURNOVER_DOWNTOWN' && t.kickType !== undefined),
+  )
+  if (exact.length > 0) filtered = exact
   const effective = filtered.length > 0 ? filtered : typePool
 
   const key = input.type
@@ -532,8 +649,15 @@ export function renderCommentary(input: CommentaryInput, ctx: CommentaryContext)
   // COLOR is rendered + appended by simulateMatch via colorCommentary.ts and never reaches here. The
   // exhaustive TEMPLATES.COLOR entry is a stub, so guard rather than draw against an empty pool.
   if (input.type === 'COLOR') return ''
-  const framing = repeatTargetingFraming(input, ctx) ?? tagFraming(input)
-  let line = framing ?? substitute(pickTemplate(input, ctx), input, ctx)
+  let line = substitute(
+    input.type === 'CONVERSION' && input.reason === 'missed'
+      ? CONVERSION_MISSED[Math.floor(ctx.rng() * CONVERSION_MISSED.length)]
+      : pickTemplate(input, ctx),
+    input,
+    ctx,
+  )
+  const aside = scorerAside(input, ctx) ?? beatenAside(input, ctx) ?? tagAside(input)
+  if (aside) line = `${line} ${aside}`
 
   if (input.type === 'TRY') {
     const partisan = input.side === 'QLD' ? QLD_TRY_LIFT : NSW_TRY_GROAN

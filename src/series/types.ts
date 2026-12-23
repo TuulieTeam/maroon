@@ -1,5 +1,5 @@
 import type { Position } from '../data/types'
-import type { Score, Side, VenueId } from '../engine'
+import type { IconicMoment, PlayerOfMatch, Score, Side, VenueId } from '../engine'
 import type { Difficulty } from './difficulty'
 
 /** Re-exported from the engine, where `deriveWrap` lives (the booth needs it at broadcast time). */
@@ -47,6 +47,11 @@ export interface SeriesGameRecord {
   qldKickerId: string
   finalScore: Score
   winner: Side | 'DRAW'
+  /** What the series remembers about the night. Optional: older saves only kept the score. */
+  playerOfMatch?: PlayerOfMatch
+  iconicMoment?: IconicMoment
+  /** The pre-match address, so the same one never runs twice in a series. */
+  speechTitle?: string
 }
 
 /**
@@ -81,6 +86,11 @@ export interface SeriesState {
    * for backward-compatibility: a pre-drop-7 save simply starts counting from its next game.
    */
   nswDamage?: Record<string, { tries: number; lineBreaks: number; damage: number }>
+  /**
+   * The Fortnight — the between-games news wire (see newsWire.ts), rebuilt at every fold for the
+   * upcoming game. Optional for backward-compatibility: an old save simply has a quiet fortnight.
+   */
+  newsWire?: import('./newsWire').NewsWire
 }
 
 /** Final series summary: scoreline, the shield holder, and when it became a dead rubber (if ever). */

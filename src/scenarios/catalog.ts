@@ -8,9 +8,10 @@ import type { ScenarioDef } from './types'
  * CURRENT squad and the existing Blues variants — no historical roster layer, deliberately: the
  * question each scenario asks is "could YOUR Maroons do what that day demanded?".
  *
- * Every pinned seed is proven winnable in scenarios.test.ts: a reference side built from the
- * post-constraint pool passes the win condition through the real engine. An unwinnable scenario
- * cannot ship. Seeds were tuned against that guard — retune there if the engine's balance moves.
+ * Every pinned seed is proven winnable in scenarios.test.ts. The two easy ones fall to a solid side
+ * on autopilot. The rest are pinned to nights where that side LOSES if nobody coaches it and wins with
+ * the right opening plan, so a deed has to be coached, not just picked. Seeds were found by scanning
+ * against that guard: re-scan if the engine's balance moves.
  */
 
 const overall = (p: Player) =>
@@ -34,7 +35,7 @@ export const SCENARIOS: ScenarioDef[] = [
     blurb:
       'Lang Park, the night the concept was born. For the first time the Queenslanders in New South Wales jerseys came home. Win the night that started it all.',
     tier: 'easy',
-    seed: 5,
+    seed: 3,
     opponentId: 'classic',
     venueId: 'SUNCORP',
     winLabel: 'Win the game.',
@@ -46,7 +47,7 @@ export const SCENARIOS: ScenarioDef[] = [
     blurb:
       'No injuries, no headlines, ten days of the best preparation of your life. Every Maroon is flying. Nights like this are not for winning — they are for statements.',
     tier: 'easy',
-    seed: 7,
+    seed: 5,
     opponentId: 'classic',
     venueId: 'SUNCORP',
     constraint: { qldFormDelta: 3 },
@@ -61,7 +62,7 @@ export const SCENARIOS: ScenarioDef[] = [
     blurb:
       'Super League took every star you had, and the papers laughed at the team sheet. Fatty believed. Win with the four best men in Queensland watching from the stands.',
     tier: 'origin',
-    seed: 7,
+    seed: 2,
     opponentId: 'classic',
     venueId: 'SUNCORP',
     constraint: { ruledOut: (squad) => topMen(squad, 4), nswFormDelta: 3 },
@@ -74,7 +75,7 @@ export const SCENARIOS: ScenarioDef[] = [
     blurb:
       "Eighty thousand in sky blue and the left-field Blues running their strike moves at your right edge. Sydney decider footy: it isn't enough to score — you have to strangle them.",
     tier: 'hard',
-    seed: 17,
+    seed: 5,
     opponentId: 'leftshift',
     venueId: 'ACCOR_SYD',
     constraint: { nswFormDelta: 3 },
@@ -87,7 +88,7 @@ export const SCENARIOS: ScenarioDef[] = [
     blurb:
       'Every man who has ever worn the seven for his club is unavailable in one apocalyptic week. Someone plays out of position, and Queensland finds a way. Queensland always finds a way.',
     tier: 'origin',
-    seed: 7,
+    seed: 2,
     opponentId: 'classic',
     venueId: 'SUNCORP',
     constraint: {
@@ -105,7 +106,7 @@ export const SCENARIOS: ScenarioDef[] = [
     blurb:
       'Ninety thousand neutrals in Melbourne and the biggest, ugliest Blues pack ever assembled grinding at your middle. Beat the Wall — and barely let it over your line.',
     tier: 'hard',
-    seed: 47,
+    seed: 14,
     opponentId: 'forwards',
     venueId: 'MCG',
     constraint: { nswFormDelta: 4 },
@@ -118,7 +119,7 @@ export const SCENARIOS: ScenarioDef[] = [
     blurb:
       'The selectors rested every veteran and handed the future its audition — and an audition means the kids have to DO something, not just survive the night.',
     tier: 'legendary',
-    seed: 48,
+    seed: 18,
     opponentId: 'classic',
     venueId: 'SUNCORP',
     constraint: { ruledOut: (squad) => squad.filter((p) => p.tag === 'veteran').map((p) => p.id) },
@@ -140,7 +141,7 @@ export const SCENARIOS: ScenarioDef[] = [
     blurb:
       "They moved their whole attack to the other edge and dared you to adjust. Don't just adjust — humiliate the idea. A close win rewards the experiment; a hiding ends it.",
     tier: 'hard',
-    seed: 21,
+    seed: 4,
     opponentId: 'leftshift',
     venueId: 'ACCOR_SYD',
     constraint: { nswFormDelta: 2 },
@@ -153,9 +154,9 @@ export const SCENARIOS: ScenarioDef[] = [
     id: 'immortal-territory',
     title: 'Immortal Territory',
     blurb:
-      'Their best seventeen, in the form of their lives, at home, with everything on the line. The nights that make Immortals are exactly the nights nobody gives you a chance.',
+      'Their best nineteen, in the form of their lives, at home, with everything on the line. The nights that make Immortals are exactly the nights nobody gives you a chance.',
     tier: 'legendary',
-    seed: 97,
+    seed: 48,
     opponentId: 'classic',
     venueId: 'ACCOR_SYD',
     constraint: { nswFormDelta: 10 },
@@ -168,7 +169,7 @@ export const SCENARIOS: ScenarioDef[] = [
     blurb:
       'Great sides win. Feared sides win without letting the other mob cross at all — eighty minutes of goal-line hate the Blues remember for a decade.',
     tier: 'legendary',
-    seed: 45,
+    seed: 6,
     opponentId: 'classic',
     venueId: 'SUNCORP',
     constraint: { nswFormDelta: 3 },

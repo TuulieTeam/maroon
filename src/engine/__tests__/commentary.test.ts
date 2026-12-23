@@ -45,34 +45,49 @@ describe('commentary integrity', () => {
   })
 })
 
-describe('repeat-targeting framing', () => {
-  it('fires escalating framing once a channel is hit 3+ times', () => {
-    const ctx: CommentaryContext = {
-      rng: makeRng(1),
-      channelTargetCount: 0,
-      score: { qld: 0, nsw: 0 },
-      lastTemplateIndex: new Map(),
-      minute: 20,
-      scoreline: 'tight',
-      phase: 'middle',
-    }
-    const attacker = makePlayer('atk', 70, { attack: 90 })
-    const defender = makePlayer('Leaky Lad', 30)
+describe('the running story never swallows the call', () => {
+  const ctxFor = (): CommentaryContext => ({
+    rng: makeRng(1),
+    channelTargetCount: 0,
+    score: { qld: 0, nsw: 8 },
+    lastTemplateIndex: new Map(),
+    minute: 20,
+    scoreline: 'handy-lead-nsw',
+    phase: 'middle',
+  })
+  const defender = makePlayer('Leaky Lad', 30)
 
+  it('tells the story of a hunted defender, after the call', () => {
+    const ctx = ctxFor()
     const lines: string[] = []
     for (let hit = 1; hit <= 5; hit++) {
-      ctx.channelTargetCount = hit
-      lines.push(
-        renderCommentary(
-          { type: 'TRY', side: 'NSW', channel: 'LEFT', attacker, defender },
-          ctx,
-        ),
-      )
+      const attacker = makePlayer(`Runner${hit}`, 70, { attack: 90 })
+      lines.push(renderCommentary({ type: 'LINE_BREAK', side: 'NSW', channel: 'LEFT', attacker, defender }, ctx))
     }
-
+    expect(lines[0]).not.toContain('Leaky Lad tonight')
     expect(lines[2]).toMatch(/third time/i)
-    expect(lines[4]).toMatch(/all night|living at/i)
-    expect(lines[2]).toContain('Leaky Lad')
+    expect(lines[4]).toMatch(/living at Leaky Lad/i)
+    lines.forEach((l, i) => expect(l).toContain(`Runner${i + 1}`))
+  })
+
+  it('EVERY try in a real match names its scorer', () => {
+    for (let seed = 0; seed < 40; seed++) {
+      for (const e of simulateMatch(defaultSetup(), seed).events) {
+        if (e.type === 'TRY') expect(e.commentary).toContain(e.attacker!.name)
+      }
+    }
+  })
+
+  it('a missed conversion is never called as a good one', () => {
+    let missed = 0
+    for (let seed = 0; seed < 40; seed++) {
+      for (const e of simulateMatch(defaultSetup(), seed).events) {
+        if (e.type !== 'CONVERSION' || e.reason !== 'missed') continue
+        missed++
+        expect(e.commentary).not.toMatch(/sails through|is true|slots the|no mistake|adds the two/)
+      }
+    }
+    expect(missed).toBeGreaterThan(5)
   })
 })
 

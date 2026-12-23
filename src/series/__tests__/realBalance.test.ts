@@ -55,7 +55,7 @@ function setupFor(qld: SelectedTeam, variantId: string, venueId: VenueId, diffic
       side: 'NSW',
       lineup: { ...opponent.lineup },
       kickerId: opponent.kickerId,
-      edgeThreats: opponent.edgeThreats,
+      edgeThreats: opponent.edgeThreats, defence: opponent.defence,
     },
     series: { gameNumber: 1, seriesScore: { qld: 0, nsw: 0 }, venue: VENUES[venueId], stakes: 'OPENER' },
     form,
@@ -83,7 +83,8 @@ function statsOf(margins: number[]): CellStats {
 const fmt = (s: CellStats) =>
   `win ${(s.winRate * 100).toFixed(0)}% · avg margin ${s.avgMargin >= 0 ? '+' : ''}${s.avgMargin.toFixed(1)} · median |m| ${s.medianAbs} · blowouts ${(s.blowoutRate * 100).toFixed(0)}% (n=${s.n})`
 
-const ORIGIN_SEEDS = 50
+// 360 games a cell: at 150 the sampling error alone was wider than the bands below.
+const ORIGIN_SEEDS = 120
 const VENUE_IDS: VenueId[] = ['SUNCORP', 'ACCOR_SYD', 'MCG']
 
 describe('real-squad balance — the Maroon-tinted target', () => {
@@ -106,7 +107,7 @@ describe('real-squad balance — the Maroon-tinted target', () => {
 
   const hardMargins: number[] = []
   const casualMargins: number[] = []
-  for (let seed = 1; seed <= 60; seed++) {
+  for (let seed = 1; seed <= 150; seed++) {
     const h = simulateMatch(setupFor(qld, 'classic', 'SUNCORP', 'hard'), seed)
     hardMargins.push(h.finalScore.qld - h.finalScore.nsw)
     const c = simulateMatch(setupFor(qld, 'classic', 'SUNCORP', 'casual'), seed)
@@ -172,14 +173,14 @@ describe('real-squad balance — the Maroon-tinted target', () => {
   })
 
   it('series shape (diagnostic — printed, loosely pinned)', () => {
-    // The real three-game arc: Suncorp → Accor → MCG on each root's drawn Blues side.
+    // The real three-game arc: Accor → MCG → Suncorp on each root's drawn Blues side.
     let seriesWins = 0
     const roots = 30
     for (let root = 1; root <= roots; root++) {
       const variant = bluesForSeed(root).id
       let q = 0
       let n = 0
-      VENUE_IDS.forEach((venueId, i) => {
+      ;(['ACCOR_SYD', 'MCG', 'SUNCORP'] as const).forEach((venueId, i) => {
         const r = simulateMatch(setupFor(qld, variant, venueId, 'origin'), gameSeed(root, (i + 1) as 1 | 2 | 3))
         if (r.finalScore.qld > r.finalScore.nsw) q++
         else if (r.finalScore.nsw > r.finalScore.qld) n++
