@@ -38,7 +38,7 @@ export type { CommentaryContext, CommentaryInput } from './commentary'
 export { buildBroadcast, yourEdgeFor, yourEdgePhrase } from './broadcast'
 export { PERSONAS, MAROONS_VOICES, BLUES_VOICES } from './personas'
 export type { Persona, PersonaId, PersonaRole } from './personas'
-export { COACHING, DEFAULT_PLAN, goalOdds } from './coaching'
+export { COACHING, DEFAULT_PLAN, goalOdds, rallyStrength } from './coaching'
 export type {
   AttackFocus,
   AttackStyle,
@@ -51,5 +51,8 @@ export type {
   DefenceStyle,
   GamePlan,
   LiveState,
+  Shot,
+  ShotKind,
+  Strike,
   TeamTalk,
 } from './coaching'

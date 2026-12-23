@@ -56,6 +56,7 @@ import {
   decisionForChallenge,
   decisionForLastTackle,
   decisionForPenalty,
+  decisionForStrike,
   decisionForTeamTalk,
   lastTackleLook,
   readEdge,
@@ -63,8 +64,10 @@ import {
   talkEffect,
   goalOdds,
   planMessage,
+  rallyStrength,
+  strikeOdds,
 } from './coaching'
-import type { BenchSnapshot, CoachCall, Decision, GamePlan, TalkEffect, TeamTalk } from './coaching'
+import type { BenchSnapshot, CoachCall, Decision, GamePlan, ShotKind, TalkEffect, TeamTalk } from './coaching'
 import type { KickOutcome } from './ratings'
 import { bucketFieldZone, bucketPhase, bucketScoreline, renderCommentary, scorePhrase, surname } from './commentary'
 import type { CommentaryContext, CommentaryInput } from './commentary'
@@ -92,6 +95,8 @@ const ROSTER_EVENTS = new Set<MatchEventType>([
 ])
 const TRY_POINTS = 4
 const CONVERSION_POINTS = 2
+/** Where the tee usually goes for a conversion. */
+const CONVERSION_METRES = 22
 const PENALTY_GOAL_POINTS = 2
 const PENALTY_FIELD_GAIN = 22
 
@@ -603,6 +608,8 @@ export function simulateMatch(setup: MatchSetup, seed: number): MatchResult {
   let nextBluesThink = 0
   let coverWarnedAt = -Infinity
   let golden = false
+  /** QUEENSLANDER! When it was called and how hard it landed. Once a match. */
+  let rally: { at: number; strength: number } | null = null
   let assistantRunsBench = true
 
   const sign = (side: Side): number => (side === 'QLD' ? 1 : -1)
@@ -625,6 +632,14 @@ export function simulateMatch(setup: MatchSetup, seed: number): MatchResult {
   function talkFor(side: Side) {
     const t = talks[side]
     return t && clock < t.until ? t.effect : null
+  }
+  /** What the rally is worth to `side` with or without the ball: a lift while it lasts, heavy legs after it. */
+  function rallyFor(side: Side, part: 'attack' | 'defence'): number {
+    if (!rally || side !== 'QLD') return 0
+    const { minutes, comedown, tired } = COACHING.rally
+    const since = clock - rally.at
+    if (since < minutes) return COACHING.rally[part] * rally.strength
+    return since < minutes + comedown ? -tired : 0
   }
   /** How loaded-up the defence is on this attacking channel, in rating points. */
   function coverOn(side: Side, channel: Channel): number {
@@ -673,6 +688,11 @@ export function simulateMatch(setup: MatchSetup, seed: number): MatchResult {
         emit({ type: 'TACTICS', side: 'QLD', reason: message }, clock)
       } else if (order.type === 'BENCH') {
         assistantRunsBench = order.auto
+      } else if (order.type === 'RALLY') {
+        if (rally) continue
+        rally = { at: clock, strength: rallyStrength(momentum) }
+        swing('QLD', COACHING.rally.momentum * rally.strength)
+        emit({ type: 'RALLY', side: 'QLD' }, clock)
       } else {
         coachSub(order.offId, order.onId)
       }
@@ -890,7 +910,9 @@ export function simulateMatch(setup: MatchSetup, seed: number): MatchResult {
       defPlan.breakPts +
       COACHING.counters[plans[defSide].defence][plan.style] +
       (atkTalk?.attack ?? 0) -
-      (defTalk?.defence ?? 0) -
+      (defTalk?.defence ?? 0) +
+      rallyFor(possession, 'attack') -
+      rallyFor(defSide, 'defence') -
       cover +
       (momentum / 100) * sign(possession) * COACHING.momentum.points +
       Math.min(COACHING.desperation.max, Math.max(0, -leadOf(possession) - COACHING.desperation.from) * COACHING.desperation.perPoint) +
@@ -1175,10 +1197,17 @@ export function simulateMatch(setup: MatchSetup, seed: number): MatchResult {
     return decide(decisionForPenalty(view, kicker, 100 - fieldPosition, scorePhrase(score), auto, tapUnset))
   }
 
+  /** Queensland are lining one up. Whoever takes it, it's settled by one roll of the match dice, right after this. */
+  function takeShot(kind: ShotKind, kicker: Player, odds: number, metresOut: number, from: Channel, points: number): number {
+    return strikeOdds(decide(decisionForStrike({ kind, kicker, odds, metresOut, from, points, lead: leadOf('QLD'), clock })), odds)
+  }
+
   function kickPenaltyGoal(atk: TeamRuntime, channel: Channel): void {
     const side = atk.side
     const kicker = findKicker(atk)
-    const made = rng() < goalOdds(kicker, fieldPosition, channel)
+    const odds = goalOdds(kicker, fieldPosition, channel)
+    const chance = side === 'QLD' ? takeShot('PENALTY_GOAL', kicker, odds, 100 - fieldPosition, channel, PENALTY_GOAL_POINTS) : odds
+    const made = rng() < chance
     if (made) {
       if (side === 'QLD') score.qld += PENALTY_GOAL_POINTS
       else score.nsw += PENALTY_GOAL_POINTS
@@ -1364,6 +1393,10 @@ export function simulateMatch(setup: MatchSetup, seed: number): MatchResult {
     const fbFatigue = def.fatigue.get(fb.id) ?? 0
     const catcherHands = effectiveAttr(fb.attrs.hands, fbFatigue, fdelta(fb.id))
     const catcherSpeed = effectiveAttr(fb.attrs.speed, fbFatigue, fdelta(fb.id))
+    const strike =
+      type === 'FIELD_GOAL' && possession === 'QLD'
+        ? takeShot('FIELD_GOAL', kicker, fieldGoalOdds(ks, fieldPosition), 100 - fieldPosition, channel, fieldGoalPoints(fieldPosition))
+        : undefined
     // (2 draws) the outcome.
     const oc = resolveKick(rng, type, {
       fieldPosition,
@@ -1371,6 +1404,7 @@ export function simulateMatch(setup: MatchSetup, seed: number): MatchResult {
       catcherHands,
       catcherSpeed,
       ...(lookOn ? { read: readEdge(type, lookOn) } : {}),
+      ...(strike !== undefined ? { strike } : {}),
     })
 
     // Kick distance for the KICK event's `metres` — a believable length per type/field position.
@@ -1508,7 +1542,8 @@ export function simulateMatch(setup: MatchSetup, seed: number): MatchResult {
     if (golden) return
     const team = runtimes[side]
     const kicker = findKicker(team)
-    const made = attemptConversion(rng, kicker)
+    const odds = conversionOdds(kicker)
+    const made = rng() < (side === 'QLD' ? takeShot('CONVERSION', kicker, odds, CONVERSION_METRES, channel, CONVERSION_POINTS) : odds)
     if (made) {
       if (side === 'QLD') score.qld += CONVERSION_POINTS
       else score.nsw += CONVERSION_POINTS
@@ -1793,9 +1828,8 @@ function findKicker(rt: TeamRuntime): Player {
   return men.find((p) => p.id === rt.kickerId) ?? men.reduce((best, p) => (p.goalKicking > best.goalKicking ? p : best), men[0] ?? rt.onField.FB)
 }
 
-function attemptConversion(rng: Rng, kicker: Player): boolean {
-  const p = 0.35 + (kicker.goalKicking / 99) * 0.6
-  return rng() < p
+function conversionOdds(kicker: Player): number {
+  return 0.35 + (kicker.goalKicking / 99) * 0.6
 }
 
 /** Clamp a field position into the valid 0–100 band (0 = own line, 100 = opp line). */

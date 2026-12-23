@@ -30,11 +30,27 @@ export interface GamePlan {
 
 export const DEFAULT_PLAN: GamePlan = { focus: 'BALANCED', style: 'BALANCED', defence: 'HOLD' }
 
-export type DecisionKind = 'PENALTY' | 'LAST_TACKLE' | 'CHALLENGE' | 'TEAM_TALK'
+export type DecisionKind = 'PENALTY' | 'LAST_TACKLE' | 'CHALLENGE' | 'TEAM_TALK' | 'STRIKE'
 export type PenaltyChoice = 'GOAL' | 'TOUCH' | 'TAP'
 export type LastTackleChoice = 'BOMB' | 'GRUBBER' | 'CROSS_FIELD' | 'FIELD_GOAL' | 'RUN' | 'CLEARING' | 'FORTY_TWENTY'
 export type ChallengeChoice = 'CHALLENGE' | 'ACCEPT'
 export type TeamTalk = 'FIRE_UP' | 'CALM' | 'TIGHTEN'
+/** Where a shot at goal was struck: inside the posts, onto the paint, or nowhere near. KICKER = he takes it himself. */
+export type Strike = 'KICKER' | 'IN' | 'POST' | 'WIDE'
+export type ShotKind = 'CONVERSION' | 'PENALTY_GOAL' | 'FIELD_GOAL'
+
+/** A shot at goal, for whoever is drawing it. */
+export interface Shot {
+  kind: ShotKind
+  kicker: string
+  /** The kicker's own chance, 0 to 1. A better boot from a better spot gives the player more to aim at. */
+  odds: number
+  metresOut: number
+  /** Which side of the field it's from, as the kicker sees it. */
+  from: Channel
+  /** What landing it would mean, when it means something. */
+  stakes?: string
+}
 
 export interface DecisionOption {
   id: string
@@ -56,6 +72,8 @@ export interface Decision {
   options: DecisionOption[]
   /** What the assistant does if the coach stays silent. */
   defaultId: string
+  /** Only on a STRIKE: the kick to be taken. */
+  shot?: Shot
 }
 
 export type CoachCall =
@@ -63,6 +81,8 @@ export type CoachCall =
   | { type: 'SUB'; atSeq: number; offId: string; onId: string }
   /** Take the bench off the assistant, or hand it back. */
   | { type: 'BENCH'; atSeq: number; auto: boolean }
+  /** The once-a-match cry from the box. Only the first one counts. */
+  | { type: 'RALLY'; atSeq: number }
   /** Answers the DECISION event whose seq is exactly `atSeq`. */
   | { type: 'DECIDE'; atSeq: number; choice: string }
 
@@ -150,6 +170,14 @@ export const COACHING = {
     talkRight: 1.6,
     talkWrong: 0.6,
   },
+  /**
+   * QUEENSLANDER! Once a match, they lift for each other, then the legs pay for it. It bites hardest
+   * with their backs to the wall: `strength` runs from `fresh` with the match going their way, up to
+   * `wall` when the momentum bar is `wallAt` or worse against them.
+   */
+  rally: { minutes: 8, attack: 4, defence: 4, fresh: 0.4, wall: 2.2, wallAt: 40, momentum: 30, comedown: 6, tired: 1.4 },
+  /** Off the paint, it's the bounce of the ball. */
+  post: 0.5,
   /** Running it on the last: the line is up expecting the kick. */
   runLast: { breakPts: 5 },
   challenge: { contentious: 0.24, sure: 0.8, unsure: 0.4 },
@@ -414,5 +442,55 @@ export function decisionForTeamTalk(score: string, shed: { on: TeamTalk; read: s
       { id: 'TIGHTEN', label: 'Fix the defence', detail: 'Harder to break. A touch less in attack.' },
     ],
     defaultId: 'CALM',
+  }
+}
+
+/** How much a rally lifts them, given the momentum bar as Queensland sees it (-100 to +100). */
+export function rallyStrength(momentum: number): number {
+  const { fresh, wall, wallAt } = COACHING.rally
+  const against = Math.min(1, Math.max(0, -momentum / wallAt))
+  return fresh + (wall - fresh) * against
+}
+
+/** The chance a shot at goal lands, once we know who struck it and how. Same single dice roll either way. */
+export function strikeOdds(strike: string, kickersOwn: number): number {
+  if (strike === 'IN') return 1
+  if (strike === 'POST') return COACHING.post
+  if (strike === 'WIDE') return 0
+  return kickersOwn
+}
+
+/** What a successful kick would do to the scoreboard. `lead` is Queensland's, before the kick. */
+function shotStakes(lead: number, points: number, clock: number): string | undefined {
+  const after = lead + points
+  if (clock >= 80 && lead <= 0 && after > 0) return 'To win it.'
+  if (lead < 0 && after === 0) return 'To level it up.'
+  if (lead <= 0 && after > 0) return 'To hit the front.'
+  if (clock >= 70 && lead > 0 && lead <= 6 && after > 6) return 'To make it two scores.'
+  return undefined
+}
+
+const SHOT_NAME: Record<ShotKind, string> = {
+  CONVERSION: 'The conversion',
+  PENALTY_GOAL: 'Penalty goal',
+  FIELD_GOAL: 'Field goal',
+}
+
+export function decisionForStrike(v: Omit<Shot, 'kicker' | 'stakes'> & { kicker: Player; points: number; lead: number; clock: number }): Decision {
+  const { kicker, points, lead, clock, ...shot } = v
+  const stakes = shotStakes(lead, points, clock)
+  const where = v.from === 'MIDDLE' ? 'in front' : `from the ${v.from.toLowerCase()}`
+  return {
+    kind: 'STRIKE',
+    title: SHOT_NAME[v.kind],
+    situation: [`${kicker.name}, ${v.metresOut} metres out, ${where}.`, stakes].filter(Boolean).join(' '),
+    options: [
+      { id: 'KICKER', label: 'Leave it to him', detail: 'He takes it his way.', odds: Math.round(v.odds * 100) },
+      { id: 'IN', label: 'Between the posts', detail: 'It’s good.' },
+      { id: 'POST', label: 'Off the upright', detail: 'In or out.' },
+      { id: 'WIDE', label: 'Wide', detail: 'No good.' },
+    ],
+    defaultId: 'KICKER',
+    shot: { ...shot, kicker: kicker.name, stakes },
   }
 }

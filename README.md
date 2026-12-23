@@ -19,9 +19,13 @@ Then open http://localhost:3001.
 
 - **The series.** Three games, three grounds, one of three Blues sides, with form and injuries carried between games.
 - **The coach's box.** Play stops for the big calls. Most give you something to read first ("Edwards is on the wrong side of the field and hasn't noticed"). Spot it and the odds move your way.
+- **Kick the goals.** The aim swings across the posts from behind the tee. A better kicker gives you longer. Or leave it to him.
+- **QUEENSLANDER!** Once a match, call it from the box. They lift, then they pay for it. When is up to you.
+- **Highlights.** The tries again at full time, with the call.
 - **Sliding doors.** After full time, the game replays your match with one call changed, then plays that moment 100 times each way so you can see whether the call was any good.
 - **Seasons.** Players age, retire and get replaced. The record to beat is eight shields in a row.
 - **Daily Origin.** One match a day, the same for everyone, with a link to challenge a mate.
+- **Challenge a mate.** Best of three by text message. You both play the same match; whoever finishes further in front takes the leg.
 - **This Day in Origin.** Ten set matches with a condition to meet, replayable until you crack them.
 
 ## Working on it

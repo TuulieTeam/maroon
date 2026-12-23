@@ -35,6 +35,7 @@ export class MatchSound {
   private tone!: BiquadFilterNode
   private noise!: AudioBuffer
   private bed: AudioBufferSourceNode | null = null
+  private bootedAt = -10
 
   start(muted: boolean): void {
     if (this.ctx || typeof AudioContext === 'undefined') return
@@ -150,8 +151,64 @@ export class MatchSound {
     }
   }
 
+  /** Boot on ball, for a kick the player struck. The event that follows then leaves its own thump out. */
+  boot(): void {
+    if (!this.ctx) return
+    this.bootedAt = this.ctx.currentTime
+    this.burst(210, 0.85, 0.12)
+  }
+
+  /** Lining one up. At home you could hear a pin drop; away they let the kicker have it. */
+  hush(): void {
+    if (!this.ctx) return
+    const away = this.blueCrowd > 0.5
+    this.crowd.gain.cancelScheduledValues(this.ctx.currentTime)
+    this.tone.frequency.cancelScheduledValues(this.ctx.currentTime)
+    this.crowd.gain.setTargetAtTime(away ? 0.42 : 0.04, this.ctx.currentTime, 0.25)
+    this.tone.frequency.setTargetAtTime(away ? 1500 : 420, this.ctx.currentTime, 0.25)
+  }
+
+  /** "QUEENS-LAN-DER!", three times, from a few thousand throats. */
+  private chant(): void {
+    const ctx = this.ctx!
+    const syllables: Array<[at: number, length: number, pitch: number, low: number, high: number]> = [
+      [0, 0.26, 196, 340, 2200],
+      [0.28, 0.2, 196, 720, 1650],
+      [0.5, 0.42, 165, 520, 1350],
+    ]
+    for (let round = 0; round < 3; round++) {
+      for (const [at, length, pitch, low, high] of syllables) {
+        const t = ctx.currentTime + 0.1 + round * 1.15 + at
+        const mouth = ctx.createGain()
+        mouth.gain.setValueAtTime(0, t)
+        mouth.gain.linearRampToValueAtTime(0.16, t + 0.04)
+        mouth.gain.setValueAtTime(0.16, t + length * 0.7)
+        mouth.gain.linearRampToValueAtTime(0, t + length)
+        mouth.connect(this.master)
+        for (const vowel of [low, high]) {
+          const formant = ctx.createBiquadFilter()
+          formant.type = 'bandpass'
+          formant.frequency.value = vowel
+          formant.Q.value = 4
+          formant.connect(mouth)
+          // Nobody in a crowd is quite in tune, or quite on time.
+          for (const detune of [-45, -18, 6, 29, 52]) {
+            const voice = ctx.createOscillator()
+            voice.type = 'sawtooth'
+            voice.frequency.value = pitch
+            voice.detune.value = detune + Math.random() * 12
+            voice.connect(formant)
+            voice.start(t + Math.random() * 0.03)
+            voice.stop(t + length + 0.05)
+          }
+        }
+      }
+    }
+  }
+
   play(e: MatchEvent): void {
     if (!this.ctx) return
+    const booted = this.ctx.currentTime - this.bootedAt < 2
     const close = Math.abs(e.score.qld - e.score.nsw) <= 6
     const rest = 0.13 + (close ? 0.05 : 0) + (close && e.minute >= 65 ? 0.08 : 0)
     // Whose crowd is it? A try by the visitors gets a groan and a pocket of noise.
@@ -167,13 +224,14 @@ export class MatchSound {
         break
       case 'FIELD_GOAL':
       case 'PENALTY_GOAL':
-        this.burst(180, 0.7, 0.12)
+        if (!booted) this.burst(180, 0.7, 0.12)
         this.swell(ours ? 0.8 : 0.28, ours ? 950 : 320, 1.4, rest)
         break
       case 'CONVERSION':
       case 'PENALTY_GOAL_MISS':
-        this.burst(180, 0.6, 0.12)
-        this.swell(0.34, ours ? 700 : 420, 0.5, rest)
+        if (!booted) this.burst(180, 0.6, 0.12)
+        if (e.reason === 'made') this.swell(ours ? 0.6 : 0.34, ours ? 900 : 420, 0.8, rest)
+        else this.swell(0.34, ours ? 330 : 700, 0.6, rest)
         break
       case 'LINE_BREAK':
         this.swell(ours ? 0.62 : 0.4, ours ? 900 : 480, 0.7, rest)
@@ -198,6 +256,10 @@ export class MatchSound {
         break
       case 'CHALLENGE_WON':
         this.swell(ours ? 0.85 : 0.4, ours ? 950 : 330, 1.3, rest)
+        break
+      case 'RALLY':
+        this.chant()
+        this.swell(0.9, 900, 3, rest)
         break
       case 'HALF_TIME':
       case 'GOLDEN_POINT':

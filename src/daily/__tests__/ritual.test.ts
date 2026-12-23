@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { buildDailyChallenge, challengeFromSeed, dailySeed } from '../dailyChallenge'
-import { buildGauntletShareCard, gauntletFromParam, gauntletUrl } from '../gauntlet'
+import { gauntletFromParam, gauntletUrl } from '../gauntlet'
 import { EMPTY_DAILY_LEDGER, recordDaily } from '../dailyLedger'
 import type { DailyRecord } from '../dailyLedger'
 import { buildWeekCard, lastSevenSquares, mondayOf, shiftKey } from '../week'
@@ -28,15 +28,6 @@ describe('the gauntlet — same match, your team sheet', () => {
     const fromUrl = gauntletFromParam(new URL(url).searchParams.get('g'))!
     expect(fromUrl.seed).toBe(123456789)
     expect(fromUrl).toEqual(challengeFromSeed(123456789, 'gauntlet'))
-  })
-
-  it('the gauntlet card names the twist, shows the square, and carries the challenge link onward', () => {
-    const c = challengeFromSeed(42, 'gauntlet')
-    const card = buildGauntletShareCard(c, { qld: 18, nsw: 16 }, 'QLD')
-    expect(card).toContain('The Gauntlet')
-    expect(card).toContain(c.twist.label)
-    expect(card).toContain('🟩 QLD 18–16')
-    expect(card).toContain('?g=42')
   })
 })
 

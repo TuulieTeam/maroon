@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { simulateMatch } from '../simulate'
-import { DEFAULT_PLAN, goalOdds, readEdge, shedRead, talkEffect } from '../coaching'
+import { DEFAULT_PLAN, goalOdds, rallyStrength, readEdge, shedRead, talkEffect } from '../coaching'
 import { resolveKick } from '../ratings'
 import { makeRng } from '../rng'
 import type { CoachCall, GamePlan } from '../coaching'
@@ -67,10 +67,62 @@ describe('the coach’s box: replay contract', () => {
       const q = decisions(simulateMatch(coached(), seed)).find((e) => e.decision!.kind === 'PENALTY')
       if (!q) continue
       const after = simulateMatch(coached([{ type: 'DECIDE', atSeq: q.seq, choice: 'GOAL' }]), seed)
-      expect(['PENALTY_GOAL', 'PENALTY_GOAL_MISS']).toContain(after.events[q.seq + 1].type)
+      expect(after.events[q.seq + 1].decision?.shot?.kind).toBe('PENALTY_GOAL')
+      expect(['PENALTY_GOAL', 'PENALTY_GOAL_MISS']).toContain(after.events[q.seq + 2].type)
       seen++
     }
     expect(seen).toBeGreaterThan(5)
+  })
+})
+
+describe('the coach’s box: shots at goal', () => {
+  const OUTCOMES = ['CONVERSION', 'PENALTY_GOAL', 'PENALTY_GOAL_MISS', 'FIELD_GOAL', 'TURNOVER_DOWNTOWN']
+  const landed = (e: MatchEvent) => e.type === 'PENALTY_GOAL' || e.type === 'FIELD_GOAL' || e.reason === 'made'
+
+  it('between the posts is always good, wide never is, and nothing already shown moves', () => {
+    const kinds = new Set<string>()
+    for (let seed = 0; seed < 60; seed++) {
+      const before = simulateMatch(coached(), seed)
+      for (const q of decisions(before).filter((e) => e.decision!.kind === 'STRIKE')) {
+        kinds.add(q.decision!.shot!.kind)
+        for (const choice of ['IN', 'WIDE']) {
+          const after = simulateMatch(coached([{ type: 'DECIDE', atSeq: q.seq, choice }]), seed)
+          expect(shown(after.events, q.seq + 1)).toEqual(shown(before.events, q.seq + 1))
+          const outcome = after.events.slice(q.seq + 1).find((e) => OUTCOMES.includes(e.type))!
+          expect(landed(outcome)).toBe(choice === 'IN')
+        }
+      }
+    }
+    expect([...kinds]).toEqual(expect.arrayContaining(['CONVERSION', 'PENALTY_GOAL']))
+  })
+
+  it('only Queensland’s kicks are yours', () => {
+    for (let seed = 0; seed < 30; seed++) {
+      const { events } = simulateMatch(coached(), seed)
+      const mine = events.filter((e) => e.type === 'CONVERSION' && e.side === 'QLD').length
+      expect(decisions({ events } as MatchResult).filter((e) => e.decision!.shot?.kind === 'CONVERSION')).toHaveLength(mine)
+    }
+  })
+})
+
+describe('the coach’s box: QUEENSLANDER!', () => {
+  it('goes up once, at the next play, and changes nothing before it', () => {
+    for (let seed = 0; seed < 25; seed++) {
+      const before = simulateMatch(coached(), seed)
+      const at = Math.floor(before.events.length / 2)
+      const after = simulateMatch(coached([{ type: 'RALLY', atSeq: at }, { type: 'RALLY', atSeq: at + 40 }]), seed)
+      expect(shown(after.events, at)).toEqual(shown(before.events, at))
+      const cries = after.events.filter((e) => e.type === 'RALLY')
+      expect(cries).toHaveLength(1)
+      expect(cries[0].seq).toBeGreaterThanOrEqual(at)
+    }
+  })
+
+  it('bites hardest with their backs to the wall', () => {
+    expect(rallyStrength(60)).toBe(rallyStrength(0))
+    expect(rallyStrength(-20)).toBeGreaterThan(rallyStrength(0))
+    expect(rallyStrength(-40)).toBeGreaterThan(rallyStrength(-20))
+    expect(rallyStrength(-100)).toBe(rallyStrength(-40))
   })
 })
 

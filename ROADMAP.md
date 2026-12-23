@@ -316,6 +316,16 @@ Recent feature work:
     A call made on the siren is always played out, a break on the last no longer earns a seventh tackle, a man who
     passes his head check can return, and `ACCOR_SYD` is back to 0.8 home edge now those rules hold.
 
+- **Match night** (2026-12-23) — built to the Joy Principle in `CLAUDE.md`:
+  - **Shots at goal** (`match/kicking.ts`, `ui/components/KickView.tsx`) — Queensland's conversions, penalties and field
+    goals from behind the tee. Striking every one perfectly is worth about 3 points of win rate.
+  - **QUEENSLANDER!** — once a match. Over 1,400 matches, calling it with backs to the wall was worth about 1.4 points
+    on the scoreboard in the next 14 minutes and 4 points of win rate. Calling it while on top: next to nothing.
+  - **Duels** (`daily/duel.ts`) — best of three by link, with names, scores and the tally carried in the URL.
+  - **Highlights** (`match/highlights.ts`) — up to five scores replayed on every result screen.
+  - **On the pitch** — the ball-carrier's name, dust off the tackle, streamers for a Queensland try, a chant when they're
+    rolling, and a hush for the kick. A cane toad crosses the title screen if you leave it open.
+
 ## Deferred backlog
 
 Paused 2026-06-16 — no committed dates. Roughly highest-leverage first.

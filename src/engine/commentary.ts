@@ -344,6 +344,11 @@ const TEMPLATES: Record<MatchEventType, TaggedTemplate[]> = {
     'Call stands. That’s the challenge burnt, and it’s a long way home without one.',
   ),
   TACTICS: flat('{reason}'),
+  RALLY: flat(
+    'QUEENSLANDER! You can hear it from the box. You can hear it from the car park. The Maroons lift.',
+    '“QUEENSLANDER!” The whole side turns around. The whole bench is on its feet.',
+    'QUEENSLANDER! One word down the sideline and thirteen men stand up straighter.',
+  ),
   GOLDEN_POINT: flat(
     'Eighty minutes can’t split them! {score}, and we’re going to GOLDEN POINT. Next score wins Origin.',
     'The siren goes and nobody moves. {score}. Golden point. One field goal, one try, one mistake.',

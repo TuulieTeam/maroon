@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import type { CoachCall, MatchEvent, MatchEventType, MatchResult } from '../../engine'
+import type { CoachCall, MatchEvent, MatchEventType, MatchResult, Strike } from '../../engine'
 import { playFixture } from '../../match/fixture'
 import type { Fixture } from '../../match/fixture'
 
@@ -30,6 +30,7 @@ const HOLD: Partial<Record<MatchEventType, number>> = {
   CHALLENGE_WON: 2200,
   CHALLENGE_LOST: 2000,
   GOLDEN_POINT: 2600,
+  RALLY: 2600,
   HALF_TIME: 900,
 }
 const DEFAULT_HOLD = 620
@@ -45,6 +46,9 @@ function drama(e: MatchEvent): number {
 
 /** What "jump ahead" stops at. */
 const BIG = new Set<MatchEventType>(['TRY', 'FIELD_GOAL', 'PENALTY_GOAL', 'HALF_TIME', 'GOLDEN_POINT', 'SEND_OFF', 'SIN_BIN', 'FULL_TIME'])
+
+/** Every way a shot at goal can finish. A missed field goal is just a handover. */
+const SHOT_ENDS = new Set<MatchEventType>(['CONVERSION', 'PENALTY_GOAL', 'PENALTY_GOAL_MISS', 'FIELD_GOAL', 'TURNOVER_DOWNTOWN'])
 
 const SPEED_KEY = 'maroon.speed.v1'
 function loadSpeed(): PlaybackSpeed {
@@ -70,7 +74,10 @@ export interface MatchPlayback {
   setPaused: (p: boolean) => void
   /** Issue a standing order from this moment on. */
   order: (make: (atSeq: number) => CoachCall) => void
-  answer: (choice: string) => void
+  /** `through` shows everything up to that event at once, for an outcome that's already been seen. */
+  answer: (choice: string, through?: number) => void
+  /** How a kick struck this way will finish, and the event that says so. */
+  foresee: (strike: Strike) => { made: boolean; seq: number }
   jumpAhead: () => void
   skipToEnd: () => void
 }
@@ -79,7 +86,7 @@ export interface MatchPlayback {
  * Plays a match AND lets it be coached. The engine is deterministic, so every call simply re-runs the
  * match from the top with that call added: what's been shown stays identical, only the future moves.
  */
-export function useMatchPlayback(fixture: Fixture, takeCalls: boolean): MatchPlayback {
+export function useMatchPlayback(fixture: Fixture, takeCalls: boolean, takeKicks: boolean): MatchPlayback {
   const [{ calls, result }, setGame] = useState(() => ({ calls: [] as CoachCall[], result: playFixture(fixture, []) }))
   const [count, setCount] = useState(1)
   const [speed, setSpeedState] = useState<PlaybackSpeed>(loadSpeed)
@@ -92,7 +99,11 @@ export function useMatchPlayback(fixture: Fixture, takeCalls: boolean): MatchPla
   const revealed = useMemo(() => events.slice(0, shown), [events, shown])
   const current = events[shown - 1]
   const done = shown >= events.length
-  const asking = takeCalls && current.type === 'DECISION' && !answered.has(current.seq) ? current : null
+  const stopsFor = useCallback(
+    (e: MatchEvent) => e.type === 'DECISION' && (e.decision?.kind === 'STRIKE' ? takeKicks : takeCalls),
+    [takeCalls, takeKicks],
+  )
+  const asking = stopsFor(current) && !answered.has(current.seq) ? current : null
 
   useEffect(() => {
     if (done || paused || asking) return
@@ -140,22 +151,33 @@ export function useMatchPlayback(fixture: Fixture, takeCalls: boolean): MatchPla
   )
 
   const answer = useCallback(
-    (choice: string) => {
+    (choice: string, through?: number) => {
       if (!asking) return
       const seq = asking.seq
       recoach(seq, (prev) => [...prev, { type: 'DECIDE', atSeq: seq, choice }])
       setAnswered((prev) => new Set(prev).add(seq))
-      setCount((c) => c + 1)
+      setCount((c) => (through === undefined ? c + 1 : through + 1))
     },
     [asking, recoach],
   )
 
+  const foresee = useCallback(
+    (strike: Strike) => {
+      const from = asking?.seq ?? 0
+      const { events } = playFixture(fixture, [...calls, { type: 'DECIDE', atSeq: from, choice: strike }])
+      const end = events.find((e) => e.seq > from && SHOT_ENDS.has(e.type))
+      const made = end?.type === 'PENALTY_GOAL' || end?.type === 'FIELD_GOAL' || end?.reason === 'made'
+      return { made, seq: end?.seq ?? from + 1 }
+    },
+    [asking, calls, fixture],
+  )
+
   const jumpAhead = useCallback(() => {
     let i = shown
-    while (i < events.length - 1 && !BIG.has(events[i].type) && !(takeCalls && events[i].type === 'DECISION')) i++
+    while (i < events.length - 1 && !BIG.has(events[i].type) && !stopsFor(events[i])) i++
     setPaused(false)
     setCount(i + 1)
-  }, [events, shown, takeCalls])
+  }, [events, shown, stopsFor])
 
   const skipToEnd = useCallback(() => {
     setPaused(false)
@@ -164,6 +186,6 @@ export function useMatchPlayback(fixture: Fixture, takeCalls: boolean): MatchPla
 
   return {
     result, calls, revealed, current, done, paused, speed, asking,
-    setSpeed, setPaused, order, answer, jumpAhead, skipToEnd,
+    setSpeed, setPaused, order, answer, foresee, jumpAhead, skipToEnd,
   }
 }

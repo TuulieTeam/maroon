@@ -61,7 +61,11 @@ const BANNERS: Partial<Record<MatchEvent['type'], string>> = {
   CHALLENGE_WON: 'OVERTURNED!',
   CHALLENGE_LOST: 'CALL STANDS',
   DROP_OUT: 'REPEAT SET',
+  RALLY: 'QUEENSLANDER!',
 }
+
+/** Plays where the man with the ball is worth naming. */
+const CARRIES = new Set<MatchEvent['type']>(['HIT_UP', 'TACKLE', 'MISSED_TACKLE', 'HALF_BREAK', 'LINE_BREAK', 'OFFLOAD'])
 
 interface PitchViewProps {
   event: MatchEvent
@@ -102,7 +106,7 @@ export function PitchView({ event, speed, venueName, blueCrowd }: PitchViewProps
       const restart = event.type === 'KICKOFF' || event.type === 'HALF_TIME' || event.type === 'FULL_TIME' || event.type === 'GOLDEN_POINT'
       const attacking = event.type === 'TRY' ? event.side : live.possession
       const dir = attacking === 'QLD' ? 1 : -1
-      const spoken = event.type === 'COLOR' || event.type === 'DECISION' || event.type === 'TACTICS' || event.type === 'INTERCHANGE'
+      const spoken = event.type === 'COLOR' || event.type === 'DECISION' || event.type === 'TACTICS' || event.type === 'RALLY' || event.type === 'INTERCHANGE'
       let bx = restart ? W / 2 : fieldX(live.field)
       let by = restart ? acrossY(0.5) : spoken || !event.channel ? ball.current.ty : laneY(event, attacking)
       if (event.type === 'TRY') bx = attacking === 'QLD' ? W - 11 : 11
@@ -189,7 +193,7 @@ export function PitchView({ event, speed, venueName, blueCrowd }: PitchViewProps
       const chase = still ? 1 : 1 - Math.exp(-dt * (5 + sp * 3))
 
       ctx.drawImage(pitch, 0, 0)
-      const roar = e.type === 'TRY' || e.type === 'FULL_TIME' || e.type === 'FIELD_GOAL' ? 1 : e.type === 'LINE_BREAK' ? 0.5 : 0
+      const roar = e.type === 'TRY' || e.type === 'FULL_TIME' || e.type === 'FIELD_GOAL' || e.type === 'RALLY' ? 1 : e.type === 'LINE_BREAK' ? 0.5 : 0
       paintCrowd(ctx, now, still ? 0 : roar, e.side, blueCrowd)
 
       const b = ball.current
@@ -218,6 +222,8 @@ export function PitchView({ event, speed, venueName, blueCrowd }: PitchViewProps
         paintMan(ctx, s, running ? Math.floor(now / 90 + s.i) % 2 : -1, jump)
       }
 
+      if (!still) paintDust(ctx, e, age * sp, b.x, b.y)
+
       // Ball, with a shadow so a bomb reads as height, not distance.
       ctx.fillStyle = 'rgba(0,0,0,0.35)'
       ctx.fillRect(Math.round(b.x) - 1, Math.round(b.y) + 3, 4, 1)
@@ -228,6 +234,8 @@ export function PitchView({ event, speed, venueName, blueCrowd }: PitchViewProps
 
       const banner = e.type === 'FIELD_GOAL' && e.reason === 'two' ? 'TWO-POINTER!' : BANNERS[e.type]
       if (banner) paintBanner(ctx, banner, e, still ? 1 : Math.min(1, age * 6))
+      else if (CARRIES.has(e.type) && e.attacker) paintName(ctx, e.attacker.name, e.side, b.x, b.y)
+      if (e.type === 'TRY' && e.side === 'QLD' && !still) paintStreamers(ctx, age)
       if (!still) raf = requestAnimationFrame(frame)
     }
     drawNow.current = still ? () => frame(performance.now()) : null
@@ -316,6 +324,41 @@ function paintMan(ctx: CanvasRenderingContext2D, s: Sprite, step: number, jump: 
   ctx.fillStyle = s.skin
   if (step !== 0) ctx.fillRect(x + 1, y + 7, 1, 2)
   if (step !== 1) ctx.fillRect(x + 3, y + 7, 1, 2)
+}
+
+/** Who's got it. */
+function paintName(ctx: CanvasRenderingContext2D, name: string, side: Side, bx: number, by: number): void {
+  const text = name.split(/\s+/).at(-1) ?? name
+  ctx.font = '12px VT323, monospace'
+  ctx.textAlign = 'center'
+  const half = ctx.measureText(text).width / 2 + 2
+  const x = Math.round(Math.min(W - half, Math.max(half, bx)))
+  const y = Math.round(by) < TOP + 22 ? Math.round(by) + 20 : Math.round(by) - 9
+  ctx.fillStyle = 'rgba(18,3,8,0.72)'
+  ctx.fillRect(Math.round(x - half), y - 9, Math.round(half * 2), 11)
+  ctx.fillStyle = side === 'QLD' ? '#f4c430' : '#bfe0fb'
+  ctx.fillText(text, x, y)
+}
+
+/** Turf coming up as the tackle goes in. Gone in a blink. */
+function paintDust(ctx: CanvasRenderingContext2D, e: MatchEvent, age: number, bx: number, by: number): void {
+  if ((e.type !== 'HIT_UP' && e.type !== 'TACKLE') || age < 0.18 || age > 0.5) return
+  const t = (age - 0.18) / 0.32
+  ctx.fillStyle = `rgba(233,216,196,${0.7 * (1 - t)})`
+  for (let i = 0; i < 7; i++) {
+    const a = (i / 7) * Math.PI * 2 + e.seq
+    ctx.fillRect(Math.round(bx + Math.cos(a) * (3 + t * 8)), Math.round(by + 3 + Math.sin(a) * (2 + t * 4)), 2, 2)
+  }
+}
+
+/** Maroon and gold off the top deck when Queensland score. */
+function paintStreamers(ctx: CanvasRenderingContext2D, age: number): void {
+  for (let i = 0; i < 46; i++) {
+    const y = -10 - ((i * 37) % 60) + age * (52 + ((i * 13) % 40))
+    if (y < 0 || y > H) continue
+    ctx.fillStyle = i % 3 === 0 ? '#ffffff' : i % 2 ? '#f4c430' : '#c22a56'
+    ctx.fillRect(Math.round(((i * 61) % W) + Math.sin(age * 5 + i) * 4), Math.round(y), 2, 3)
+  }
 }
 
 function paintBanner(ctx: CanvasRenderingContext2D, text: string, e: MatchEvent, t: number): void {

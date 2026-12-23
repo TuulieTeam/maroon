@@ -4,10 +4,11 @@ import './ShareCard.css'
 interface ShareCardProps {
   /** The pre-rendered, copy-pasteable result block (from buildShareCard). */
   text: string
+  label?: string
 }
 
 /** Shows the series result as a copy-pasteable block with a one-tap copy button. */
-export function ShareCard({ text }: ShareCardProps) {
+export function ShareCard({ text, label = 'Share the result' }: ShareCardProps) {
   const [copied, setCopied] = useState(false)
   const areaRef = useRef<HTMLTextAreaElement>(null)
 
@@ -31,13 +32,23 @@ export function ShareCard({ text }: ShareCardProps) {
     }
   }
 
+  // Phones have a share sheet, and that's where the group chat lives. If it's closed, nothing was sent.
+  const send = () => void navigator.share({ text }).catch(() => undefined)
+
   return (
     <div className="share-card">
-      <div className="share-card-label">Share the result</div>
+      <div className="share-card-label">{label}</div>
       <pre className="share-card-text">{text}</pre>
-      <button className="btn-ghost share-card-copy" onClick={copy}>
-        {copied ? 'Copied ✓' : 'Copy result'}
-      </button>
+      <div className="share-card-buttons">
+        {'share' in navigator && (
+          <button className="btn-primary" onClick={send}>
+            Send it
+          </button>
+        )}
+        <button className="btn-ghost share-card-copy" onClick={copy}>
+          {copied ? 'Copied ✓' : 'Copy it'}
+        </button>
+      </div>
       <textarea ref={areaRef} className="share-card-fallback" readOnly value={text} aria-hidden tabIndex={-1} />
     </div>
   )

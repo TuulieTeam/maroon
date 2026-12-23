@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { H, man, paintStadium } from '../pixel/stadium'
+import { paintToad } from '../pixel/toad'
 import { usePixelScene } from '../pixel/usePixelScene'
 import './TitleScreen.css'
 
@@ -39,7 +40,7 @@ export function TitleScreen({ main, items }: TitleScreenProps) {
           ))}
           <button type="button" className="title-item" aria-expanded={help} onClick={() => setHelp((h) => !h)}>
             <span>How to play</span>
-            <small>Five things to know</small>
+            <small>Seven things to know</small>
           </button>
         </nav>
         {help && (
@@ -55,6 +56,12 @@ export function TitleScreen({ main, items }: TitleScreenProps) {
             </li>
             <li>
               <strong>Read the gold line.</strong> Most calls come with something you’ve spotted. Work out what it means and the odds swing your way.
+            </li>
+            <li>
+              <strong>Kick the goals.</strong> The aim swings across the posts. Strike it when it’s between them. A better kicker gives you longer.
+            </li>
+            <li>
+              <strong>Call it once.</strong> “Queenslander!” lifts the whole side for eight minutes, then their legs go. It bites hardest with their backs to the wall.
             </li>
             <li>
               <strong>See what it cost you.</strong> After full time, Sliding Doors replays the game with your biggest calls changed.
@@ -83,4 +90,6 @@ function paint(ctx: CanvasRenderingContext2D, W: number, now: number): void {
   ctx.fillRect(mid - 2, 159, 4, 12)
   ctx.fillStyle = '#a63a26'
   ctx.fillRect(mid - 4, 164, 8, 2)
+
+  if (now > 0) paintToad(ctx, W, now)
 }
