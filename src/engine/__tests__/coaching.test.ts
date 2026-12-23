@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { simulateMatch } from '../simulate'
-import { DEFAULT_PLAN, goalOdds, rallyStrength, readEdge, shedRead, talkEffect } from '../coaching'
+import { DEFAULT_PLAN, awayOdds, goalOdds, rallyStrength, readEdge, shedRead, talkEffect } from '../coaching'
 import { resolveKick } from '../ratings'
 import { makeRng } from '../rng'
 import type { CoachCall, GamePlan } from '../coaching'
@@ -101,6 +101,63 @@ describe('the coach’s box: shots at goal', () => {
       const { events } = simulateMatch(coached(), seed)
       const mine = events.filter((e) => e.type === 'CONVERSION' && e.side === 'QLD').length
       expect(decisions({ events } as MatchResult).filter((e) => e.decision!.shot?.kind === 'CONVERSION')).toHaveLength(mine)
+    }
+  })
+})
+
+describe('the coach’s box: one man to beat', () => {
+  const breaks = (r: MatchResult) => decisions(r).filter((e) => e.decision!.kind === 'AWAY')
+
+  it('is asked at both ends, now and then, about whoever is really the last man', () => {
+    const sides = new Set<string>()
+    let asked = 0
+    for (let seed = 0; seed < 40; seed++) {
+      const r = simulateMatch(coached(), seed)
+      for (const q of breaks(r)) {
+        asked++
+        sides.add(q.decision!.away!.side)
+        expect(q.decision!.away!.side).toBe(q.live!.possession)
+        expect(q.decision!.read).not.toMatch(/[{}]/)
+        // Left to themselves, it's the play it always was.
+        expect(['TRY', 'LINE_BREAK']).toContain(r.events[q.seq + 1].type)
+        expect(r.events[q.seq + 1].reason).toBeUndefined()
+      }
+    }
+    expect([...sides].sort()).toEqual(['NSW', 'QLD'])
+    expect(asked / 40).toBeLessThan(6)
+  })
+
+  it('whatever you call, nothing already shown moves, and a lost race to the kick is their ball', () => {
+    let lostRaces = 0
+    for (let seed = 0; seed < 30; seed++) {
+      const before = simulateMatch(coached(), seed)
+      for (const q of breaks(before)) {
+        for (const { id } of q.decision!.options) {
+          const { events } = simulateMatch(coached([{ type: 'DECIDE', atSeq: q.seq, choice: id }]), seed)
+          expect(shown(events, q.seq + 1)).toEqual(shown(before.events, q.seq + 1))
+          const next = events[q.seq + 1]
+          expect(['TRY', 'LINE_BREAK']).toContain(next.type)
+          expect(next.commentary).not.toMatch(/[{}]/)
+          if (id === 'CHIP' && next.type === 'LINE_BREAK') {
+            lostRaces++
+            expect(events[q.seq + 2].type).toBe('TURNOVER_DOWNTOWN')
+            expect(events.slice(q.seq + 3).find((e) => e.type !== 'DECISION' && e.type !== 'COLOR')!.live!.possession).toBe('NSW')
+          }
+        }
+      }
+    }
+    expect(lostRaces).toBeGreaterThan(5)
+  })
+
+  it('a good read helps your side, a bad one hurts it, and a guess is worth next to nothing', () => {
+    for (const odds of [0.3, 0.5, 0.7]) {
+      expect(awayOdds(odds, 'BACK', 'BACK')).toBeGreaterThan(odds)
+      expect(awayOdds(odds, 'PASS', 'BACK')).toBeLessThan(odds)
+      expect(awayOdds(odds, 'STALL', 'STALL')).toBeLessThan(odds)
+      expect(awayOdds(odds, 'RUSH', 'STALL')).toBeGreaterThan(odds)
+      expect(awayOdds(odds, 'PLAY_ON', 'BACK')).toBe(odds)
+      const guess = (awayOdds(odds, 'BACK', 'BACK') + 2 * awayOdds(odds, 'BACK', 'PASS')) / 3
+      expect(Math.abs(guess - odds)).toBeLessThan(0.08)
     }
   })
 })

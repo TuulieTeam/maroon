@@ -52,7 +52,10 @@ import {
   COACHING,
   DEFAULT_PLAN,
   autoPenalty,
+  awayLook,
+  awayOdds,
   bluesPlan,
+  decisionForAway,
   decisionForChallenge,
   decisionForLastTackle,
   decisionForPenalty,
@@ -599,6 +602,9 @@ export function simulateMatch(setup: MatchSetup, seed: number): MatchResult {
   let lastTackleAskedAt = -Infinity
   /** What the box can see comes off its own dice, so it never moves the match's. */
   const eyes: Rng = makeRng((seed ^ 0x5eed0e7e) >>> 0)
+  /** A second pair, for a man in the clear. Last-tackle looks count even with nobody coaching, so theirs can't be disturbed. */
+  const glance: Rng = makeRng((seed ^ 0x0a11ed) >>> 0)
+  let awayAskedAt = -Infinity
   let lookOn: string | null = null
   let tapUnset = false
   let tapPlays = 0
@@ -1050,25 +1056,40 @@ export function simulateMatch(setup: MatchSetup, seed: number): MatchResult {
     const wasLastRun = runningLast
     runningLast = false
 
-    if (outcome.kind === 'TRY' || (wasLastRun && outcome.kind === 'LINE_BREAK' && fieldPosition >= 78)) {
+    if (outcome.kind === 'TRY' || outcome.kind === 'LINE_BREAK') {
       // Credit the strike carrier (FB/edge), keep the primary-owner defender for the contest signal.
       const runner = pickCarrier(rng, atk.onField, channel, 'STRIKE', atkOff)
-      const m = Math.round(Math.max(15, gauss(rng, 26, 8)))
-      recordCarry(runner, m)
-      bumpStat(runner, (l) => (l.tries += 1))
-      scoreTry(possession, channel, runner, defender, m)
-      stepClock(playMinutes)
-      continue
-    }
+      const certain = wasLastRun && fieldPosition >= 78
+      const call = certain ? null : awayCall(runner, def, defOff, channel, outcome.away.odds)
+      const tryScored = certain || outcome.away.roll < (call?.odds ?? outcome.away.odds)
+      // Once the box has had its say, the last man is the one who made the tackle, or didn't.
+      const beaten = call ? def.onField.FB : defender
 
-    if (outcome.kind === 'LINE_BREAK') {
+      if (tryScored) {
+        const scorer = call?.choice === 'PASS' ? supportFor(runner, atk, channel, atkOff) : runner
+        const m = Math.round(Math.max(15, gauss(rng, 26, 8)))
+        recordCarry(scorer, m)
+        bumpStat(scorer, (l) => (l.tries += 1))
+        scoreTry(possession, channel, scorer, beaten, m, call?.choice)
+        stepClock(playMinutes)
+        continue
+      }
+
       stats.lineBreaks[possession] += 1
-      const runner = pickCarrier(rng, atk.onField, channel, 'STRIKE', atkOff)
       const m = Math.round(Math.max(20, gauss(rng, 36, 8)))
       recordCarry(runner, m)
       bumpStat(runner, (l) => (l.lineBreaks += 1))
       bumpStat(defender, (l) => (l.missedTackles += 1))
-      emit({ type: 'LINE_BREAK', side: possession, channel, attacker: runner, defender, metres: m }, clock)
+      emit({ type: 'LINE_BREAK', side: possession, channel, attacker: runner, defender: beaten, metres: m, reason: call?.choice }, clock)
+      if (call?.choice === 'CHIP') {
+        // They won the race to it. Handed over wherever it stopped.
+        stats.completedSets[possession] += 1
+        swing(possession, COACHING.momentum.lineBreak)
+        emit({ type: 'TURNOVER_DOWNTOWN', side: possession, kickType: 'GRUBBER' }, clock)
+        flipPossession(defSide, clampField(100 - Math.min(90, fieldPosition + m)))
+        stepClock(playMinutes)
+        continue
+      }
       // COLOR (B4): LINE_BREAK 0.15. Appended before any head-knock so it reads straight off the break.
       maybeColor('break', 0.15, possession, clock, runner, defender)
       fieldPosition = Math.min(96, fieldPosition + m)
@@ -1493,6 +1514,32 @@ export function simulateMatch(setup: MatchSetup, seed: number): MatchResult {
     }
   }
 
+  /**
+   * Someone's through with one man to beat. Now and then the box gets a say, on a clue of its own. The
+   * dice are already rolled; the call only moves the odds they're read against. Null when nobody called it.
+   */
+  function awayCall(runner: Player, def: TeamRuntime, defOff: Set<string>, channel: Channel, odds: number): { choice: string; odds: number } | null {
+    const last = def.onField.FB
+    if (!coached || defOff.has(last.id)) return null
+    const tightFinish = clock >= 70 && Math.abs(leadOf('QLD')) <= 7
+    if (clock - awayAskedAt < (tightFinish || golden ? COACHING.away.lateGap : COACHING.away.gap)) return null
+    awayAskedAt = clock
+    const names = { runner: surname(runner.name), last: surname(last.name) }
+    const look = awayLook(glance, possession === 'QLD', names.runner, names.last)
+    const question = decisionForAway({ side: possession, channel, ...names, metresOut: 100 - fieldPosition, look })
+    const choice = decide(question)
+    return choice === question.defaultId ? null : { choice, odds: awayOdds(odds, choice, look.on) }
+  }
+
+  /** Whoever is looming up beside the man who made the break. */
+  function supportFor(runner: Player, atk: TeamRuntime, channel: Channel, atkOff: Set<string>): Player {
+    for (let i = 0; i < 6; i++) {
+      const mate = pickCarrier(rng, atk.onField, channel, 'STRIKE', atkOff)
+      if (mate.id !== runner.id) return mate
+    }
+    return runner
+  }
+
   /** The last-tackle call, when it's worth asking: in range of something, and not every single set. */
   function lastTackleCall(kicker: Player, ks: number, auto: KickType, def: TeamRuntime): KickType | 'RUN' {
     if (possession !== 'QLD') return auto
@@ -1516,7 +1563,7 @@ export function simulateMatch(setup: MatchSetup, seed: number): MatchResult {
     ) as KickType | 'RUN'
   }
 
-  function scoreTry(side: Side, channel: Channel, attacker: Player, defender: Player, metres: number): void {
+  function scoreTry(side: Side, channel: Channel, attacker: Player, defender: Player, metres: number, call?: string): void {
     const leaderBefore: Side | 'LEVEL' =
       score.qld > score.nsw ? 'QLD' : score.nsw > score.qld ? 'NSW' : 'LEVEL'
     if (side === 'QLD') score.qld += TRY_POINTS
@@ -1527,7 +1574,7 @@ export function simulateMatch(setup: MatchSetup, seed: number): MatchResult {
     fieldPosition = 100
     if (side === 'QLD') stats.byChannel[channel].qldTries += 1
     else stats.byChannel[channel].nswTries += 1
-    emit({ type: 'TRY', side, channel, attacker, defender, metres, setComplete: true }, clock)
+    emit({ type: 'TRY', side, channel, attacker, defender, metres, setComplete: true, reason: call }, clock)
 
     // COLOR (B4): TRY base 0.25; 0.5 if the try changed the leader; 0.4 if last10 + tight.
     const leaderAfter: Side | 'LEVEL' =

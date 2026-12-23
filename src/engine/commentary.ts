@@ -484,6 +484,25 @@ const TEMPLATES: Record<MatchEventType, TaggedTemplate[]> = {
   COLOR: flat(''),
 }
 
+/** A break the box had a say in, run down short of the line. {defender} is the last man. */
+const AWAY_STOPPED: Record<string, string[]> = {
+  BACK: ['{attacker} takes him on... and {defender} hangs on! Got him!', '{attacker} goes himself, but {defender} reads the step and brings him down.'],
+  PASS: ['{attacker} draws {defender} and gets the pass away, but the cover is there! So close.', '{attacker} looks for the support... {defender} gets a hand in, and they’re hauled down.'],
+  CHIP: ['{attacker} chips over the top... it won’t sit up! {defender} wins the race.', '{attacker} toes it ahead, and it skids away from everyone but {defender}.'],
+  RUSH: ['{defender} comes up and absolutely buries {attacker}! What a hit!', '{defender} goes for him, all of it, and stops {attacker} cold!'],
+  SIDELINE: ['{defender} shows {attacker} the outside, then shuts the gate! What a tackle!', '{attacker} takes the space he’s given, and {defender} was waiting for it. Saved!'],
+  STALL: ['{defender} backs off, backs off... and the cover drags {attacker} down!', '{defender} holds him up just long enough. Maroon jumpers everywhere, and {attacker} is swallowed!'],
+}
+/** The same, when there was no stopping it. Goes in front of the try call. */
+const AWAY_SCORED: Record<string, string[]> = {
+  BACK: ['He backs himself and leaves {defender} grabbing at air!', 'One on one with {defender}, and there’s only one winner!'],
+  PASS: ['{defender} commits, the pass goes, and there’s a man there!', 'Draw, pass, textbook. {defender} never had a chance!'],
+  CHIP: ['Over the top of {defender}, and it sits up beautifully!', 'He’s kicked it past {defender} and won the race!'],
+  RUSH: ['{defender} flies up and grabs nothing.', '{defender} comes at him, and he’s stepped him.'],
+  SIDELINE: ['{defender} gives him the outside, and he’s got the toe for it.', '{defender} shows him the touchline and he says thanks very much.'],
+  STALL: ['{defender} waits for help that never comes.', '{defender} keeps backing away until there’s nowhere left to back.'],
+}
+
 const CONVERSION_MISSED = [
   '{attacker} from out wide... no, he’s pulled it. It stays {score}.',
   'It hits the post and stays out! {attacker} can’t add the extras. {score}.',
@@ -654,14 +673,22 @@ export function renderCommentary(input: CommentaryInput, ctx: CommentaryContext)
   // COLOR is rendered + appended by simulateMatch via colorCommentary.ts and never reaches here. The
   // exhaustive TEMPLATES.COLOR entry is a stub, so guard rather than draw against an empty pool.
   if (input.type === 'COLOR') return ''
+  const oneOf = (pool: string[]) => pool[Math.floor(ctx.rng() * pool.length)]
+  const stopped = input.type === 'LINE_BREAK' ? AWAY_STOPPED[input.reason ?? ''] : undefined
+  const scored = input.type === 'TRY' ? AWAY_SCORED[input.reason ?? ''] : undefined
   let line = substitute(
     input.type === 'CONVERSION' && input.reason === 'missed'
-      ? CONVERSION_MISSED[Math.floor(ctx.rng() * CONVERSION_MISSED.length)]
-      : pickTemplate(input, ctx),
+      ? oneOf(CONVERSION_MISSED)
+      : stopped
+        ? oneOf(stopped)
+        : scored
+          ? `${oneOf(scored)} ${pickTemplate(input, ctx)}`
+          : pickTemplate(input, ctx),
     input,
     ctx,
   )
-  const aside = scorerAside(input, ctx) ?? beatenAside(input, ctx) ?? tagAside(input)
+  // The last man just made the tackle of the night: no story here about who got past him.
+  const aside = stopped ? null : (scorerAside(input, ctx) ?? beatenAside(input, ctx) ?? tagAside(input))
   if (aside) line = `${line} ${aside}`
 
   if (input.type === 'TRY') {

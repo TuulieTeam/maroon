@@ -112,22 +112,27 @@ export function useSquadSelection(init?: SquadSelectionInit) {
     setKickerId(null)
   }, [])
 
-  const fill = useCallback((named: Lineup, kicking: string | null) => {
+  /** The side the assistant would name around these picks. */
+  const filled = useCallback((named: Lineup, kicking: string | null): { lineup: Lineup; kickerId: string | null } => {
     // Skip the ruled-out men, and rank the rest by FORM-adjusted quality (hot rises, slumping/doubtful fall).
     const next = buildAutoLineup(
       squad.filter((p) => !ruledOut.has(p.id)),
       (id) => formDeltas.get(id) ?? 0,
       named,
     )
-    setLineup(next)
-    if (kicking && MATCHDAY_POSITIONS.some((p) => next[p] === kicking)) return
+    if (kicking && MATCHDAY_POSITIONS.some((p) => next[p] === kicking)) return { lineup: next, kickerId: kicking }
     // Kicker must be one of the 19 on the team sheet (not a 20th/21st man).
     const kicker = MATCHDAY_POSITIONS.map((p) => next[p])
       .filter(Boolean)
       .map((id) => playerById.get(id as string)!)
       .sort((a, b) => b.goalKicking - a.goalKicking)[0]
-    if (kicker) setKickerId(kicker.id)
+    return { lineup: next, kickerId: kicker?.id ?? null }
   }, [playerById, ruledOut, formDeltas, squad])
+  const fill = useCallback((named: Lineup, kicking: string | null) => {
+    const next = filled(named, kicking)
+    setLineup(next.lineup)
+    if (next.kickerId) setKickerId(next.kickerId)
+  }, [filled])
   /** The best side from scratch. */
   const autoFill = useCallback(() => fill({}, null), [fill])
   /** Keep every pick so far and fill the empty spots around them. */
@@ -159,19 +164,26 @@ export function useSquadSelection(init?: SquadSelectionInit) {
     }
   }, [lineup, kickerId, playerById])
 
-  const buildTeam = useCallback((): SelectedTeam | null => {
-    if (!validation.valid || !kickerId) return null
+  const teamFrom = useCallback((sheet: Lineup, kicking: string | null): SelectedTeam | null => {
+    if (!kicking) return null
     const resolved = {} as Record<Position, Player>
     for (const pos of POSITION_ORDER) {
-      const id = lineup[pos]
+      const id = sheet[pos]
       if (!id) return null
       if (ruledOut.has(id)) return null // hard guard: a ruled-out man can never make the team sheet
       const player = playerById.get(id)
       if (!player) return null
       resolved[pos] = player
     }
-    return { side: 'QLD', lineup: resolved, kickerId }
-  }, [validation.valid, kickerId, lineup, playerById, ruledOut])
+    return { side: 'QLD', lineup: resolved, kickerId: kicking }
+  }, [playerById, ruledOut])
+  const buildTeam = useCallback(() => (validation.valid ? teamFrom(lineup, kickerId) : null), [validation.valid, teamFrom, lineup, kickerId])
+  /** Your picks, with the assistant naming whoever you haven't. */
+  const readyTeam = useCallback(() => {
+    if (validation.valid) return teamFrom(lineup, kickerId)
+    const next = filled(lineup, kickerId)
+    return teamFrom(next.lineup, next.kickerId)
+  }, [validation.valid, teamFrom, filled, lineup, kickerId])
 
   return {
     lineup,
@@ -185,5 +197,6 @@ export function useSquadSelection(init?: SquadSelectionInit) {
     setKickerId,
     validation,
     buildTeam,
+    readyTeam,
   }
 }

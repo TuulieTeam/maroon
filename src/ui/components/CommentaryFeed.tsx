@@ -17,7 +17,7 @@ const MAJOR = new Set(['HALF_TIME', 'FULL_TIME', 'GOLDEN_POINT', 'RALLY', 'FIELD
 function lineText(event: MatchEvent): string {
   if (event.type !== 'DECISION') return event.commentary
   const chosen = event.decision?.options.find((o) => o.id === event.chosen)
-  return `${event.decision?.title.replace(/[?.]?$/, (m) => m || '.')} Your call: ${chosen?.label.toLowerCase()}.`
+  return `${event.decision?.title.replace(/[?.!]?$/, (m) => m || '.')} Your call: ${chosen?.label.toLowerCase()}.`
 }
 
 function lineClass(event: MatchEvent): string {
@@ -39,8 +39,8 @@ function lineClass(event: MatchEvent): string {
  * it, so the page still scrolls normally elsewhere.
  */
 export function CommentaryFeed({ events: all, showCalls }: CommentaryFeedProps) {
-  // A shot at goal speaks for itself: the line that follows says how it went.
-  const events = all.filter((e) => e.type !== 'DECISION' || (showCalls && e.decision?.kind !== 'STRIKE'))
+  // A shot at goal speaks for itself, and so does a break nobody made a call on: the next line says how it went.
+  const events = all.filter((e) => e.type !== 'DECISION' || (showCalls && e.decision?.kind !== 'STRIKE' && e.chosen !== 'PLAY_ON'))
   const scrollRef = useRef<HTMLDivElement>(null)
   const stick = useRef(true)
   const lastTop = useRef(0)

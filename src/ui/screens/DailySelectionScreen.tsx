@@ -18,7 +18,8 @@ import './DailyScreens.css'
 interface DailySelectionScreenProps {
   challenge: DailyChallenge
   summary: DailySummary
-  onKickOff: (team: SelectedTeam) => void
+  /** `straight` skips the build-up. */
+  onKickOff: (team: SelectedTeam, straight?: boolean) => void
   /** Leave without playing — browsing the challenge never burns the day's one attempt. */
   onBack: () => void
   /** The Gauntlet and the scenario library reuse this whole picker — same challenge machinery,
@@ -102,6 +103,10 @@ export function DailySelectionScreen({ challenge, summary, onKickOff, onBack, mo
   const handleKickOff = () => {
     const team = selection.buildTeam()
     if (team) onKickOff(team)
+  }
+  const handleStraight = () => {
+    const team = selection.readyTeam()
+    if (team) onKickOff(team, true)
   }
 
   return (
@@ -235,6 +240,9 @@ export function DailySelectionScreen({ challenge, summary, onKickOff, onBack, mo
       <div className="kickoff-bar">
         <button className="btn-ghost" onClick={onBack}>
           Back
+        </button>
+        <button className="btn-ghost" onClick={handleStraight}>
+          Straight to kick-off
         </button>
         {!selection.validation.valid && (
           <button className="btn-primary" onClick={selection.fillGaps}>

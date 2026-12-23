@@ -29,21 +29,21 @@ export function PreGameScreen({ result, gameLabel, venueName, stakesLabel, backP
       <header className="pregame-header">
         <p className="pregame-kicker">{gameLabel} · {venueName}</p>
         <h1 className="pregame-title">THE BUILD-UP</h1>
-        <p className="pregame-sub">The desk has your team sheet. Hear them out, then send them out.</p>
+        <p className="pregame-sub">Set the plan, hear the desk out, then send them out.</p>
         <div className="pregame-stakes">{stakesLabel}</div>
       </header>
-
-      {backPage && <BackPagePanel page={backPage} />}
-
-      <BroadcastPanel slot="preGame" segments={result.broadcast.preGame} />
-
-      <GusSpeech speech={result.broadcast.preMatchSpeech} />
 
       <section className="pregame-plan" aria-labelledby="plan-title">
         <h2 id="plan-title">Your game plan</h2>
         <p>{scouting} You can change any of this from the box once they’re out there.</p>
         <PlanPicker plan={plan} onChange={onPlan} />
       </section>
+
+      {backPage && <BackPagePanel page={backPage} />}
+
+      <BroadcastPanel slot="preGame" segments={result.broadcast.preGame} />
+
+      <GusSpeech speech={result.broadcast.preMatchSpeech} />
 
       <div className="pregame-actions">
         <button className="btn-primary pregame-kickoff" onClick={onKickOff}>

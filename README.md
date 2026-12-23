@@ -20,6 +20,7 @@ Then open http://localhost:3001.
 - **The series.** Three games, three grounds, one of three Blues sides, with form and injuries carried between games.
 - **The coach's box.** Play stops for the big calls. Most give you something to read first ("Edwards is on the wrong side of the field and hasn't noticed"). Spot it and the odds move your way.
 - **Kick the goals.** The aim swings across the posts from behind the tee. A better kicker gives you longer. Or leave it to him.
+- **One man to beat.** Someone's through and play freezes. Back him, draw and pass, or kick ahead; at the other end, send your fullback at him, show him the outside, or stand off. The gold line and the pitch tell you which.
 - **QUEENSLANDER!** Once a match, call it from the box. They lift, then they pay for it. When is up to you.
 - **Highlights.** The tries again at full time, with the call.
 - **Sliding doors.** After full time, the game replays your match with one call changed, then plays that moment 100 times each way so you can see whether the call was any good.

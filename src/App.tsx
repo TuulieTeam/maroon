@@ -159,6 +159,15 @@ export default function App() {
     setPlan(next)
     savePlan(next)
   }, [])
+  /** Name the side for a match: into the build-up, or straight out of the tunnel. */
+  const runOut = useCallback(
+    (setup: MatchSetup, seed: number, buildUp: Phase, live: Phase, straight?: boolean): MatchResult => {
+      if (straight) setFixture({ setup, seed, plan })
+      setPhase(straight ? live : buildUp)
+      return preview(setup, seed)
+    },
+    [preview, plan],
+  )
   const kickOff = (live: Phase) => {
     if (!match) return
     setFixture({ ...match, plan })
@@ -195,7 +204,7 @@ export default function App() {
 
   // Lock in a Gauntlet side — the same boundary composition as the Daily, nothing persisted.
   const handleGauntletKickOff = useCallback(
-    (team: SelectedTeam) => {
+    (team: SelectedTeam, straight?: boolean) => {
       if (!gauntlet) return
       const { twist, opponent, venue, seed } = gauntlet
       const form: Record<string, number> = {}
@@ -207,10 +216,9 @@ export default function App() {
         series: { gameNumber: 1, seriesScore: { qld: 0, nsw: 0 }, venue, stakes: 'OPENER', oneOff: true },
         form,
       }
-      setGauntletResult(preview(setup, seed))
-      setPhase('gauntlet-pregame')
+      setGauntletResult(runOut(setup, seed, 'gauntlet-pregame', 'gauntlet-live', straight))
     },
-    [gauntlet, preview],
+    [gauntlet, runOut],
   )
   // ---- This Day in Origin — authored, pinned, retryable scenarios. Nothing drawn, everything
   // authored; retries replay the IDENTICAL match, so the only variable is the picked 19. ----
@@ -305,7 +313,7 @@ export default function App() {
 
   // Lock in the picked XVII and simulate this game — series context drives venue/stakes commentary.
   const handleKickOff = useCallback(
-    (team: SelectedTeam) => {
+    (team: SelectedTeam, straight?: boolean) => {
       const game = state.currentGame
       // Convert each player's persisted condition into the engine's form + re-injury maps.
       const form: Record<string, number> = {}
@@ -351,8 +359,7 @@ export default function App() {
       setPrePage(preGameBackPage(derived[0], seed, coach.coach))
       setPostPage(null)
       setPresser([])
-      setResult(preview(setup, seed))
-      setPhase('pregame')
+      setResult(runOut(setup, seed, 'pregame', 'live', straight))
     },
     [
       state.currentGame,
@@ -365,7 +372,7 @@ export default function App() {
       dynasty,
       coach,
       blues.sheet,
-      preview,
+      runOut,
     ],
   )
 
@@ -413,7 +420,7 @@ export default function App() {
   // Lock in the daily XVII and simulate — the twist composes at this boundary exactly like the
   // difficulty dial (uniform form-map deltas + a venue), so the engine never learns "daily".
   const handleDailyKickOff = useCallback(
-    (team: SelectedTeam) => {
+    (team: SelectedTeam, straight?: boolean) => {
       const { twist, opponent, venue, seed } = daily.challenge
       const form: Record<string, number> = {}
       if (twist.nswFormDelta) for (const p of Object.values(opponent.lineup)) form[p.id] = twist.nswFormDelta
@@ -427,10 +434,9 @@ export default function App() {
       recordedDailyRef.current = null
       setRecentMints([])
       setRecentNearMisses([])
-      setDailyResult(preview(setup, seed))
-      setPhase('daily-pregame')
+      setDailyResult(runOut(setup, seed, 'daily-pregame', 'daily-live', straight))
     },
-    [daily.challenge, preview],
+    [daily.challenge, runOut],
   )
 
   // Fold the finished daily into the ledger exactly once — this is the moment the attempt is spent.
@@ -463,17 +469,16 @@ export default function App() {
 
   // Lock in a scenario side — the shared builder guarantees the played match IS the tested match.
   const handleScenarioKickOff = useCallback(
-    (team: SelectedTeam) => {
+    (team: SelectedTeam, straight?: boolean) => {
       if (!activeScenario) return
       setScenarioTeam(team)
       setScenarioOutcome(null)
       recordedScenarioRef.current = false
       setRecentMints([])
       setRecentNearMisses([])
-      setScenarioResult(preview(buildScenarioSetup(activeScenario, team), activeScenario.seed))
-      setPhase('scenario-pregame')
+      setScenarioResult(runOut(buildScenarioSetup(activeScenario, team), activeScenario.seed, 'scenario-pregame', 'scenario-live', straight))
     },
-    [activeScenario, preview],
+    [activeScenario, runOut],
   )
 
   // Judge the win condition and fold the completed run into the conquest ledger exactly once.

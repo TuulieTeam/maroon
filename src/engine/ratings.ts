@@ -523,8 +523,7 @@ export function gameManagementDampen(attackerLead: number, clock: number): numbe
 }
 
 export type ContestOutcome =
-  | { kind: 'TRY' }
-  | { kind: 'LINE_BREAK' }
+  | { kind: 'TRY' | 'LINE_BREAK'; away: { odds: number; roll: number } }
   | { kind: 'HALF_BREAK' }
   | { kind: 'HELD' }
 
@@ -554,8 +553,9 @@ export function resolveContest(rng: Rng, input: ContestInput): ContestOutcome {
 
   const pTry =
     TUNING.tryFromCleanBreakBase - input.fullbackSpeed * TUNING.tryCoverScale + effSpeed * TUNING.tryCoverScale
-  if (chance(rng, Math.min(0.95, Math.max(0.2, pTry)))) return { kind: 'TRY' }
-  return { kind: 'LINE_BREAK' }
+  // One roll settles it. It travels with the outcome, so a call from the box can move the odds against it.
+  const away = { odds: Math.min(0.95, Math.max(0.2, pTry)), roll: rng() }
+  return { kind: away.roll < away.odds ? 'TRY' : 'LINE_BREAK', away }
 }
 
 /** A held tackle that still leaked metres: the defender's read failed without conceding a break. */

@@ -326,6 +326,13 @@ Recent feature work:
   - **On the pitch** — the ball-carrier's name, dust off the tackle, streamers for a Queensland try, a chant when they're
     rolling, and a hush for the kick. A cane toad crosses the title screen if you leave it open.
 
+- **One man to beat** (2026-12-23):
+  - When someone breaks clear, play freezes and the box gets a say, in attack and defence. About three a match. Reading
+    them all right added about 6 points of win rate over 400 matches; guessing was worth nothing. With nobody
+    coaching, results are unchanged, so no scenario needed a new pin.
+  - **Straight to kick-off** from any selection screen, first-time tips on the calls themselves, and the game plan and
+    kick-off button moved to where you can reach them in the build-up. A new player is two taps from a match.
+
 ## Deferred backlog
 
 Paused 2026-06-16 — no committed dates. Roughly highest-leverage first.

@@ -52,7 +52,11 @@
   }
 }
 
+/* Always in reach. The desk and the speech are there for the nights you want them. */
 .pregame-actions {
+  position: sticky;
+  bottom: 0;
+  background: linear-gradient(transparent, var(--bg) 40%);
   display: flex;
   justify-content: center;
   padding: 8px 0 16px;

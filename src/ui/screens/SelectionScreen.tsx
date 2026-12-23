@@ -18,7 +18,8 @@ import { useSquadSelection } from '../hooks/useSquadSelection'
 import './SelectionScreen.css'
 
 interface SelectionScreenProps {
-  onKickOff: (team: SelectedTeam) => void
+  /** `straight` skips the build-up. */
+  onKickOff: (team: SelectedTeam, straight?: boolean) => void
   gameLabel: string
   /** Stadium + stakes for the game about to be picked — framed on the scoreboard so selection carries the series tension. */
   venueName: string
@@ -176,6 +177,10 @@ export function SelectionScreen({
     const team = selection.buildTeam()
     if (team) onKickOff(team)
   }
+  const handleStraight = () => {
+    const team = selection.readyTeam()
+    if (team) onKickOff(team, true)
+  }
 
   return (
     <div className="app-shell">
@@ -332,6 +337,9 @@ export function SelectionScreen({
       </div>
 
       <div className="kickoff-bar">
+        <button className="btn-ghost" onClick={handleStraight}>
+          Straight to kick-off
+        </button>
         {!selection.validation.valid && (
           <button className="btn-primary" onClick={selection.fillGaps}>
             {selection.usedIds.size === 0 ? 'PICK A SIDE FOR ME' : 'FILL THE GAPS'} · {selection.usedIds.size}/21
@@ -339,7 +347,7 @@ export function SelectionScreen({
         )}
         {selection.validation.valid && (
           <button className="btn-primary" onClick={handleKickOff}>
-            LOCK IN · KICK OFF
+            LOCK IN
           </button>
         )}
       </div>

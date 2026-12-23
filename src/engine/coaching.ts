@@ -30,10 +30,12 @@ export interface GamePlan {
 
 export const DEFAULT_PLAN: GamePlan = { focus: 'BALANCED', style: 'BALANCED', defence: 'HOLD' }
 
-export type DecisionKind = 'PENALTY' | 'LAST_TACKLE' | 'CHALLENGE' | 'TEAM_TALK' | 'STRIKE'
+export type DecisionKind = 'PENALTY' | 'LAST_TACKLE' | 'CHALLENGE' | 'TEAM_TALK' | 'STRIKE' | 'AWAY'
 export type PenaltyChoice = 'GOAL' | 'TOUCH' | 'TAP'
 export type LastTackleChoice = 'BOMB' | 'GRUBBER' | 'CROSS_FIELD' | 'FIELD_GOAL' | 'RUN' | 'CLEARING' | 'FORTY_TWENTY'
 export type ChallengeChoice = 'CHALLENGE' | 'ACCEPT'
+/** One man through, one man to beat. The first three are Queensland's to call in attack, the rest in defence. */
+export type AwayChoice = 'BACK' | 'PASS' | 'CHIP' | 'RUSH' | 'SIDELINE' | 'STALL'
 export type TeamTalk = 'FIRE_UP' | 'CALM' | 'TIGHTEN'
 /** Where a shot at goal was struck: inside the posts, onto the paint, or nowhere near. KICKER = he takes it himself. */
 export type Strike = 'KICKER' | 'IN' | 'POST' | 'WIDE'
@@ -74,6 +76,8 @@ export interface Decision {
   defaultId: string
   /** Only on a STRIKE: the kick to be taken. */
   shot?: Shot
+  /** Only on an AWAY: who's through, and the last man, for whoever is drawing it. */
+  away?: { side: Side; channel: Channel; runner: string; last: string }
 }
 
 export type CoachCall =
@@ -178,6 +182,11 @@ export const COACHING = {
   rally: { minutes: 8, attack: 4, defence: 4, fresh: 0.4, wall: 2.2, wallAt: 40, momentum: 30, comedown: 6, tired: 1.4 },
   /** Off the paint, it's the bounce of the ball. */
   post: 0.5,
+  /**
+   * A man through with only the fullback to beat. Reading it right closes this share of the gap to a
+   * certain try (or to a certain save); reading it wrong gives up the smaller share the other way.
+   */
+  away: { right: 0.28, wrong: 0.12, gap: 18, lateGap: 6 },
   /** Running it on the last: the line is up expecting the kick. */
   runLast: { breakPts: 5 },
   challenge: { contentious: 0.24, sure: 0.8, unsure: 0.4 },
@@ -492,5 +501,85 @@ export function decisionForStrike(v: Omit<Shot, 'kicker' | 'stakes'> & { kicker:
     ],
     defaultId: 'KICKER',
     shot: { ...shot, kicker: kicker.name, stakes },
+  }
+}
+
+const AWAY_LINES: Record<AwayChoice, readonly string[]> = {
+  BACK: [
+    '{last} is flat-footed, waiting to see what {runner} does.',
+    '{last} has overrun it and he’s trying to turn around.',
+    '{last} has slipped coming across. He’s getting back up.',
+  ],
+  PASS: [
+    '{last} has eyes only for {runner}. There’s a Maroon jumper flying up on the inside.',
+    '{last} is coming hard at the ball, and {runner} isn’t on his own out there.',
+    'Two Maroons on {runner}’s hip, and {last} has already picked his man.',
+  ],
+  CHIP: [
+    '{last} is right up in the line. There’s nobody behind him.',
+    '{last} has rushed up. It’s all grass from there to the in-goal.',
+    '{last} is closing fast, and he’s left the back door open.',
+  ],
+  RUSH: [
+    '{runner} is still juggling it. He hasn’t looked up.',
+    '{runner} is looking back over his shoulder.',
+    '{runner} came through off balance. He’s only just finding his feet.',
+  ],
+  SIDELINE: [
+    '{runner} only steps one way, and everyone in Queensland knows which.',
+    '{runner} is running across the field, not up it.',
+    '{runner} has it under the wrong arm. He can’t fend on the outside.',
+  ],
+  STALL: [
+    'Two Maroons are flying back on the inside. They need a second or two.',
+    '{runner} is blowing hard, and the cover is gaining on him.',
+    'Your winger has turned and he’s coming. He’s closer than {runner} thinks.',
+  ],
+}
+
+/** What the last man (or the runner) is giving away. `rng` is the look's own stream, never the match's. */
+export function awayLook(rng: Rng, ours: boolean, runner: string, last: string): { on: AwayChoice; read: string } {
+  const on = pick(rng, ours ? (['BACK', 'PASS', 'CHIP'] as const) : (['RUSH', 'SIDELINE', 'STALL'] as const))
+  return { on, read: pick(rng, AWAY_LINES[on]).replaceAll('{runner}', runner).replaceAll('{last}', last) }
+}
+
+/** The attack's chance of scoring once the box has had its say. Anything it didn't call leaves the odds alone. */
+export function awayOdds(odds: number, choice: string, look: AwayChoice): number {
+  const { right, wrong } = COACHING.away
+  if (choice === 'BACK' || choice === 'PASS' || choice === 'CHIP') return choice === look ? odds + (1 - odds) * right : odds * (1 - wrong)
+  if (choice === 'RUSH' || choice === 'SIDELINE' || choice === 'STALL') return choice === look ? odds * (1 - right) : odds + (1 - odds) * wrong
+  return odds
+}
+
+export function decisionForAway(v: {
+  side: Side
+  channel: Channel
+  runner: string
+  last: string
+  metresOut: number
+  look: { on: AwayChoice; read: string }
+}): Decision {
+  const { side, channel, runner, last, look } = v
+  return {
+    kind: 'AWAY',
+    title: side === 'QLD' ? `${runner} is away!` : `${runner} is through!`,
+    situation: `Only ${last} ${side === 'QLD' ? 'to beat' : 'left'}, ${v.metresOut} metres out.`,
+    read: look.read,
+    on: look.on,
+    options:
+      side === 'QLD'
+        ? [
+            { id: 'BACK', label: 'Back him', detail: 'One on one with the fullback.' },
+            { id: 'PASS', label: 'Draw and pass', detail: 'Make him commit, then find support.' },
+            { id: 'CHIP', label: 'Kick ahead', detail: 'Win the race to it, or it’s their ball.' },
+          ]
+        : [
+            { id: 'RUSH', label: 'Go and get him', detail: 'Come up hard, right now.' },
+            { id: 'SIDELINE', label: 'Show him the outside', detail: 'One way to go, then shut the gate.' },
+            { id: 'STALL', label: 'Stand off him', detail: 'Back away and wait for the cover.' },
+          ],
+    // Nobody in the box: they sort it out themselves, at the odds they always had.
+    defaultId: 'PLAY_ON',
+    away: { side, channel, runner, last },
   }
 }

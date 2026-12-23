@@ -146,6 +146,25 @@
   margin-top: 18px;
 }
 
+@media (max-width: 560px) {
+  .kickoff-bar {
+    flex-wrap: wrap;
+    bottom: 0;
+    padding: 10px 0;
+    background: linear-gradient(transparent, var(--bg) 24%);
+  }
+
+  .kickoff-bar .btn-ghost {
+    flex: 1 1 auto;
+    white-space: nowrap;
+  }
+
+  .kickoff-bar .btn-primary {
+    order: -1;
+    flex: 1 0 100%;
+  }
+}
+
 /* Difficulty dial — a series-start segmented control (Casual / Origin / Hard), shown only before
    game 1 locks it in. Keycap aesthetic: squared segments; the active one lit gold. */
 .difficulty-dial {
