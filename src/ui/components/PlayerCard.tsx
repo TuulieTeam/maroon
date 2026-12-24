@@ -4,6 +4,7 @@ import type { PlayerCondition } from '../../series'
 import { formBand, formRatingToDelta, INJURY_CAUSE_LABEL } from '../../series'
 import type { ManRecord } from '../../legends'
 import { recordLine } from '../../legends'
+import { ATTR_DEFS } from '../squad'
 import './PlayerCard.css'
 
 const INJURY_LABEL: Record<string, string> = { out: 'OUT', doubtful: 'DOUBTFUL', suspended: 'SUSPENDED' }
@@ -15,73 +16,23 @@ function ovrTier(ovr: number): string {
   return 'ovr-depth'
 }
 
-const ATTR_DEFS: Array<{ key: keyof Player['attrs']; label: string; short: string; color: string }> = [
-  { key: 'attack', label: 'Attack', short: 'ATT', color: 'var(--bar-attack)' },
-  { key: 'defence', label: 'Defence', short: 'DEF', color: 'var(--bar-defence)' },
-  { key: 'speed', label: 'Speed', short: 'SPD', color: 'var(--bar-speed)' },
-  { key: 'hands', label: 'Hands', short: 'HND', color: 'var(--bar-hands)' },
-  { key: 'composure', label: 'Composure', short: 'CMP', color: 'var(--bar-composure)' },
-]
-
 interface PlayerCardProps {
   player: Player
-  used?: boolean
-  active?: boolean
-  /** Highlight as a natural fit for the slot currently being filled. */
-  fits?: boolean
-  /** Dim as a non-fit while a specialist slot is being filled (still pickable, out of position). */
-  faded?: boolean
   /** Live form + injury for this game. When present it drives the form badge + dynamic injury status. */
   condition?: PlayerCondition
   /** What he's done for you so far. */
   record?: ManRecord
-  onClick?: () => void
 }
 
-export function PlayerCard({ player, used, active, fits, faded, condition, record, onClick }: PlayerCardProps) {
+/** Everything there is to know about a man, once you've asked. */
+export function PlayerCard({ player, condition, record }: PlayerCardProps) {
   const injuryKind = condition?.injury.kind ?? 'fit'
-  const ruledOut = injuryKind === 'out' || injuryKind === 'suspended'
-
-  const classes = ['player-card']
-  if (onClick) classes.push('selectable')
-  if (used) classes.push('used')
-  if (active) classes.push('active')
-  if (fits) classes.push('fits')
-  if (faded) classes.push('faded')
-  if (ruledOut) classes.push('ruled-out')
-
   const band = condition ? formBand(condition.form) : null
   const delta = condition ? Math.round(formRatingToDelta(condition.form)) : 0
   const deltaStr = delta > 0 ? `▲${delta}` : delta < 0 ? `▼${Math.abs(delta)}` : ''
 
-  // Ruled-out men are surfaced to assistive tech as a disabled control (rather than a silent dimmed
-  // div) so a keyboard/SR user discovers they're unavailable instead of an inert, unannounced card.
-  const exposeButton = !!onClick || ruledOut
-  const ariaLabel = ruledOut
-    ? `${player.name} — ruled out, unavailable`
-    : onClick
-      ? `Select ${player.name}`
-      : undefined
-
   return (
-    <div
-      className={classes.join(' ')}
-      onClick={onClick}
-      onKeyDown={
-        onClick
-          ? (e) => {
-              if (e.key === 'Enter' || e.key === ' ') {
-                e.preventDefault()
-                onClick()
-              }
-            }
-          : undefined
-      }
-      role={exposeButton ? 'button' : undefined}
-      tabIndex={exposeButton ? 0 : undefined}
-      aria-disabled={ruledOut || undefined}
-      aria-label={ariaLabel}
-    >
+    <div className="player-card">
       <div className="player-card-head">
         <div className={`player-card-ovr ${ovrTier(playerOverall(player))}`} aria-label={`Overall ${Math.round(playerOverall(player))}`}>
           <span className="ovr-num">{Math.round(playerOverall(player))}</span>

@@ -70,6 +70,51 @@ export function gateShot(now: number, aspect: number, still: boolean): Shot {
   }
 }
 
+const LENS = 50
+const HALF_LENS = Math.tan((LENS * Math.PI) / 360)
+/** How far down you're looking at the team sheet: enough to tell the rows apart, and still see the crowd. */
+const TILT = Math.atan(0.68 * 2 * HALF_LENS)
+/** The front row packs down this far short of halfway. */
+const FRONT = -3
+/** As deep as the side can stand before the bench is up in the seats. */
+const DEEP = 50
+
+/** Where the rows of the team sheet sit in the window, in pixels: the front row's boots, the back row's, and how tall to draw the back row. */
+export interface SheetFrame {
+  w: number
+  h: number
+  top: number
+  bottom: number
+  man: number
+}
+
+const MAN_TALL = 2.9
+
+/** From behind your own line, looking down the team: your left is their left. */
+export function sheetShot({ h, top, bottom, man }: SheetFrame): Shot {
+  const f = h / 2 / HALF_LENS
+  // On a small screen the men are small, which would put you miles away. So look down more steeply instead.
+  for (let tilt = TILT; ; tilt += 0.02) {
+    const away = (y: number) => {
+      const n = (h / 2 - y) / f
+      const s = 1 / (Math.sin(tilt) - Math.cos(tilt) * n)
+      return { s, x: s * (Math.cos(tilt) + Math.sin(tilt) * n) }
+    }
+    const up = (f * MAN_TALL * Math.cos(tilt)) / (away(bottom).s * man)
+    if (up * (away(top).x - away(bottom).x) > DEEP && tilt < 1.3) continue
+    const eye: Vec3 = [FRONT - up * away(top).x, up, 0]
+    return { eye, at: [eye[0] + Math.cos(tilt) * 10, up - Math.sin(tilt) * 10, 0], fov: LENS }
+  }
+}
+
+/** The bit of grass under a point in the window, for a camera looking straight down the ground. */
+export function grassAt(shot: Shot, w: number, h: number, px: number, py: number): { x: number; z: number } {
+  const f = h / 2 / Math.tan((shot.fov * Math.PI) / 360)
+  const tilt = Math.atan2(shot.eye[1] - shot.at[1], shot.at[0] - shot.eye[0])
+  const n = (h / 2 - py) / f
+  const s = shot.eye[1] / Math.max(0.02, Math.sin(tilt) - Math.cos(tilt) * n)
+  return { x: shot.eye[0] + s * (Math.cos(tilt) + Math.sin(tilt) * n), z: shot.eye[2] + (s * (px - w / 2)) / f }
+}
 
 /** Behind the tee. The gap between the posts is always about the same size on the screen, wherever it's from. */
 export function kickShot(tee: Vec3, half: number, aspect: number): Shot {

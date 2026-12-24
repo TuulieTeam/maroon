@@ -1,7 +1,7 @@
 import type { MatchEvent, Side, Strike, VenueId } from '../../engine'
 import { BOWLS, layOutSeats, perimeter, rowsOf, SEAT, spotAt } from './bowl'
 import type { Bowl } from './bowl'
-import { boxShot, easeShot, endShot, gateShot, kickShot, lapShot, tryShot } from './camera'
+import { boxShot, easeShot, endShot, gateShot, grassAt, kickShot, lapShot, sheetShot, tryShot } from './camera'
 import type { Shot } from './camera'
 import { CARDS, CARD_ROWS, spellOut } from './cards'
 import { attributes, lookAt, multiply, perspective, program, rgb } from './gl'
@@ -21,11 +21,32 @@ export interface Night {
   wet: boolean
 }
 
+/**
+ * The team sheet. The page lays the spots out (so they fit any window and any thumb), and the ground
+ * stands a man under each one. All of it's in pixels.
+ */
+export interface Sheet {
+  mode: 'sheet'
+  /** Boots of each man, one to twenty-one. */
+  spots: Array<[x: number, y: number]>
+  top: number
+  bottom: number
+  man: number
+  /** Who's in each jersey. Empty if nobody is yet. */
+  who: string[]
+  picking: number
+  kicker: number
+  /** How each of your edges shapes up: -1 in strife, 1 on top. */
+  edges: number[]
+  /** A panel's open, so everything's moved over this far. */
+  slide: [x: number, y: number]
+}
+
 /** What the ground is being used for right now. */
 export type Show =
   | { mode: 'gate'; bronze: number; ibis: number }
   | { mode: 'lap' }
-  /** Your side in position: a jersey number for every spot that's filled. */
+  | Sheet
   | { mode: 'shield'; winner: Side }
   | { mode: 'match' }
 
@@ -106,6 +127,8 @@ export class Ground {
 
   private show_: Show = { mode: 'gate', bronze: 0, ibis: -1 }
   private readonly men: Record<Side, Man[]> = { QLD: [], NSW: [] }
+  /** Fourteen to twenty-one. Only ever out here for the team sheet. */
+  private readonly cover = Array.from({ length: 8 }, (_, i) => newMan('QLD', 13 + i, -30, (i - 3.5) * 3))
   private readonly ref = newMan('REF', 3, 0, 9)
   private readonly boxes = new Boxes()
   private flats: number[] = []
@@ -134,6 +157,10 @@ export class Ground {
   private flying = 0
   private inset = { right: 0, bottom: 0 }
   private insetTo = { right: 0, bottom: 0 }
+  private slide = { x: 0, y: 0 }
+  private cheer = 0
+  /** Somebody's still jogging into position. */
+  private busy = false
   private raf = 0
   private last = 0
   private lastDraw = 0
@@ -195,8 +222,10 @@ export class Ground {
   }
 
   show(show: Show): void {
-    const was = this.show_.mode
+    const last = this.show_
+    const was = last.mode
     this.show_ = show
+    if (show.mode === 'sheet') this.named(show, last.mode === 'sheet' ? last.who : null)
     if (show.mode !== 'match') {
       this.event = null
       this.tee = null
@@ -217,6 +246,33 @@ export class Ground {
       if (!this.still) for (const x of [-46, -30, -14, 14, 30, 46]) this.flame(x, -36.5)
     }
     this.nudge()
+  }
+
+  /** Whoever's just been picked runs on from the touchline. When the last man's in, the house lets you know. */
+  private named(sheet: Sheet, before: string[] | null): void {
+    if (!before) {
+      this.cheer = 0
+      // Last game's been swept up.
+      this.bits = []
+    }
+    if (this.still) return
+    const { w, h, shot } = this.sheetView(sheet)
+    const team = [...this.men.QLD, ...this.cover]
+    sheet.who.forEach((id, i) => {
+      if (!id || (before && before[i] === id) || (!before && i < 13)) return
+      const [px, py] = sheet.spots[i]
+      const side = px < w / 2 ? -1 : 1
+      const on = grassAt(shot, w, h, w / 2 + side * (w / 2 + 60 + (i % 4) * 40), py)
+      team[i].x = on.x
+      team[i].z = on.z
+    })
+    if (before?.includes('') && !sheet.who.includes('')) this.cheer = this.clock + 2.2
+  }
+
+  private sheetView(sheet: Sheet): { w: number; h: number; shot: Shot } {
+    const w = this.canvas.clientWidth
+    const h = this.canvas.clientHeight
+    return { w, h, shot: sheetShot({ w, h, top: sheet.top, bottom: sheet.bottom, man: sheet.man }) }
   }
 
   play(event: MatchEvent, on: OnField, rush: number): void {
@@ -546,7 +602,7 @@ export class Ground {
   private readonly frame = (now: number) => {
     this.raf = requestAnimationFrame(this.frame)
     // Flat out for the match; a stroll behind the menus and paperwork, to be kind to a phone battery.
-    const gap = this.show_.mode === 'match' || this.flying > 0.05 ? 0 : this.show_.mode === 'gate' || this.show_.mode === 'shield' ? 30 : 48
+    const gap = this.show_.mode === 'match' || this.flying > 0.05 ? 0 : this.show_.mode === 'gate' || this.show_.mode === 'shield' ? 30 : this.show_.mode === 'sheet' ? (this.busy ? 0 : 30) : 48
     if (now - this.lastDraw < gap) return
     const dt = Math.min(0.05, (now - this.last) / 1000)
     this.last = now
@@ -603,14 +659,18 @@ export class Ground {
     const freeW = 1 - this.inset.right / Math.max(1, window.innerWidth)
     const freeH = 1 - this.inset.bottom / Math.max(1, window.innerHeight)
     const want = this.wanted(t)
-    this.shot = still ? want : easeShot(this.shot, want, dt, this.flying > 0.02 ? 2.4 : this.tee ? 6 : 3.1 + this.rush * 0.5)
+    this.shot = still ? want : easeShot(this.shot, want, dt, this.flying > 0.02 ? (this.show_.mode === 'sheet' ? 5 : 2.4) : this.tee ? 6 : 3.1 + this.rush * 0.5)
     this.flying *= Math.exp(-dt * 1.1)
     const { eye, at, fov } = this.shot
     const cam = lookAt(eye, at)
     const fovY = 2 * Math.atan(Math.tan((fov * Math.PI) / 360) / freeH)
     const tan = Math.tan(fovY / 2)
-    const shiftX = -(1 - freeW)
-    const shiftY = 1 - freeH
+    const slideTo = this.show_.mode === 'sheet' ? this.show_.slide : [0, 0]
+    const glide = still ? 1 : 1 - Math.exp(-dt * 12)
+    this.slide.x += (slideTo[0] - this.slide.x) * glide
+    this.slide.y += (slideTo[1] - this.slide.y) * glide
+    const shiftX = freeW - 1 + (2 * this.slide.x) / Math.max(1, this.canvas.clientWidth)
+    const shiftY = 1 - freeH - (2 * this.slide.y) / Math.max(1, this.canvas.clientHeight)
     const view = multiply(perspective(fovY, w / h, 0.8, 420, shiftX, shiftY), cam.view)
 
     gl.viewport(0, 0, w, h)
@@ -736,6 +796,7 @@ export class Ground {
     const mode = this.show_.mode
     if (this.tee) return kickShot(this.teeSpot(), this.tee.half, aspect)
     if (mode === 'gate' || mode === 'shield') return gateShot(t, aspect, this.still)
+    if (this.show_.mode === 'sheet') return this.sheetView(this.show_).shot
     if (mode === 'lap') return lapShot(t, this.bowl.halfX, aspect)
     const e = this.event
     if (!e || e.type === 'HALF_TIME' || e.type === 'FULL_TIME') return this.still ? boxShot(0, 0, aspect) : e?.type === 'FULL_TIME' && e.score.qld !== e.score.nsw ? this.lapOfHonour(t, aspect) : lapShot(t, this.bowl.halfX, aspect)
@@ -766,6 +827,7 @@ export class Ground {
     const e = this.event
     const age = (this.clock - this.changedAt) * rush
     const toward = still ? 1 : 1 - Math.exp(-dt * 5)
+    if (this.show_.mode === 'sheet') this.hopTo.QLD = this.clock < this.cheer ? 0.6 : 0
     for (const s of ['QLD', 'NSW'] as Side[]) this.hop[s] += (this.hopTo[s] - this.hop[s]) * toward
     this.excite += (Math.max(this.hopTo.QLD, this.hopTo.NSW) - this.excite) * toward
     this.flash = Math.max(0, this.flash - dt * 0.3)
@@ -773,7 +835,8 @@ export class Ground {
     s.up = still ? (s.on ? 1 : 0) : clamp(s.up + (s.on ? dt * 1.5 * Math.min(2, rush) : -dt * 2.4), 0, 1)
 
     this.place(now)
-    const all = [...this.men.QLD, ...this.men.NSW]
+    const all = [...this.men.QLD, ...this.men.NSW, ...(this.show_.mode === 'sheet' ? this.cover : [])]
+    this.busy = all.some((m) => !m.hidden && m.speed > 0.2)
     for (const m of all) {
       const wasDown = m.limbs.lean > 1.1
       moveMan(m, dt, rush, still)
@@ -862,6 +925,23 @@ export class Ground {
       const won = show.winner
       this.men[won].forEach((m, i) => line(m, (i - 6) * 1.55, 7 + (i % 2) * 1.4, 'joy', { x: (i - 6) * 1.55, z: 90 }))
       this.men[flip(won)].forEach((m, i) => line(m, (i % 2 ? 1 : -1) * (17 + i * 1.7), 11 + ((i * 5) % 4), 'gutted', null))
+    } else if (show.mode === 'sheet') {
+      const { w, h, shot } = this.sheetView(show)
+      ;[...this.men.QLD, ...this.cover].forEach((m, i) => {
+        const { x, z } = grassAt(shot, w, h, ...show.spots[i])
+        line(m, x, z, 'stand', { x: 60, z })
+        m.number = i + 1
+        m.hidden = !show.who[i]
+      })
+      // Named days ago, and here early to have a look at you.
+      const reach = Math.min(1.9, (grassAt(shot, w, h, w, show.top).z * 1.15) / 6.5)
+      this.men.NSW.forEach((m, i) => {
+        line(m, 5.5 + (i % 2) * 1.2, (i - 6) * reach, 'stand', { x: -60, z: (i - 6) * reach })
+        m.number = i + 1
+      })
+      this.ref.tx = 14
+      this.ref.tz = 4
+      this.ref.face = { x: -60, z: 0 }
     } else if (show.mode === 'lap') {
       const s = kickOffScene()
       this.men.QLD.forEach((m, i) => line(m, s.QLD[i].x, s.QLD[i].z, 'stand', { x: 0, z: 0 }))
@@ -880,6 +960,8 @@ export class Ground {
 
     // Posts at both ends, pads in the home colours of each.
     for (const s of [-1, 1]) {
+      // You're standing between your own when you name the side. They'd only be in the way.
+      if (s < 0 && show.mode === 'sheet') continue
       for (const z of [-2.75, 2.75]) {
         boxes.box(s * 50, 7, z, 0.26, 14, 0.26, WHITE, 1.95)
         boxes.box(s * 50, 1.05, z, 0.9, 2.1, 0.9, s < 0 ? MAROON : rgb('#1e64b4'))
@@ -888,10 +970,11 @@ export class Ground {
       for (const z of [-34, 34]) for (const x of [50, 59]) boxes.box(s * x, 0.65, z, 0.2, 1.3, 0.2, GOLD)
     }
 
-    const men = [...this.men.QLD, ...this.men.NSW, this.ref]
+    const men = [...this.men.QLD, ...this.men.NSW, ...(show.mode === 'sheet' ? this.cover : []), this.ref]
     for (const m of men) {
       if (m.hidden) continue
       const has = !!this.holder && this.holder.side === m.side && this.holder.slot === m.slot && !this.pass && this.show_.mode === 'match' && !this.tee
+        || show.mode === 'sheet' && m.side === 'QLD' && m.slot === show.kicker
       const { at, right, up, out } = pushMan(boxes, m, { mud: m.side === 'REF' ? 0 : mud, ball: has })
       this.shadow(m.x, m.z, MAN_SCALE, 0.17)
       if (m.side !== 'REF' && m.number > 0) this.number(m.number, at, right, up, out, m.side === 'QLD' ? GOLD : NAVY)
@@ -908,6 +991,7 @@ export class Ground {
       this.bronze(show.bronze, show.ibis)
       if (!still) this.toad(now)
     }
+    if (show.mode === 'sheet') this.pegs(show, t)
     if (show.mode === 'shield') this.shield(show.winner, t)
     if (this.tee) this.kick(now)
 
@@ -957,6 +1041,36 @@ export class Ground {
     const v = Math.floor(n / 8) * CELL
     // Seen from behind, his right is your right.
     quad(this.numbers, p(-1, 1), p(1, 1), p(1, -1), p(-1, -1), [u / ATLAS, v / ATLAS, (u + CELL) / ATLAS, (v + CELL) / ATLAS], [...col, 1])
+  }
+
+  /** Jerseys nobody's wearing yet, laid out on the grass, and how each edge is looking. */
+  private pegs(sheet: Sheet, t: number): void {
+    const { boxes } = this
+    const { w, h, shot } = this.sheetView(sheet)
+    sheet.who.forEach((id, i) => {
+      const { x, z } = grassAt(shot, w, h, ...sheet.spots[i])
+      const on = sheet.picking === i
+      if (!id) {
+        const y = 0.12
+        boxes.box(x + 1.1, y, z, 2.3, 0.16, 1.25, on ? rgb('#c22a56') : MAROON, on ? 2.1 : 1.95)
+        boxes.box(x + 1.75, y, z, 0.8, 0.14, 2.1, on ? rgb('#c22a56') : MAROON, on ? 2.1 : 1.95)
+        boxes.box(x + 0.35, y + 0.02, z, 0.24, 0.16, 1.27, GOLD, 1.95)
+        boxes.box(x + 2.2, y + 0.02, z, 0.2, 0.16, 0.5, GOLD, 1.95)
+        this.number(i + 1, [x + 1.25, y + 0.1, z], [0, 0, 1], [1.5, 0, 0], [0, 1, 0], GOLD)
+      }
+      if (!on) return
+      const r = 1.9 + (this.still ? 0 : Math.sin(t * 5) * 0.14)
+      for (let k = 0; k < 16; k++) {
+        const a = (k / 16) * Math.PI * 2 + t * 0.8
+        boxes.box(x + (id ? 0 : 1.1) + Math.cos(a) * r, 0.1, z + Math.sin(a) * r, 0.28, 0.12, 0.28, GOLD, 2)
+      }
+    })
+    const wide = grassAt(shot, w, h, w, sheet.top).z * 1.1
+    sheet.edges.forEach((v, i) => {
+      if (!v) return
+      const a = -wide + (i * wide * 2) / 3
+      quad(this.flats, [0.4, 0.05, a + 0.3], [0.4, 0.05, a + (wide * 2) / 3 - 0.3], [4.2, 0.05, a + (wide * 2) / 3 - 0.3], [4.2, 0.05, a + 0.3], PLAIN, v < 0 ? [1, 0.08, 0.1, 0.62] : [0.96, 0.77, 0.19, 0.36])
+    })
   }
 
   /** Your greats, up along the far touchline where everyone can see them. One of them has company. */
@@ -1121,7 +1235,11 @@ export class Ground {
       const cz = near ? eye[2] + (ez - eye[2]) * 0.22 : ez
       const y = (1 - fall) * (near ? eye[1] + 6 : 30)
       const s = near ? 0.45 : 1
-      this.boxes.axes([0.045 * s, 0, 0], [lean * 1.3 * s, 1.5 * s, 0], [0, 0, 0.045 * s], [cx + (a - 0.5) * (near ? 34 : 92) - y * lean * -1, y, cz + (b - 0.5) * (near ? 20 : 74)], rgb('#a9c4d6'), 1.42)
+      const x = cx + (a - 0.5) * (near ? 34 : 92) + y * lean
+      const z = cz + (b - 0.5) * (near ? 20 : 74)
+      // Looking down on the side, a drop right by the lens is as thick as a goalpost.
+      if (this.show_.mode === 'sheet' && Math.hypot(x - eye[0], y - eye[1], z - eye[2]) < 12) continue
+      this.boxes.axes([0.045 * s, 0, 0], [lean * 1.3 * s, 1.5 * s, 0], [0, 0, 0.045 * s], [x, y, z], rgb('#a9c4d6'), 1.42)
     }
   }
 

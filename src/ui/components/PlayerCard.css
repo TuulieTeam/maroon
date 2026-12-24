@@ -11,38 +11,6 @@
   gap: 8px;
 }
 
-.player-card.selectable {
-  cursor: pointer;
-}
-
-.player-card.selectable:hover {
-  border-color: var(--maroon-bright);
-}
-
-.player-card.used {
-  opacity: 0.4;
-}
-
-.player-card.active {
-  border-color: var(--gold);
-  box-shadow: 0 0 0 2px var(--gold), var(--pixel-shadow);
-}
-
-/* A natural fit for the slot being filled — lifted to the top of the pool and outlined so the eye
-   lands on it without leaving the column. */
-.player-card.fits {
-  border-color: var(--gold);
-  background: linear-gradient(180deg, rgba(244, 196, 48, 0.08), var(--surface));
-}
-
-/* A non-fit while a specialist slot is open — dimmed (still pickable out of position). */
-.player-card.faded {
-  opacity: 0.5;
-}
-.player-card.faded.selectable:hover {
-  opacity: 1;
-}
-
 .player-card-head {
   display: flex;
   align-items: flex-start;
@@ -281,11 +249,3 @@
   color: var(--warn);
 }
 
-/* A player ruled out this game — visibly unpickable. */
-.player-card.ruled-out {
-  opacity: 0.5;
-  filter: grayscale(0.5);
-}
-.player-card.ruled-out.selectable {
-  cursor: not-allowed;
-}

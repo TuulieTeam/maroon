@@ -618,7 +618,7 @@ export default function App() {
   const venue = phase.startsWith('scenario-') && activeScenario ? scenarioChallenge(activeScenario).venue : (oneOff?.venue ?? currentContext.venue)
   const wet = oneOff ? isWet(oneOff.seed, venue.id) : !phase.startsWith('scenario') && isWet(gameSeed(state.rootSeed, state.currentGame), venue.id)
   const lifting = phase === 'hub' && state.status === 'complete' && state.seriesWinner
-  useStage(venue, wet, phase === 'title' || phase.endsWith('live') ? null : lifting ? { mode: 'shield', winner: lifting } : LAP)
+  useStage(venue, wet, phase === 'title' || phase.endsWith('live') || phase.endsWith('select') ? null : lifting ? { mode: 'shield', winner: lifting } : LAP)
 
   if (phase === 'offseason' && offseasonReport) {
     return <OffseasonScreen report={offseasonReport} board={boardOutcome} book={book} onContinue={handleBeginYear} />
@@ -848,7 +848,7 @@ export default function App() {
     return (
       <SelectionScreen
         gameLabel={originLabel(state.currentGame)}
-        venueName={currentContext.venue.stadium}
+        venue={currentContext.venue}
         stakesLabel={STAKES_SHORT[currentContext.stakes]}
         seriesState={state}
         difficulty={state.difficulty ?? 'origin'}

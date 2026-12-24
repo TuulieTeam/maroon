@@ -53,6 +53,7 @@ Any change to match results can break the pinned scenarios in `src/scenarios`. T
 - **It only reads.** `play.ts` turns an event into where everyone stands. It knows nothing the event doesn't say, so it can't disagree with the commentary, and nothing it does reaches the engine.
 - **Every seat has somebody in it**, exactly to capacity (`bowl.ts`). The crowd spells the big moments (`cards.ts`), so don't add banners. Blue seats sit behind the line New South Wales run at, and Suncorp never holds up a card for the Blues.
 - **Screens say what they need**: `useStage` for the venue and scene, `useClear` for the panels covering it. The live screen never scrolls; anything that isn't the score, one line of commentary or a call goes in the Box (B).
+- **Naming the side** is `components/TeamSheet.tsx`, shared by the series, the Daily, duels and scenarios. The spots are ordinary buttons in a CSS grid; `sheetShot` and `grassAt` (`camera.ts`) stand a man under each one, so change the layout in the CSS and the ground follows. `useSquadSelection` still owns the rules. It fits the window and only the drawer scrolls. Three men go by what Queensland calls them (`squad.ts`), and every other name has to fit its spot at 320px.
 - **Always a way out.** With no WebGL2, `useGround()` is null and each screen draws its old flat picture. Reduced motion redraws only when something changes. Slow machines get a coarser picture, never a smaller crowd.
 
 ## Conventions

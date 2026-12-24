@@ -340,6 +340,14 @@ Recent feature work:
   - **Wet nights** (`match/weather.ts`, `WET` in `coaching.ts`) — rain on the pitch and in the speakers, mud that builds
     through the match, and a real reason to change your game plan.
 
+- **Full house** (2026-12-24):
+  - **One stadium behind everything** (`src/ui/ground/**`) — the match fills the window, every seat has somebody in it,
+    and the title, kick-off, a try and the shield are camera moves.
+  - **Name the side on the grass** (`ui/components/TeamSheet.tsx`) — a jersey laid out for each man, one to twenty-one.
+    Tap it, tap a name, and he runs on. Picking all 21 and a kicker by hand went from 43 taps to 23, and from hundreds
+    of screens of scrolling on a phone to less than one.
+  - Still long pages: the build-up, the result and the series page.
+
 ## Deferred backlog
 
 Paused 2026-06-16 — no committed dates. Roughly highest-leverage first.
