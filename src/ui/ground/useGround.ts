@@ -1,4 +1,4 @@
-import { createContext, useContext, useLayoutEffect } from 'react'
+import { createContext, useContext, useLayoutEffect, useRef } from 'react'
 import type { RefObject } from 'react'
 import type { Venue } from '../../engine'
 import { blueCrowdAt } from '../crowd'
@@ -23,9 +23,17 @@ export function useStage(venue: Venue | undefined, wet: boolean, show: Show | nu
   }, [ground, id, blueCrowd, wet, said])
 }
 
-/** Keep the action clear of panels at the side and along the bottom, however tall they turn out to be. */
-export function useClear(side: RefObject<HTMLElement | null>, bottom: RefObject<HTMLElement | null>, key: string): void {
+/** Room under a man's boots for his name. */
+const TAG = 28
+
+/**
+ * Keep the action clear of whatever's in front of it: the drawer, tonight's call, and the strip along the
+ * bottom. Panels can sit at the side or come up from below, so ask where they ended up.
+ */
+export function useClear(drawer: RefObject<HTMLElement | null>, card: RefObject<HTMLElement | null>, strip: RefObject<HTMLElement | null>, key: string): void {
   const ground = useGround()
+  // The commentary runs to one line or three. Remember the most it's needed, or the camera nods along to it.
+  const deepest = useRef(0)
   useLayoutEffect(() => {
     if (!ground) return
     const measure = () => {
@@ -33,24 +41,28 @@ export function useClear(side: RefObject<HTMLElement | null>, bottom: RefObject<
       const h = window.innerHeight
       let right = 0
       let low = 0
-      const s = side.current?.getBoundingClientRect()
-      // Beside the play on a wide screen; on a narrow one it comes up from the bottom instead.
-      if (s && s.width > 0) {
-        if (s.width < w * 0.7) right = w - s.left
-        else low = h - s.top
+      for (const panel of [drawer.current, card.current]) {
+        const r = panel?.getBoundingClientRect()
+        if (!r || !r.width || !r.height) continue
+        if (r.left > w * 0.25 && r.right > w * 0.9) right = Math.max(right, w - r.left)
+        else low = Math.max(low, h - r.top + TAG)
       }
-      const b = bottom.current?.getBoundingClientRect()
-      if (b && b.height > 0) low = Math.max(low, h - b.top)
-      ground.clear(right, Math.min(low, h * 0.62))
+      const r = strip.current?.getBoundingClientRect()
+      if (r) deepest.current = Math.max(deepest.current, h - r.top)
+      ground.clear(right, Math.min(Math.max(low, deepest.current), h * 0.62))
+    }
+    const turned = () => {
+      deepest.current = 0
+      measure()
     }
     measure()
     const watch = new ResizeObserver(measure)
-    for (const r of [side, bottom]) if (r.current) watch.observe(r.current)
-    window.addEventListener('resize', measure)
+    for (const r of [drawer, card, strip]) if (r.current) watch.observe(r.current)
+    window.addEventListener('resize', turned)
     return () => {
       watch.disconnect()
-      window.removeEventListener('resize', measure)
+      window.removeEventListener('resize', turned)
       ground.clear(0, 0)
     }
-  }, [ground, side, bottom, key])
+  }, [ground, drawer, card, strip, key])
 }

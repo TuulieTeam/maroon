@@ -136,6 +136,11 @@
     padding-block: 2px 5px;
   }
 
+  .title-menu button {
+    flex-basis: 130px;
+    padding-inline: 10px;
+  }
+
   .title-menu .title-main {
     flex-basis: 100%;
     margin-inline: 0;
@@ -143,5 +148,21 @@
 
   .title-menu span {
     font-size: var(--fs-body);
+  }
+}
+
+/* Short window: the names of things are enough. The crowd gets the room. */
+@media (max-height: 600px) {
+  .title-line,
+  .title-menu button:not(.title-main) small {
+    display: none;
+  }
+
+  .title-menu .title-main {
+    padding-block: 6px 8px;
+  }
+
+  .title-menu .title-main span {
+    font-size: var(--fs-title);
   }
 }

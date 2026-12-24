@@ -84,6 +84,7 @@ export function LiveMatchScreen({ fixture, gameLabel, venueName, stakesLabel, on
   const boxButtonRef = useRef<HTMLButtonElement>(null)
   const drawerRef = useRef<HTMLElement>(null)
   const cardRef = useRef<HTMLDivElement>(null)
+  const stripRef = useRef<HTMLDivElement>(null)
   /** A kick in the air: how it was struck, how it ends, and the event that says so. */
   const inFlight = useRef<{ strike: Strike; seq: number } | null>(null)
   /** The last kick to land, kept on screen until play moves on. */
@@ -129,7 +130,7 @@ export function LiveMatchScreen({ fixture, gameLabel, venueName, stakesLabel, on
   // The ground. Who's wearing what follows the interchanges, so the number on his back is his.
   const ground = useGround()
   useStage(venue, wet, { mode: 'match' })
-  useClear(drawerRef, cardRef, `${box}-${asking?.seq ?? kick?.seq ?? ''}`)
+  useClear(drawerRef, cardRef, stripRef, `${box}-${asking?.seq ?? kick?.seq ?? ''}`)
   const numbers = useMemo(
     () => ({ QLD: numbersOf(fixture.setup.qld), NSW: numbersOf(fixture.setup.nsw) }),
     [fixture],
@@ -220,9 +221,33 @@ export function LiveMatchScreen({ fixture, gameLabel, venueName, stakesLabel, on
   const said = current.type === 'DECISION' ? revealed.findLast((e) => e.type !== 'DECISION') : current
   const opening = current.type === 'KICKOFF' || (paused && !halfTimeOpen)
 
+  // Two you press once a night. On a phone they wait in the box, and the play gets their room.
+  const skip = (
+    <button type="button" className="hud-btn rare" aria-label="Full time" title="Skip to full time" disabled={!!asking || done} onClick={playback.skipToEnd}>
+      <Icon name="end" />
+    </button>
+  )
+  const mute = (
+    <button
+      type="button"
+      className="hud-btn rare"
+      aria-label="Sound"
+      title={muted ? 'Sound off' : 'Sound on'}
+      aria-pressed={!muted}
+      onClick={() => {
+        const next = !muted
+        setMuted(next)
+        saveMuted(next)
+        sound.current?.setMuted(next)
+      }}
+    >
+      <Icon name={muted ? 'mute' : 'loud'} />
+    </button>
+  )
+
   return (
     <main className={`live-screen ${box ? 'box-open' : ''} ${asking ? 'asking' : ''} ${ground ? '' : 'flat'}`}>
-      {!ground && (
+      {!ground && !kick && (
         <div className="live-flat">
           <PitchView event={current} speed={speed} venueName={venueName} blueCrowd={blueCrowd} wet={wet} />
         </div>
@@ -249,7 +274,7 @@ export function LiveMatchScreen({ fixture, gameLabel, venueName, stakesLabel, on
           {asking?.decision && !lining && <DecisionCard key={asking.seq} decision={asking.decision} onChoose={answer} />}
         </div>
 
-        <div className="live-dock">
+        <div ref={stripRef} className="live-dock">
           {!asking && !kick && said && (
             <p key={said.seq} className={`live-caption ${said.type === 'TRY' ? 'try' : ''} ${said.side === 'NSW' ? 'nsw' : 'qld'}`} aria-hidden="true">
               {lineText(said)}
@@ -286,26 +311,10 @@ export function LiveMatchScreen({ fixture, gameLabel, venueName, stakesLabel, on
                 <button type="button" className="hud-btn" aria-label="Next big moment" title="Next big moment" disabled={!!asking} onClick={playback.jumpAhead}>
                   <Icon name="next" />
                 </button>
-                <button type="button" className="hud-btn" aria-label="Full time" title="Skip to full time" disabled={!!asking} onClick={playback.skipToEnd}>
-                  <Icon name="end" />
-                </button>
+                {skip}
               </>
             )}
-            <button
-              type="button"
-              className="hud-btn"
-              aria-label="Sound"
-              title={muted ? 'Sound off' : 'Sound on'}
-              aria-pressed={!muted}
-              onClick={() => {
-                const next = !muted
-                setMuted(next)
-                saveMuted(next)
-                sound.current?.setMuted(next)
-              }}
-            >
-              <Icon name={muted ? 'mute' : 'loud'} />
-            </button>
+            {mute}
             <button ref={boxButtonRef} type="button" className="hud-btn live-box" aria-expanded={box} title="The coach’s box (B)" onClick={() => toggleBox(!box)}>
               Box
             </button>
@@ -328,6 +337,10 @@ export function LiveMatchScreen({ fixture, gameLabel, venueName, stakesLabel, on
           <div className="drawer-body">
             {tab === 'coach' && (
               <>
+                <div className="drawer-rare">
+                  {mute}<span>Sound</span>
+                  <span>Skip to full time</span>{skip}
+                </div>
                 <CoachBox
                   plan={plan}
                   onPlan={changePlan}

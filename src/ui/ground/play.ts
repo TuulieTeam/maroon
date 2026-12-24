@@ -111,6 +111,9 @@ export function applyChange(on: OnField, e: MatchEvent, numbers: Record<Side, Ma
   return { ...on, [e.side]: next }
 }
 
+/** Calls name men the way a caller does: surname only. */
+const called = (surname: string) => (m: { name: string }) => m.name.split(/\s+/).at(-1) === surname
+
 const other = (s: Side): Side => (s === 'QLD' ? 'NSW' : 'QLD')
 
 export function kickOffScene(): Scene {
@@ -146,7 +149,7 @@ export function sceneFor(e: MatchEvent, was: { x: number; z: number }, on: OnFie
 
   // Only one of the men in possession has it. If the event names him, that's him.
   let carrier: Who | null = null
-  if (away) carrier = { side: attacking, slot: slotOf(attacking, (m) => m.name === away.runner, 3) }
+  if (away) carrier = { side: attacking, slot: slotOf(attacking, called(away.runner), 3) }
   else if (e.attacker && (CARRIES.has(e.type) || e.type === 'TRY' || e.type === 'KICK' || GOAL_SHOTS.has(e.type) || e.type === 'ERROR')) {
     carrier = { side: attacking, slot: slotOf(attacking, (m) => m.id === e.attacker!.id, 12) }
   }
@@ -200,7 +203,7 @@ export function sceneFor(e: MatchEvent, was: { x: number; z: number }, on: OnFie
     const inside = z > 0 ? -1 : 1
     const [ahead, across] = LAST_MAN[on2]
     const def = other(attacking)
-    const last = slotOf(def, (m) => m.name === away.last, 0)
+    const last = slotOf(def, called(away.last), 0)
     const chasers = nearest(3)
     defence.forEach((m, i) => {
       if (i === last) defence[i] = { x: clamp(x + dir * ahead, -57, 57), z: z + inside * across, pose: 'stand', facing: { x, z } }

@@ -1,3 +1,5 @@
+import type { MatchEvent } from '../../engine'
+
 /**
  * What the crowd can spell. Five seats by seven to a letter before it's blown up: the fewest that still
  * read from the other side of the ground. Each number is a column, lowest bit at the top.
@@ -24,3 +26,16 @@ export function spellOut(text: string): number[] {
 }
 
 export const canSpell = (text: string) => [...text].every((c) => c in LETTERS)
+
+/** What goes up, and when. Short ones only: every letter costs them a few hundred cards. */
+export const CARDS: Partial<Record<MatchEvent['type'], string>> = {
+  TRY: 'TRY!',
+  FIELD_GOAL: 'FIELD GOAL!',
+  PENALTY_GOAL: 'TWO POINTS',
+  FORTY_TWENTY: '40/20!',
+  SIN_BIN: 'SIN BIN',
+  SEND_OFF: 'SENT OFF',
+  GOLDEN_POINT: 'GOLDEN POINT',
+  CHALLENGE_WON: 'OVERTURNED!',
+  RALLY: 'QUEENSLANDER!',
+}

@@ -617,7 +617,8 @@ export default function App() {
   const oneOff = phase.startsWith('gauntlet') ? gauntlet : phase.startsWith('daily') ? daily.challenge : null
   const venue = phase.startsWith('scenario-') && activeScenario ? scenarioChallenge(activeScenario).venue : (oneOff?.venue ?? currentContext.venue)
   const wet = oneOff ? isWet(oneOff.seed, venue.id) : !phase.startsWith('scenario') && isWet(gameSeed(state.rootSeed, state.currentGame), venue.id)
-  useStage(venue, wet, phase === 'title' || phase.endsWith('live') ? null : LAP)
+  const lifting = phase === 'hub' && state.status === 'complete' && state.seriesWinner
+  useStage(venue, wet, phase === 'title' || phase.endsWith('live') ? null : lifting ? { mode: 'shield', winner: lifting } : LAP)
 
   if (phase === 'offseason' && offseasonReport) {
     return <OffseasonScreen report={offseasonReport} board={boardOutcome} book={book} onContinue={handleBeginYear} />

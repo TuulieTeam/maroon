@@ -188,7 +188,8 @@ export function layOutSeats(bowl: Bowl, blueCrowd: number): Float32Array {
       seats[o++] = spot.z
       seats[o++] = spot.nx
       seats[o++] = spot.nz
-      seats[o++] = spot.along
+      // By seat, not by metre: an aisle can split a letter but it can't swallow the stroke behind it.
+      seats[o++] = spot.along + inBay * AISLE
       seats[o++] = row.index
       seats[o++] = roll
       seats[o++] = spot.side + (inBlue(bowl.id, blueCrowd, at / lengths[r], hash(id + 7919)) ? 4 : 0)

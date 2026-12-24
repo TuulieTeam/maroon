@@ -70,11 +70,6 @@ export function gateShot(now: number, aspect: number, still: boolean): Shot {
   }
 }
 
-/** Above your own half, looking down the team as they stand in position. */
-export function sheetShot(aspect: number): Shot {
-  const tall = aspect < 0.85
-  return tall ? { eye: [-66, 40, 0], at: [-24, 0, 0], fov: 46 } : { eye: [-23, 40, 47], at: [-23, 0, 3], fov: 40 }
-}
 
 /** Behind the tee. The gap between the posts is always about the same size on the screen, wherever it's from. */
 export function kickShot(tee: Vec3, half: number, aspect: number): Shot {

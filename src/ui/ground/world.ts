@@ -1,9 +1,9 @@
 import type { MatchEvent, Side, Strike, VenueId } from '../../engine'
 import { BOWLS, layOutSeats, perimeter, rowsOf, SEAT, spotAt } from './bowl'
 import type { Bowl } from './bowl'
-import { boxShot, easeShot, endShot, gateShot, kickShot, lapShot, sheetShot, tryShot } from './camera'
+import { boxShot, easeShot, endShot, gateShot, kickShot, lapShot, tryShot } from './camera'
 import type { Shot } from './camera'
-import { CARD_ROWS, spellOut } from './cards'
+import { CARDS, CARD_ROWS, spellOut } from './cards'
 import { attributes, lookAt, multiply, perspective, program, rgb } from './gl'
 import type { Mat4, Program, Vec3 } from './gl'
 import { Boxes, MAN_SCALE, moveMan, newMan, pushBall, pushMan } from './men'
@@ -26,7 +26,6 @@ export type Show =
   | { mode: 'gate'; bronze: number; ibis: number }
   | { mode: 'lap' }
   /** Your side in position: a jersey number for every spot that's filled. */
-  | { mode: 'sheet'; filled: boolean[]; picking: number | null }
   | { mode: 'shield'; winner: Side }
   | { mode: 'match' }
 
@@ -68,18 +67,6 @@ const NAVY = rgb('#0f3a6b')
 const PAPER: Record<Side, Vec3[]> = { QLD: [GOLD, rgb('#c22a56'), WHITE, MAROON], NSW: [SKY, WHITE, rgb('#3f7fc0')] }
 const FLAME = [rgb('#fff1b8'), rgb('#f4c430'), rgb('#e8743b')]
 
-/** What the crowd spells. Short ones only: every letter costs them a few hundred cards. */
-const CARDS: Partial<Record<MatchEvent['type'], string>> = {
-  TRY: 'TRY!',
-  FIELD_GOAL: 'FIELD GOAL!',
-  PENALTY_GOAL: 'TWO POINTS',
-  FORTY_TWENTY: '40/20!',
-  SIN_BIN: 'SIN BIN',
-  SEND_OFF: 'SENT OFF',
-  GOLDEN_POINT: 'GOLDEN POINT',
-  CHALLENGE_WON: 'OVERTURNED!',
-  RALLY: 'QUEENSLANDER!',
-}
 /** For these, it's the other mob enjoying themselves. */
 const THEIR_GAIN = new Set<MatchEvent['type']>(['SIN_BIN', 'SEND_OFF'])
 
@@ -116,7 +103,6 @@ export class Ground {
   private people = 0
   private shellCount = 0
   private lamps: Vec3[] = []
-  private top = 40
 
   private show_: Show = { mode: 'gate', bronze: 0, ibis: -1 }
   private readonly men: Record<Side, Man[]> = { QLD: [], NSW: [] }
@@ -220,7 +206,9 @@ export class Ground {
       this.hopTo = { QLD: 0, NSW: 0 }
     }
     if (show.mode === 'gate') this.card('MAROON', 'QLD')
-    else if (show.mode === 'shield') this.card(show.winner === 'QLD' ? 'QUEENSLAND' : 'NSW', show.winner)
+    // Nobody at Lang Park is holding that up for the Blues.
+    else if (show.mode === 'shield' && !(show.winner === 'NSW' && this.night?.venue === 'SUNCORP')) this.card(show.winner === 'QLD' ? 'QUEENSLAND' : 'NSW', show.winner)
+    else if (show.mode === 'shield') this.stunt.on = false
     else if (was !== show.mode) this.stunt.on = false
     if (was !== show.mode) this.flying = 1
     if (show.mode === 'match' && was !== 'match') {
@@ -486,10 +474,9 @@ export class Ground {
     this.stats.people = this.people
     gl.bindBuffer(gl.ARRAY_BUFFER, this.buf.crowd)
     gl.bufferData(gl.ARRAY_BUFFER, seats, gl.STATIC_DRAW)
-    const { mesh, lamps, top } = buildShell(this.bowl)
+    const { mesh, lamps } = buildShell(this.bowl)
     this.shellCount = mesh.length / SHELL
     this.lamps = lamps
-    this.top = top
     gl.bindBuffer(gl.ARRAY_BUFFER, this.buf.shell)
     gl.bufferData(gl.ARRAY_BUFFER, mesh, gl.STATIC_DRAW)
   }
@@ -749,7 +736,6 @@ export class Ground {
     const mode = this.show_.mode
     if (this.tee) return kickShot(this.teeSpot(), this.tee.half, aspect)
     if (mode === 'gate' || mode === 'shield') return gateShot(t, aspect, this.still)
-    if (mode === 'sheet') return sheetShot(aspect)
     if (mode === 'lap') return lapShot(t, this.bowl.halfX, aspect)
     const e = this.event
     if (!e || e.type === 'HALF_TIME' || e.type === 'FULL_TIME') return this.still ? boxShot(0, 0, aspect) : e?.type === 'FULL_TIME' && e.score.qld !== e.score.nsw ? this.lapOfHonour(t, aspect) : lapShot(t, this.bowl.halfX, aspect)
@@ -876,13 +862,6 @@ export class Ground {
       const won = show.winner
       this.men[won].forEach((m, i) => line(m, (i - 6) * 1.55, 7 + (i % 2) * 1.4, 'joy', { x: (i - 6) * 1.55, z: 90 }))
       this.men[flip(won)].forEach((m, i) => line(m, (i % 2 ? 1 : -1) * (17 + i * 1.7), 11 + ((i * 5) % 4), 'gutted', null))
-    } else if (show.mode === 'sheet') {
-      kickOffScene().QLD.forEach((_, i) => {
-        const [x, z] = SHEET[i]
-        line(this.men.QLD[i], x, z, 'stand', { x: 60, z })
-        this.men.QLD[i].hidden = !show.filled[i]
-      })
-      this.men.NSW.forEach((m) => (m.hidden = true))
     } else if (show.mode === 'lap') {
       const s = kickOffScene()
       this.men.QLD.forEach((m, i) => line(m, s.QLD[i].x, s.QLD[i].z, 'stand', { x: 0, z: 0 }))
@@ -917,7 +896,6 @@ export class Ground {
       this.shadow(m.x, m.z, MAN_SCALE, 0.17)
       if (m.side !== 'REF' && m.number > 0) this.number(m.number, at, right, up, out, m.side === 'QLD' ? GOLD : NAVY)
     }
-    if (show.mode === 'sheet') this.spots(show.filled, show.picking, t)
 
     const held = this.holder && !this.pass
     if (show.mode === 'match' && !this.tee && !held) {
@@ -931,7 +909,7 @@ export class Ground {
       if (!still) this.toad(now)
     }
     if (show.mode === 'shield') this.shield(show.winner, t)
-    if (this.tee) this.kick(now, t)
+    if (this.tee) this.kick(now)
 
     if (this.scene.duel && show.mode === 'match' && !this.tee) {
       const { runner } = this.scene.duel
@@ -979,19 +957,6 @@ export class Ground {
     const v = Math.floor(n / 8) * CELL
     // Seen from behind, his right is your right.
     quad(this.numbers, p(-1, 1), p(1, 1), p(1, -1), p(-1, -1), [u / ATLAS, v / ATLAS, (u + CELL) / ATLAS, (v + CELL) / ATLAS], [...col, 1])
-  }
-
-  /** Empty spots on the team sheet, waiting for someone. */
-  private spots(filled: boolean[], picking: number | null, t: number): void {
-    SHEET.forEach(([x, z], i) => {
-      const on = picking === i
-      if (filled[i] && !on) return
-      const r = 1.5 + (on && !this.still ? Math.sin(t * 5) * 0.16 : 0)
-      for (let k = 0; k < 12; k++) {
-        const a = (k / 12) * Math.PI * 2 + (on ? t : 0)
-        this.boxes.box(x + Math.cos(a) * r, 0.08, z + Math.sin(a) * r, 0.3, 0.1, 0.3, on ? GOLD : WHITE, on ? 2 : 1.5)
-      }
-    })
   }
 
   /** Your greats, up along the far touchline where everyone can see them. One of them has company. */
@@ -1069,7 +1034,7 @@ export class Ground {
   private shield(winner: Side, t: number): void {
     const { boxes } = this
     const won = this.men[winner][6]
-    const y = 4.4 + (this.still ? 0 : (Math.sin(t * 2.6) + 1) * 0.18)
+    const y = 3.75 + (this.still ? 0 : (Math.sin(t * 2.6) + 1) * 0.18)
     const z = won.z + 0.4
     const x = won.x
     ;[2, 2.3, 2.3, 2.3, 2.2, 1.9, 1.5, 0.9].forEach((w, r) => {
@@ -1081,7 +1046,7 @@ export class Ground {
     if (!this.still && this.bits.length < 220 && Math.random() < 0.5) this.paper(winner, 6)
   }
 
-  private kick(now: number, t: number): void {
+  private kick(now: number): void {
     const { boxes } = this
     const tee = this.tee!
     const { aim, flight } = tee.read(now)
@@ -1140,7 +1105,6 @@ export class Ground {
       boxes.box(52, top - 0.6, s * 5.2, 0.08, 1.9, 0.08, WHITE, 1.9)
       boxes.box(52, top, s * 5.65, 0.08, 0.6, 0.85, rgb('#e2533f'), good ? 2 : 1)
     }
-    void t
   }
 
   private rain(t: number): void {
@@ -1176,28 +1140,21 @@ export class Ground {
     if (e && this.show_.mode === 'match' && !this.tee) {
       const away = e.decision?.away
       if (this.scene.duel && away) {
-        name(this.scene.duel.runner, away.runner, false)
-        name(this.scene.duel.last, away.last, true)
+        // Whoever's higher up the screen is named over his head, the other at his boots, so they never cross.
+        const { runner, last } = this.scene.duel
+        const low = (who: Who) => {
+          const m = this.men[who.side][who.slot]
+          const [y, w] = [1, 3].map((r) => view[r] * m.x + view[8 + r] * m.z + view[12 + r])
+          return -y / w
+        }
+        const runnerLower = low(runner) > low(last)
+        name(runner, away.runner, runnerLower)
+        name(last, away.last, !runnerLower)
       } else if (CARRIES.has(e.type) && e.attacker && this.scene.carrier) name(this.scene.carrier, e.attacker.name, false)
     }
     this.onTags(tags)
   }
-
-  /** How many rows deep the place is. */
-  get rows(): number {
-    return rowsOf(this.bowl).length
-  }
-
-  get roof(): number {
-    return this.top
-  }
 }
-
-/** Your thirteen as they'd line up on the whiteboard: forwards at the front, fullback at the back. */
-export const SHEET: Array<[x: number, z: number]> = [
-  [-44, 0], [-34, 24], [-31, 14.5], [-31, -14.5], [-34, -24], [-25, -9], [-25, 9],
-  [-9, -6.4], [-9, 0], [-9, 6.4], [-14, -14], [-14, 14], [-17, 0],
-]
 
 const PLAIN: [number, number, number, number] = [0.02, 0.52, 0.08, 0.6]
 

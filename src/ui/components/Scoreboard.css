@@ -136,15 +136,31 @@
 @media (max-width: 480px) {
   .score-team {
     gap: 9px;
-    padding: 2px 10px 4px;
+    padding: 0 10px 2px;
+  }
+
+  .scoreboard {
+    border-bottom-width: 2px;
   }
 
   .team-score {
-    font-size: 2.3rem;
+    font-size: 2.1rem;
+  }
+
+  .clock-time {
+    font-size: 1.6rem;
+  }
+
+  .tackles {
+    padding: 3px;
+  }
+
+  .tackles span {
+    height: 5px;
   }
 
   .score-clock {
-    min-width: 5.4em;
+    min-width: 4em;
     padding-inline: 4px;
   }
 }

@@ -1,23 +1,25 @@
 import { H, man, paintStadium } from '../pixel/stadium'
 import { usePixelScene } from '../pixel/usePixelScene'
+import { useGround } from '../ground/useGround'
 import './ShieldScene.css'
 
-/** The end of a series. Queensland up on the stage with the shield, or watching the Blues do it. */
+const said = (winner: 'QLD' | 'NSW') =>
+  winner === 'QLD'
+    ? 'The Maroons on the grass, the captain lifting the shield, streamers coming down'
+    : 'The Blues lift the shield while the Maroons look on'
+
+/**
+ * The end of a series. Queensland out in the middle with the shield, or watching the Blues do it. It
+ * happens in the ground behind the page, so all this does is get the page out of the way.
+ */
 export function ShieldScene({ winner }: { winner: 'QLD' | 'NSW' }) {
+  const ground = useGround()
+  return ground ? <div className="shield-room" role="img" aria-label={said(winner)} /> : <FlatShield winner={winner} />
+}
+
+function FlatShield({ winner }: { winner: 'QLD' | 'NSW' }) {
   const canvasRef = usePixelScene(winner === 'QLD' ? paintWin : paintLoss)
-  return (
-    <canvas
-      ref={canvasRef}
-      height={H}
-      className="shield-scene"
-      role="img"
-      aria-label={
-        winner === 'QLD'
-          ? 'The Maroons on the stage, the captain lifting the shield, streamers coming down'
-          : 'The Blues lift the shield while the Maroons look on'
-      }
-    />
-  )
+  return <canvas ref={canvasRef} height={H} className="shield-scene" role="img" aria-label={said(winner)} />
 }
 
 const MAROON = ['#8d1839', '#f4c430', '#5a0d25'] as const

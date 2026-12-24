@@ -33,7 +33,7 @@ export function TitleScreen({ main, items, bronze }: TitleScreenProps) {
   const ground = useGround()
   const body = useRef<HTMLElement>(null)
   useStage(undefined, false, { mode: 'gate', bronze: bronze.length, ibis })
-  useClear(NOWHERE, body, 'title')
+  useClear(NOWHERE, NOWHERE, body, 'title')
   const [help, setHelp] = useState(false)
 
   return (

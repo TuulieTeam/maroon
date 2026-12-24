@@ -31,10 +31,6 @@
   white-space: nowrap;
 }
 
-.ground-tag::before {
-  content: '';
-}
-
 .ground-tag.qld {
   color: var(--gold);
 }

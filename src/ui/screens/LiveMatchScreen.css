@@ -252,6 +252,10 @@
   border: 0;
 }
 
+.drawer-rare {
+  display: none;
+}
+
 .live-takecalls {
   display: flex;
   align-items: center;
@@ -306,27 +310,51 @@
   }
 
   .live-controls {
-    display: grid;
-    grid-template-columns: repeat(5, 1fr) 1.4fr;
+    flex-wrap: wrap;
     gap: 4px;
   }
 
-  .live-controls .rally,
-  .live-controls .live-finish {
-    grid-column: 1 / -1;
+  .live-controls .rare {
+    display: none;
   }
 
+  .drawer-rare {
+    display: grid;
+    grid-template-columns: auto 1fr auto auto;
+    align-items: center;
+    gap: 8px;
+    padding-inline: 14px;
+    font-size: var(--fs-sub);
+  }
+
+  .live-controls :is(.rally, .live-finish) {
+    flex: 1;
+    justify-content: center;
+    min-width: 0;
+  }
+
+  /* On the row with the rest, until there's a reason to press it. Then it needs room to say so. */
   .live-controls .rally {
-    justify-self: end;
+    min-width: max-content;
+    padding-inline: 8px;
   }
 
-  .asking .live-controls .rally {
-    justify-self: stretch;
+  .live-controls .rally strong {
+    font-size: var(--fs-heading);
+    letter-spacing: 0;
+  }
+
+  .asking .rally span {
+    display: none;
   }
 
   .hud-btn {
-    min-width: 0;
+    min-width: 48px;
     padding-inline: 4px;
+  }
+
+  .hud-btn.live-box {
+    min-width: 60px;
   }
 
   /* A call has to fit on the screen whole, options and all. Nothing you can't use gets in its way. */
@@ -335,24 +363,8 @@
     display: none;
   }
 
-  .asking .live-controls {
-    grid-template-columns: 1fr 52px 72px;
-  }
-
-  .asking .live-controls .rally {
-    grid-column: auto;
-  }
-
-  .asking .rally span {
-    display: none;
-  }
-
-  .live-controls:has(.live-finish) {
-    grid-template-columns: 1fr 1fr;
-  }
-
   .live-card .decision {
-    max-height: 66dvh;
+    max-height: max(66dvh, 100dvh - 190px);
     padding: 6px 10px 10px;
   }
 
@@ -405,6 +417,88 @@
 
   @keyframes open-box {
     from { transform: translateY(60%); }
+  }
+}
+
+@media (max-width: 360px) {
+  .live-controls .hud-btn {
+    flex: 1;
+  }
+
+  .live-screen:not(.asking) .live-controls .rally {
+    flex-basis: 100%;
+  }
+}
+
+/* A phone on its side: the call stands beside the play, not on top of it. */
+@media (max-height: 480px) and (min-width: 560px) {
+  .live-card {
+    position: fixed;
+    inset: 0 0 0 auto;
+    display: flex;
+    align-items: center;
+    width: min(52vw, 440px);
+    padding: 4px;
+  }
+
+  .live-card:empty {
+    display: none;
+  }
+
+  .live-card > * {
+    width: 100%;
+  }
+
+  .live-card .decision {
+    max-height: calc(100dvh - 8px);
+    padding: 4px 10px 8px;
+  }
+
+  .live-card .decision-title {
+    font-size: var(--fs-heading);
+  }
+
+  .live-card :is(.decision-situation, .decision-read, .decision-tip) {
+    margin: 0 0 5px;
+    font-size: var(--fs-body);
+    line-height: 1.1;
+  }
+
+  .live-card .decision-read {
+    padding: 3px 8px 5px;
+  }
+
+  .live-card .decision-tip,
+  .live-card .decision-detail {
+    font-size: var(--fs-label);
+    line-height: 1.05;
+  }
+
+  .live-card .decision-options {
+    gap: 5px;
+  }
+
+  .live-card .decision-option {
+    min-height: 44px;
+    padding: 2px 8px 5px;
+  }
+
+  .live-card .decision-label {
+    font-size: var(--fs-body);
+    line-height: 1.05;
+  }
+
+  .asking .live-top {
+    padding-right: min(52vw, 440px);
+  }
+
+  .asking .live-controls {
+    margin-right: auto;
+  }
+
+  .asking .live-controls > :disabled,
+  .asking .live-speed {
+    display: none;
   }
 }
 
