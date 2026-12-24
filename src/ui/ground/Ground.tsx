@@ -23,6 +23,7 @@ export function GroundProvider({ children }: { children: ReactNode }) {
     const canvas = canvasRef.current
     if (!canvas) return
     // Moved by hand, sixty times a second: far too often to bother React with.
+    const half = Array<number>(TAGS).fill(0)
     const move = (tags: Tag[]) => {
       for (let i = 0; i < TAGS; i++) {
         const el = tagRefs.current[i]
@@ -30,9 +31,15 @@ export function GroundProvider({ children }: { children: ReactNode }) {
         const tag = tags[i]
         el.hidden = !tag
         if (!tag) continue
-        if (el.textContent !== tag.text) el.textContent = tag.text
+        if (el.textContent !== tag.text) {
+          el.textContent = tag.text
+          half[i] = el.offsetWidth / 2
+        }
         el.className = `ground-tag ${tag.side === 'QLD' ? 'qld' : 'nsw'} ${tag.below ? 'below' : ''}`
-        el.style.transform = `translate(${(tag.x * canvas.clientWidth).toFixed(1)}px, ${(tag.y * canvas.clientHeight).toFixed(1)}px)`
+        // Out on the wing the name stops at the edge of the screen, so it can always be read.
+        const wide = canvas.clientWidth
+        const x = Math.min(Math.max(tag.x * wide, half[i]), wide - half[i])
+        el.style.transform = `translate(${x.toFixed(1)}px, ${(tag.y * canvas.clientHeight).toFixed(1)}px)`
       }
     }
     let made: Ground | null = null
