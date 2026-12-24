@@ -1,5 +1,5 @@
 import type { Channel, Player } from '../data/types'
-import type { KickType, MatchEventType, PhaseBucket, ScorelineBucket, Side, Venue } from './types'
+import type { PriorRecord, KickType, MatchEventType, PhaseBucket, ScorelineBucket, Side, Venue } from './types'
 import type { Rng } from './rng'
 
 const CHANNEL_PHRASE: Record<Channel, string> = {
@@ -34,6 +34,13 @@ export interface CommentaryContext {
   beaten?: Map<string, number>
   /** Tries so far by player id, for "that's two" and hat-tricks. Filled in by renderCommentary. */
   tries?: Map<string, number>
+  /** What tonight's Maroons had done before tonight. Absent = nobody's keeping count. */
+  records?: Record<string, PriorRecord>
+  /** Debutants the crowd has already met. Filled in by renderCommentary. */
+  met?: Set<string>
+  wet?: boolean
+  /** Dropped balls so far tonight. Filled in by renderCommentary. */
+  spills?: number
   /** The game label for {gameLabel} (e.g. "Origin II"). Omitted = the legacy "Origin I" default. */
   gameLabel?: string
 }
@@ -568,10 +575,43 @@ function scorerAside(input: CommentaryInput, ctx: CommentaryContext): string | n
   const tries = (ctx.tries ??= new Map())
   const count = (tries.get(input.attacker.id) ?? 0) + 1
   tries.set(input.attacker.id, count)
+  const record = ctx.records?.[input.attacker.id]
+  if (record && count < 3) {
+    const career = record.tries + count
+    if (count === 1 && record.debut) return 'ON DEBUT! He’ll tell his grandkids about that one.'
+    if (career === 1 && record.games >= 5) return `${record.games} games he’s waited for that, and look what it means to them.`
+    if (career % 5 === 0) return `That’s ${career} tries for this coach.`
+  }
   if (count === 2) return `That’s two for ${surname(input.attacker.name)}.`
   if (count === 3) return `HAT-TRICK! Three for ${surname(input.attacker.name)} on the biggest stage of all!`
   if (count > 3) return `That’s ${count} for ${surname(input.attacker.name)}. This is getting silly.`
   return null
+}
+
+/** A man coming off the bench for the first time ever. Said once. */
+function debutAside(input: CommentaryInput, ctx: CommentaryContext): string | null {
+  const on = input.playerOn
+  if (input.type !== 'INTERCHANGE' || !on || !ctx.records?.[on.id]?.debut) return null
+  const met = (ctx.met ??= new Set())
+  if (met.has(on.id)) return null
+  met.add(on.id)
+  return 'First time in the jersey. Listen to that.'
+}
+
+const WET_SPILLS = [
+  'It’s like a cake of soap out there.',
+  'You can’t throw it around in this.',
+  'Greasy ball, wet hands, and that’ll keep happening.',
+  'The ball boys have given up on the towels.',
+]
+
+/** The weather gets a mention at kick-off and with every third dropped ball. Any more is a forecast. */
+function wetAside(input: CommentaryInput, ctx: CommentaryContext): string | null {
+  if (!ctx.wet) return null
+  if (input.type === 'KICKOFF') return 'And it is bucketing down.'
+  if (input.type !== 'ERROR') return null
+  const spills = (ctx.spills = (ctx.spills ?? 0) + 1)
+  return spills % 3 === 1 ? WET_SPILLS[Math.floor(spills / 3) % WET_SPILLS.length] : null
 }
 
 /** Score-story tags for a scoring play: who it put in front, given the score AFTER it. */
@@ -688,7 +728,7 @@ export function renderCommentary(input: CommentaryInput, ctx: CommentaryContext)
     ctx,
   )
   // The last man just made the tackle of the night: no story here about who got past him.
-  const aside = stopped ? null : (scorerAside(input, ctx) ?? beatenAside(input, ctx) ?? tagAside(input))
+  const aside = stopped ? null : (scorerAside(input, ctx) ?? debutAside(input, ctx) ?? wetAside(input, ctx) ?? beatenAside(input, ctx) ?? tagAside(input))
   if (aside) line = `${line} ${aside}`
 
   if (input.type === 'TRY') {

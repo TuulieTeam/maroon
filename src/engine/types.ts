@@ -171,6 +171,13 @@ export interface SeriesContext {
   usedSpeechTitles?: string[]
 }
 
+export interface PriorRecord {
+  games: number
+  tries: number
+  /** Tonight is his first Origin. Only ever set when that's really so. */
+  debut?: boolean
+}
+
 export interface MatchSetup {
   qld: SelectedTeam
   nsw: SelectedTeam
@@ -187,6 +194,10 @@ export interface MatchSetup {
    * carrying a re-injury risk. Scales the existing head-knock roll; absent = 1 (no extra risk).
    */
   reinjury?: Record<string, number>
+  /** Rain all night. Absent = dry, and exactly the match it always was. */
+  wet?: boolean
+  /** What your men had done for you before tonight, by player id. Only the commentary reads it. */
+  records?: Record<string, PriorRecord>
   /** The coach's box: opening plan + every live call so far. Absent = the assistant runs it all. */
   coaching?: CoachingSetup
 }

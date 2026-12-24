@@ -600,9 +600,9 @@ export function resolvePenalty(
   return chance(rng, p) ? weakest : null
 }
 
-export function offloadChance(rng: Rng, attacker: Player, fatigue: number, formDelta = 0): boolean {
+export function offloadChance(rng: Rng, attacker: Player, fatigue: number, formDelta = 0, mult = 1): boolean {
   const effHands = effectiveAttr(attacker.attrs.hands, fatigue, formDelta)
-  return chance(rng, sigmoid(0.06 * (effHands - 78)) * 0.4)
+  return chance(rng, sigmoid(0.06 * (effHands - 78)) * 0.4 * mult)
 }
 
 // ---- Drama: HIA & foul play (pure; simulate.ts owns all bookkeeping) ----
@@ -755,6 +755,8 @@ export interface KickResolveContext {
   catcherSpeed: number
   /** The coach read the defence: `add` is the extra chance it comes off, `scale` multiplies the usual one. */
   read?: { add: number; scale: number }
+  /** A greasy ball: the extra chance a bomb is spilled, and a grubber runs dead off somebody. */
+  greasy?: { bomb: number; grubber: number }
   /** A field goal somebody has already struck: the chance it lands, in place of the usual one. */
   strike?: number
 }
@@ -779,7 +781,7 @@ export function resolveKick(rng: Rng, type: KickType, ctx: KickResolveContext): 
     }
     case 'BOMB': {
       const pForcedDead = clamp(0.06 + 0.06 * kn, 0.02, 0.16)
-      const pDefErr = read(clamp(0.1 + 0.1 * kn - (ctx.catcherHands - 70) * 0.004, 0.04, 0.28))
+      const pDefErr = read(clamp(0.1 + 0.1 * kn - (ctx.catcherHands - 70) * 0.004, 0.04, 0.28)) + (ctx.greasy?.bomb ?? 0)
       if (a < pForcedDead) return { kind: 'DROP_OUT' }
       if (a < pForcedDead + pDefErr) {
         // Spilled under the high ball: a fresh set from where it came down, hard on their line. (This
@@ -791,7 +793,7 @@ export function resolveKick(rng: Rng, type: KickType, ctx: KickResolveContext): 
     }
     case 'GRUBBER': {
       const pTry = read(clamp(0.05 + 0.05 * kn, 0.02, 0.12))
-      const pDropOut = 0.18 + 0.1 * kn
+      const pDropOut = 0.18 + 0.1 * kn + (ctx.greasy?.grubber ?? 0)
       if (a < pTry) return { kind: 'CHASE_TRY' }
       if (a < pTry + pDropOut) return { kind: 'DROP_OUT' }
       // Rolled through / cleaned up — handover, ~22m territory swing.

@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react'
 import type { AwayChoice, MatchEvent, Side } from '../../engine'
+import { paintRain } from '../pixel/rain'
 import './PitchView.css'
 
 /**
@@ -88,9 +89,10 @@ interface PitchViewProps {
   venueName: string
   /** How much of the crowd is in blue, 0 to 1. */
   blueCrowd: number
+  wet?: boolean
 }
 
-export function PitchView({ event, speed, venueName, blueCrowd }: PitchViewProps) {
+export function PitchView({ event, speed, venueName, blueCrowd, wet = false }: PitchViewProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const latest = useRef({ event, speed, changedAt: 0, fromX: W / 2, fromY: 90 })
   const kick = useRef<{ toX: number; toY: number; height: number } | null>(null)
@@ -219,7 +221,7 @@ export function PitchView({ event, speed, venueName, blueCrowd }: PitchViewProps
     if (!canvas || !ctx) return
     ctx.imageSmoothingEnabled = false
     const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches
-    const pitch = paintGround()
+    const pitch = paintGround(wet)
     let raf = 0
     let last = performance.now()
 
@@ -257,10 +259,10 @@ export function PitchView({ event, speed, venueName, blueCrowd }: PitchViewProps
         s.y += dy * chase
         const running = !still && Math.abs(dx) + Math.abs(dy) > 1.5
         const jump = e.type === 'TRY' && s.side === e.side && !still ? Math.abs(Math.sin(now / 110 + s.i)) * 4 : 0
-        paintMan(ctx, s, running ? Math.floor(now / 90 + s.i) % 2 : -1, jump)
+        paintMan(ctx, s, running ? Math.floor(now / 90 + s.i) % 2 : -1, jump, wet ? e.minute / 80 : 0)
       }
 
-      if (!still) paintDust(ctx, e, age * sp, b.x, b.y)
+      if (!still) paintDust(ctx, e, age * sp, b.x, b.y, wet)
 
       // Ball, with a shadow so a bomb reads as height, not distance.
       ctx.fillStyle = 'rgba(0,0,0,0.35)'
@@ -269,6 +271,8 @@ export function PitchView({ event, speed, venueName, blueCrowd }: PitchViewProps
       ctx.fillRect(Math.round(b.x) - 1, Math.round(b.y - lift), 4, 3)
       ctx.fillStyle = '#a63a26'
       ctx.fillRect(Math.round(b.x) + 1, Math.round(b.y - lift), 1, 3)
+
+      if (wet) paintRain(ctx, W, H, still ? 0 : now)
 
       const banner = e.type === 'FIELD_GOAL' && e.reason === 'two' ? 'TWO-POINTER!' : BANNERS[e.type]
       const away = e.decision?.away
@@ -289,7 +293,7 @@ export function PitchView({ event, speed, venueName, blueCrowd }: PitchViewProps
       cancelAnimationFrame(raf)
       drawNow.current = null
     }
-  }, [blueCrowd])
+  }, [blueCrowd, wet])
 
   return (
     <div className="pitch">
@@ -303,7 +307,7 @@ export function PitchView({ event, speed, venueName, blueCrowd }: PitchViewProps
   )
 }
 
-function paintGround(): HTMLCanvasElement {
+function paintGround(wet: boolean): HTMLCanvasElement {
   const c = document.createElement('canvas')
   c.width = W
   c.height = H
@@ -311,8 +315,16 @@ function paintGround(): HTMLCanvasElement {
   g.fillStyle = '#14060c'
   g.fillRect(0, 0, W, H)
   for (let m = 0; m < 10; m++) {
-    g.fillStyle = m % 2 ? '#2f7a3a' : '#2a6e35'
+    g.fillStyle = wet ? (m % 2 ? '#276433' : '#225a2e') : m % 2 ? '#2f7a3a' : '#2a6e35'
     g.fillRect(fieldX(m * 10), TOP, 10 * PER_METRE, BOTTOM - TOP)
+  }
+  if (wet) {
+    // Up the middle has been a bog since the under-19s.
+    for (let i = 0; i < 90; i++) {
+      const y = acrossY(0.5) + (((i * 53) % 41) - 20) * (0.6 + (i % 3) * 0.4)
+      g.fillStyle = i % 4 ? 'rgba(92,70,40,0.4)' : 'rgba(170,196,214,0.28)'
+      g.fillRect(Math.round(fieldX(((i * 37) % 96) + 2)), Math.round(y), 3 + (i % 5), 1 + (i % 2))
+    }
   }
   g.fillStyle = '#7a1734'
   g.fillRect(0, TOP, IN_GOAL, BOTTOM - TOP)
@@ -352,7 +364,8 @@ function paintCrowd(ctx: CanvasRenderingContext2D, now: number, roar: number, si
   }
 }
 
-function paintMan(ctx: CanvasRenderingContext2D, s: Sprite, step: number, jump: number): void {
+/** `mud` runs 0 to 1. The forwards wear it first; the wingers might get home clean. */
+function paintMan(ctx: CanvasRenderingContext2D, s: Sprite, step: number, jump: number, mud: number): void {
   const c = COLORS[s.side]
   const x = Math.round(s.x) - 2
   const y = Math.round(s.y - jump) - 5
@@ -366,6 +379,10 @@ function paintMan(ctx: CanvasRenderingContext2D, s: Sprite, step: number, jump: 
   ctx.fillRect(x, y + 3, 5, 1)
   ctx.fillStyle = c.shorts
   ctx.fillRect(x + 1, y + 5, 3, 2)
+  ctx.fillStyle = '#6b5130'
+  if (mud > 0.15 + (s.i % 5) * 0.1) ctx.fillRect(x + 1, y + 6, 3, 1)
+  if (mud > 0.4 + (s.i % 4) * 0.12) ctx.fillRect(x + (s.i % 2) * 2, y + 4, 3, 1)
+  if (mud > 0.7 + (s.i % 3) * 0.1) ctx.fillRect(x + 1 + (s.i % 3), y + 2, 1, 2)
   ctx.fillStyle = s.skin
   if (step !== 0) ctx.fillRect(x + 1, y + 7, 1, 2)
   if (step !== 1) ctx.fillRect(x + 3, y + 7, 1, 2)
@@ -396,11 +413,11 @@ function paintName(ctx: CanvasRenderingContext2D, name: string, side: Side, bx: 
   ctx.fillText(text, x, y)
 }
 
-/** Turf coming up as the tackle goes in. Gone in a blink. */
-function paintDust(ctx: CanvasRenderingContext2D, e: MatchEvent, age: number, bx: number, by: number): void {
+/** Turf coming up as the tackle goes in, or a sheet of water. Gone in a blink. */
+function paintDust(ctx: CanvasRenderingContext2D, e: MatchEvent, age: number, bx: number, by: number, wet: boolean): void {
   if ((e.type !== 'HIT_UP' && e.type !== 'TACKLE') || age < 0.18 || age > 0.5) return
   const t = (age - 0.18) / 0.32
-  ctx.fillStyle = `rgba(233,216,196,${0.7 * (1 - t)})`
+  ctx.fillStyle = `rgba(${wet ? '200,222,238' : '233,216,196'},${0.7 * (1 - t)})`
   for (let i = 0; i < 7; i++) {
     const a = (i / 7) * Math.PI * 2 + e.seq
     ctx.fillRect(Math.round(bx + Math.cos(a) * (3 + t * 8)), Math.round(by + 3 + Math.sin(a) * (2 + t * 4)), 2, 2)

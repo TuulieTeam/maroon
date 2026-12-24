@@ -66,6 +66,7 @@ import {
   shedRead,
   talkEffect,
   goalOdds,
+  WET,
   planMessage,
   rallyStrength,
   strikeOdds,
@@ -554,8 +555,14 @@ export function simulateMatch(setup: MatchSetup, seed: number): MatchResult {
     NSW: { LEFT: 0, MIDDLE: 0, RIGHT: 0 },
   }
 
+  const wet = setup.wet === true
+  /** What the wet takes off any shot at goal. */
+  const slip = wet ? WET.goal : 0
+
   const commentaryCtx: CommentaryContext = {
     rng: voiceRng,
+    wet,
+    records: setup.records,
     channelTargetCount: 0,
     score: { qld: 0, nsw: 0 },
     lastTemplateIndex: new Map(),
@@ -913,6 +920,7 @@ export function simulateMatch(setup: MatchSetup, seed: number): MatchResult {
     const cover = coverOn(possession, channel)
     const edgePoints =
       style.breakPts +
+      (wet ? WET.breakPts[plan.style] : 0) +
       defPlan.breakPts +
       COACHING.counters[plans[defSide].defence][plan.style] +
       (atkTalk?.attack ?? 0) -
@@ -925,7 +933,7 @@ export function simulateMatch(setup: MatchSetup, seed: number): MatchResult {
       (tapPlays > 0 ? (tapUnset ? COACHING.reads.tapBreakPts : COACHING.tap.breakPts) : 0) +
       (runningLast ? (lookOn === 'RUN' ? COACHING.reads.runBreakPts : COACHING.runLast.breakPts) : 0) +
       spineEdge(atk.onField, atk.fatigue, formMap)
-    const errorMult = style.error * defPlan.oppError * (atkTalk?.error ?? 1) * (tapPlays > 0 ? COACHING.tap.error : 1)
+    const errorMult = style.error * (wet ? WET.error[plan.style] : 1) * defPlan.oppError * (atkTalk?.error ?? 1) * (tapPlays > 0 ? COACHING.tap.error : 1)
     const penaltyMult = defPlan.penalty * (defTalk?.penalty ?? 1)
     if (tapPlays > 0) tapPlays -= 1
     tapWaiting = false
@@ -1137,7 +1145,7 @@ export function simulateMatch(setup: MatchSetup, seed: number): MatchResult {
         maybeColor('middle', 0.5, possession, clock, runner, defender)
       }
       fieldPosition = Math.min(95, fieldPosition + m)
-    } else if (clock < FULL_MINUTE && offloadChance(rng, attacker, atk.fatigue.get(attacker.id) ?? 0, fdelta(attacker.id))) {
+    } else if (clock < FULL_MINUTE && offloadChance(rng, attacker, atk.fatigue.get(attacker.id) ?? 0, fdelta(attacker.id), wet ? WET.offload : 1)) {
       const runner = pickCarrier(rng, atk.onField, channel, 'GRIND', atkOff)
       const m = Math.round(Math.max(3, gauss(rng, 10, 4)) * defPlan.metres)
       recordCarry(runner, m)
@@ -1209,7 +1217,7 @@ export function simulateMatch(setup: MatchSetup, seed: number): MatchResult {
       fieldPosition,
       lead: leadOf(possession),
       clock,
-      odds: goalOdds(kicker, fieldPosition, channel),
+      odds: goalOdds(kicker, fieldPosition, channel, wet),
     }
     const auto = autoPenalty(view, roll)
     tapUnset = false
@@ -1226,7 +1234,7 @@ export function simulateMatch(setup: MatchSetup, seed: number): MatchResult {
   function kickPenaltyGoal(atk: TeamRuntime, channel: Channel): void {
     const side = atk.side
     const kicker = findKicker(atk)
-    const odds = goalOdds(kicker, fieldPosition, channel)
+    const odds = goalOdds(kicker, fieldPosition, channel, wet)
     const chance = side === 'QLD' ? takeShot('PENALTY_GOAL', kicker, odds, 100 - fieldPosition, channel, PENALTY_GOAL_POINTS) : odds
     const made = rng() < chance
     if (made) {
@@ -1416,8 +1424,10 @@ export function simulateMatch(setup: MatchSetup, seed: number): MatchResult {
     const catcherSpeed = effectiveAttr(fb.attrs.speed, fbFatigue, fdelta(fb.id))
     const strike =
       type === 'FIELD_GOAL' && possession === 'QLD'
-        ? takeShot('FIELD_GOAL', kicker, fieldGoalOdds(ks, fieldPosition), 100 - fieldPosition, channel, fieldGoalPoints(fieldPosition))
-        : undefined
+        ? takeShot('FIELD_GOAL', kicker, dropGoalOdds(ks), 100 - fieldPosition, channel, fieldGoalPoints(fieldPosition))
+        : wet && type === 'FIELD_GOAL'
+          ? dropGoalOdds(ks)
+          : undefined
     // (2 draws) the outcome.
     const oc = resolveKick(rng, type, {
       fieldPosition,
@@ -1426,6 +1436,7 @@ export function simulateMatch(setup: MatchSetup, seed: number): MatchResult {
       catcherSpeed,
       ...(lookOn ? { read: readEdge(type, lookOn) } : {}),
       ...(strike !== undefined ? { strike } : {}),
+      ...(wet ? { greasy: WET } : {}),
     })
 
     // Kick distance for the KICK event's `metres` — a believable length per type/field position.
@@ -1540,6 +1551,11 @@ export function simulateMatch(setup: MatchSetup, seed: number): MatchResult {
     return runner
   }
 
+  /** A field goal from here, with whatever the weather's doing to it. */
+  function dropGoalOdds(ks: number): number {
+    return Math.max(0.05, fieldGoalOdds(ks, fieldPosition) - slip)
+  }
+
   /** The last-tackle call, when it's worth asking: in range of something, and not every single set. */
   function lastTackleCall(kicker: Player, ks: number, auto: KickType, def: TeamRuntime): KickType | 'RUN' {
     if (possession !== 'QLD') return auto
@@ -1559,7 +1575,7 @@ export function simulateMatch(setup: MatchSetup, seed: number): MatchResult {
     })
     lookOn = look.on
     return decide(
-      decisionForLastTackle(fieldPosition, 100 - fieldPosition, kicker, scorePhrase(score), fieldGoalOn, fieldGoalOdds(ks, fieldPosition), auto, look),
+      decisionForLastTackle(fieldPosition, 100 - fieldPosition, kicker, scorePhrase(score), fieldGoalOn, dropGoalOdds(ks), auto, look),
     ) as KickType | 'RUN'
   }
 
@@ -1589,7 +1605,7 @@ export function simulateMatch(setup: MatchSetup, seed: number): MatchResult {
     if (golden) return
     const team = runtimes[side]
     const kicker = findKicker(team)
-    const odds = conversionOdds(kicker)
+    const odds = conversionOdds(kicker) - slip
     const made = rng() < (side === 'QLD' ? takeShot('CONVERSION', kicker, odds, CONVERSION_METRES, channel, CONVERSION_POINTS) : odds)
     if (made) {
       if (side === 'QLD') score.qld += CONVERSION_POINTS

@@ -13,6 +13,7 @@ export type {
   SeriesStakes,
   SeriesWrap,
   SeriesContext,
+  PriorRecord,
   ChannelTryBreakdown,
   PlayerStatLine,
   PlayerOfMatch,

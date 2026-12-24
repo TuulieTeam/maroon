@@ -1,0 +1,89 @@
+.honours {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 14px;
+  background: var(--surface);
+  border: 1px solid var(--surface-line);
+}
+
+.honours h2 {
+  font-size: var(--fs-heading);
+  color: var(--gold);
+  text-align: center;
+}
+
+.honours h3 {
+  margin-bottom: 6px;
+  font-size: var(--fs-label);
+  font-weight: 400;
+  color: var(--text-dim);
+}
+
+.statue {
+  width: 66px;
+  height: 159px;
+  image-rendering: pixelated;
+}
+
+.honours-bronze {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 18px 12px;
+  margin: 0;
+  padding: 14px 6px;
+  list-style: none;
+  background: var(--bg);
+}
+
+.honours-bronze li {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 132px;
+  text-align: center;
+  font-size: var(--fs-label);
+  color: var(--text-dim);
+}
+
+.honours-bronze strong {
+  margin-top: 6px;
+  font-size: var(--fs-body);
+  color: var(--gold);
+}
+
+.honours-lists {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+  gap: 16px;
+}
+
+.honours-lists ol {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.honours-lists li {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 6px 10px;
+  font-size: var(--fs-body);
+  background: var(--bg);
+}
+
+.honours-lists li + li {
+  margin-top: 4px;
+}
+
+.honours-lists li span:last-child {
+  color: var(--gold);
+}
+
+.honours-next {
+  font-size: var(--fs-sub);
+  color: var(--text-dim);
+  text-align: center;
+}

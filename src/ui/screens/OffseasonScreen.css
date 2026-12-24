@@ -92,6 +92,25 @@
   padding: 14px 16px;
 }
 
+.retirement-card.bronze {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+}
+
+.retirement-card .statue {
+  flex: none;
+}
+
+.retirement-record {
+  margin-top: 6px;
+}
+
+.retirement-bronze {
+  margin-top: 6px;
+  color: var(--gold);
+}
+
 .retirement-card + .retirement-card {
   margin-top: 10px;
 }

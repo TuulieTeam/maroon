@@ -9,6 +9,7 @@ import { PlayerCard } from '../components/PlayerCard'
 import { FieldLineup } from '../components/FieldLineup'
 import { OppositionPanel } from '../components/OppositionPanel'
 import { MatchupPanel } from '../components/MatchupPanel'
+import { Forecast } from '../components/Forecast'
 import { ShareCard } from '../components/ShareCard'
 import { Wordmark } from '../components/Wordmark'
 import { useSquadSelection } from '../hooks/useSquadSelection'
@@ -17,6 +18,7 @@ import './DailyScreens.css'
 
 interface DailySelectionScreenProps {
   challenge: DailyChallenge
+  wet?: boolean
   summary: DailySummary
   /** `straight` skips the build-up. */
   onKickOff: (team: SelectedTeam, straight?: boolean) => void
@@ -39,7 +41,7 @@ interface DailySelectionScreenProps {
  * takes away, and the one-shot stakes are framed up top. Kicking off is the moment the day's single
  * attempt is committed; backing out from here costs nothing.
  */
-export function DailySelectionScreen({ challenge, summary, onKickOff, onBack, mode = 'daily', winLine, duel, played }: DailySelectionScreenProps) {
+export function DailySelectionScreen({ challenge, wet = false, summary, onKickOff, onBack, mode = 'daily', winLine, duel, played }: DailySelectionScreenProps) {
   const { twist, opponent, venue } = challenge
   const isGauntlet = mode === 'gauntlet'
   const isScenario = mode === 'scenario'
@@ -134,6 +136,7 @@ export function DailySelectionScreen({ challenge, summary, onKickOff, onBack, mo
           </span>
         </div>
         <p className="daily-challenge-blurb">{twist.blurb}</p>
+        <Forecast wet={wet} />
         {isGauntlet && duel && (duel.theirs || duel.legs.you + duel.legs.them > 0) && (
           <p className="duel-mark">
             {duel.theirs && (

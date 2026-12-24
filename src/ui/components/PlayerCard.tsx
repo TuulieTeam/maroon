@@ -2,6 +2,8 @@ import type { Player } from '../../data/types'
 import { playerOverall } from '../../data/rating'
 import type { PlayerCondition } from '../../series'
 import { formBand, formRatingToDelta, INJURY_CAUSE_LABEL } from '../../series'
+import type { ManRecord } from '../../legends'
+import { recordLine } from '../../legends'
 import './PlayerCard.css'
 
 const INJURY_LABEL: Record<string, string> = { out: 'OUT', doubtful: 'DOUBTFUL', suspended: 'SUSPENDED' }
@@ -31,10 +33,12 @@ interface PlayerCardProps {
   faded?: boolean
   /** Live form + injury for this game. When present it drives the form badge + dynamic injury status. */
   condition?: PlayerCondition
+  /** What he's done for you so far. */
+  record?: ManRecord
   onClick?: () => void
 }
 
-export function PlayerCard({ player, used, active, fits, faded, condition, onClick }: PlayerCardProps) {
+export function PlayerCard({ player, used, active, fits, faded, condition, record, onClick }: PlayerCardProps) {
   const injuryKind = condition?.injury.kind ?? 'fit'
   const ruledOut = injuryKind === 'out' || injuryKind === 'suspended'
 
@@ -120,6 +124,8 @@ export function PlayerCard({ player, used, active, fits, faded, condition, onCli
       </div>
 
       {player.formNote && <div className="player-card-note">{player.formNote}</div>}
+
+      {record && <div className="player-card-record">For you: {recordLine(record)}</div>}
 
       {/* The five combat ratings, then the engine: stamina decides how long the other five last. */}
       <div className="player-card-attrs">

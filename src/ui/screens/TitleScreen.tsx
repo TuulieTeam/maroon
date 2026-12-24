@@ -1,4 +1,7 @@
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
+import type { ManRecord } from '../../legends'
+import { useIbis } from '../hooks/useIbis'
+import { paintArch, paintStatue, poseOf } from '../pixel/statue'
 import { H, man, paintStadium } from '../pixel/stadium'
 import { paintToad } from '../pixel/toad'
 import { usePixelScene } from '../pixel/usePixelScene'
@@ -14,11 +17,18 @@ interface TitleScreenProps {
   /** The one thing to do next. */
   main: TitleItem
   items: TitleItem[]
+  /** Your greats, oldest first. They stand over the ground for good. */
+  bronze: ManRecord[]
 }
 
 /** The front gate: a full house, the lights on, two sides lined up either side of the ball. */
-export function TitleScreen({ main, items }: TitleScreenProps) {
-  const canvasRef = usePixelScene(paint)
+export function TitleScreen({ main, items, bronze }: TitleScreenProps) {
+  const ibis = useIbis(bronze.length)
+  const scene = useMemo(() => {
+    const poses = bronze.map((_, i) => poseOf(i))
+    return (ctx: CanvasRenderingContext2D, W: number, now: number) => paint(ctx, W, now, poses, ibis)
+  }, [bronze, ibis])
+  const canvasRef = usePixelScene(scene)
   const [help, setHelp] = useState(false)
 
   return (
@@ -73,9 +83,17 @@ export function TitleScreen({ main, items }: TitleScreenProps) {
   )
 }
 
-function paint(ctx: CanvasRenderingContext2D, W: number, now: number): void {
+function paint(ctx: CanvasRenderingContext2D, W: number, now: number, poses: number[], ibis: number): void {
   paintStadium(ctx, W, now)
   const mid = Math.round(W / 2)
+  // From the middle out, either side, as many as the screen has room for.
+  poses.forEach((pose, i) => {
+    const out = 30 + Math.floor(i / 2) * 34
+    if (out + 14 >= W / 2) return
+    const x = mid + (i % 2 ? out : -out)
+    paintArch(ctx, x, 133)
+    paintStatue(ctx, x, 133, pose, i === ibis)
+  })
 
   // The two sides, front on, arms linked for the anthem.
   for (let i = 0; i < 13; i++) {

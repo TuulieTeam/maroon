@@ -1,5 +1,8 @@
 import type { BoardOutcome } from '../../coach'
 import type { OffseasonReport } from '../../dynasty'
+import type { Book } from '../../legends'
+import { recordLine, statues } from '../../legends'
+import { Statue } from '../components/Statues'
 import { Wordmark } from '../components/Wordmark'
 import './OffseasonScreen.css'
 
@@ -7,6 +10,8 @@ interface OffseasonScreenProps {
   report: OffseasonReport
   /** The board's annual review — a survival line, or the sacking and the succession. */
   board?: BoardOutcome | null
+  /** What the men bowing out did for you. */
+  book: Book
   onContinue: () => void
 }
 
@@ -15,7 +20,7 @@ interface OffseasonScreenProps {
  * the men who bow out get their farewell, the summer's movers get a line, and the era gets
  * its scoreboard before the next campaign opens.
  */
-export function OffseasonScreen({ report, board, onContinue }: OffseasonScreenProps) {
+export function OffseasonScreen({ report, board, book, onContinue }: OffseasonScreenProps) {
   return (
     <div className="app-shell offseason-screen">
       <Wordmark sub="Off-season" />
@@ -47,14 +52,26 @@ export function OffseasonScreen({ report, board, onContinue }: OffseasonScreenPr
       {report.retirements.length > 0 ? (
         <section className="offseason-retirements" aria-label="Retirements">
           <h2>Hanging up the boots</h2>
-          {report.retirements.map((r) => (
-            <div key={r.id} className="retirement-card">
-              <div className="retirement-name">
-                {r.name} <span className="retirement-meta">· {r.position} · {r.age}</span>
-              </div>
-              <p className="retirement-farewell">{r.farewell}</p>
-            </div>
-          ))}
+          {[...report.retirements]
+            .sort((a, b) => Number(!!book.men[b.id]?.statue) - Number(!!book.men[a.id]?.statue))
+            .map((r) => {
+              const record = book.men[r.id]
+              return (
+                <div key={r.id} className={`retirement-card ${record?.statue ? 'bronze' : ''}`}>
+                  {record?.statue && <Statue order={statues(book).findIndex((m) => m.id === r.id)} />}
+                  <div>
+                    <div className="retirement-name">
+                      {r.name} <span className="retirement-meta">· {r.position} · {r.age}</span>
+                    </div>
+                    <p className="retirement-farewell">{r.farewell}</p>
+                    {record && <p className="retirement-record">For you: {recordLine(record)}.</p>}
+                    {record?.statue && (
+                      <p className="retirement-bronze">They’re casting him in bronze. He’ll stand outside Suncorp for good.</p>
+                    )}
+                  </div>
+                </div>
+              )
+            })}
         </section>
       ) : (
         <p className="offseason-quiet">No retirements this summer — the whole squad goes around again.</p>

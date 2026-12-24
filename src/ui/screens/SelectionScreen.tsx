@@ -8,6 +8,8 @@ import type { BluesTeamSheet } from '../../data/bluesVariants'
 import type { SelectedTeam } from '../../engine'
 import { conditionFormDelta, DIFFICULTIES, DIFFICULTY_META, INJURY_CAUSE_LABEL } from '../../series'
 import type { Difficulty, SeriesState } from '../../series'
+import type { Book } from '../../legends'
+import { Forecast } from '../components/Forecast'
 import { PlayerCard } from '../components/PlayerCard'
 import { FieldLineup } from '../components/FieldLineup'
 import { OppositionPanel } from '../components/OppositionPanel'
@@ -42,6 +44,10 @@ interface SelectionScreenProps {
   grudgeLine?: string | null
   /** The RESOLVED Blues sheet (a dynasty year's aged/replaced side); defaults to the authored one. */
   opponent?: BluesTeamSheet
+  /** Rain on the night. */
+  wet: boolean
+  /** What these men have done for you so far. */
+  book: Book
 }
 
 export function SelectionScreen({
@@ -59,6 +65,8 @@ export function SelectionScreen({
   squad = QLD_SQUAD,
   grudgeLine,
   opponent: opponentProp,
+  wet,
+  book,
 }: SelectionScreenProps) {
   const conditions = seriesState.playerConditions
   // The Blues side drawn for this series — fixed across all three games, revealed in the scouting report.
@@ -221,6 +229,8 @@ export function SelectionScreen({
         </div>
       )}
 
+      <Forecast wet={wet} />
+
       <div className="selection-layout">
         <section ref={poolRef}>
           <div className="pool-header">
@@ -304,6 +314,7 @@ export function SelectionScreen({
                   fits={isFit}
                   faded={activeIsStarting && !isFit && !isUsed && !isRuledOut}
                   condition={conditions[player.id]}
+                  record={book.men[player.id]}
                   onClick={activePosition && !isRuledOut ? () => handlePoolClick(player.id) : undefined}
                 />
               )

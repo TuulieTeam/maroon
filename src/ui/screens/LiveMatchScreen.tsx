@@ -64,6 +64,7 @@ export function LiveMatchScreen({ fixture, gameLabel, venueName, stakesLabel, on
   const [halfTimeSeen, setHalfTimeSeen] = useState(false)
   const [muted, setMuted] = useState(loadMuted)
   const blueCrowd = blueCrowdAt(fixture.setup.series?.venue)
+  const wet = fixture.setup.wet === true
   const sound = useRef<MatchSound | null>(null)
   const resumeRef = useRef<HTMLButtonElement>(null)
   const pauseRef = useRef<HTMLButtonElement>(null)
@@ -114,10 +115,10 @@ export function LiveMatchScreen({ fixture, gameLabel, venueName, stakesLabel, on
   // Sound lives and dies with this screen. The kick-off tap is the gesture browsers ask for.
   useEffect(() => {
     const s = new MatchSound(blueCrowd)
-    s.start(loadMuted())
+    s.start(loadMuted(), wet)
     sound.current = s
     return () => s.stop()
-  }, [blueCrowd])
+  }, [blueCrowd, wet])
   useEffect(() => {
     sound.current?.play(current)
   }, [current])
@@ -208,9 +209,9 @@ export function LiveMatchScreen({ fixture, gameLabel, venueName, stakesLabel, on
       <div className="live-main">
         <div className="live-play">
           <div className="live-pitch" ref={pitchRef}>
-            <PitchView event={current} speed={playback.speed} venueName={venueName} blueCrowd={blueCrowd} />
+            <PitchView event={current} speed={playback.speed} venueName={venueName} blueCrowd={blueCrowd} wet={wet} />
             {kick?.decision && (
-              <KickView key={kick.seq} decision={kick.decision} blueCrowd={blueCrowd} onStrike={strike} onLanded={ballLanded} />
+              <KickView key={kick.seq} decision={kick.decision} blueCrowd={blueCrowd} wet={wet} onStrike={strike} onLanded={ballLanded} />
             )}
             <p className="live-verdict-slot" role="status">
               {read && tally && (
