@@ -16,6 +16,10 @@ import { useDaily } from './daily/useDaily'
 import { dynastySeriesSeed, eraCardLine, shieldStreak } from './dynasty'
 import type { OffseasonReport, StreakFacts } from './dynasty'
 import { useDynasty } from './dynasty/useDynasty'
+import { priorRecords, retireMen, settleSeries, shedMoments, statues, writeGame } from './legends'
+import type { SquadMoment } from './legends'
+import { useBook } from './legends/useBook'
+import { isWet } from './match/weather'
 import type { FeatMint, NearMiss } from './feats'
 import { useFeats } from './feats/useFeats'
 import { buildScenarioSetup, scenarioChallenge } from './scenarios'
@@ -110,6 +114,13 @@ export default function App() {
   const { state, currentContext, careerSummary, recordResult, skipDeadRubber, setDifficulty, newSeries } =
     useSeries(rootSeedFactory, dynasty.roster, nswFor)
 
+  // What your men have done for you. Opened part-way through a series, it can't vouch for who has
+  // already debuted, so it starts claiming debuts from the next one.
+  const { startYear, currentYear } = dynasty.state
+  const { book, write } = useBook(state.games.length > 0 ? currentYear + 1 : currentYear)
+  const bronze = useMemo(() => statues(book), [book])
+  const [moments, setMoments] = useState<SquadMoment[]>([])
+
   // The Blues cop the fortnight too: their OUT/SUSPENDED men are re-seated off the drawn sheet
   // BEFORE anything downstream sees it — the scouting report, the matchup read, the engine's
   // lineup, and the live team panel all field the same re-seated side.
@@ -178,11 +189,11 @@ export default function App() {
   const doors =
     played && coachLog && fixture ? (
       <>
-        <Highlights result={played} venue={fixture.setup.series?.venue} />
+        <Highlights result={played} venue={fixture.setup.series?.venue} wet={fixture.setup.wet} />
         <SlidingDoors fixture={fixture} log={coachLog} />
       </>
     ) : null
-  const preGame = match ? { plan, onPlan: choosePlan, scouting: scoutingLine(match.setup) } : null
+  const preGame = match ? { plan, onPlan: choosePlan, scouting: scoutingLine(match.setup), wet: match.setup.wet } : null
 
   const [gauntletResult, setGauntletResult] = useState<MatchResult | null>(null)
 
@@ -215,6 +226,7 @@ export default function App() {
         nsw: nswTeamFrom(opponent),
         series: { gameNumber: 1, seriesScore: { qld: 0, nsw: 0 }, venue, stakes: 'OPENER', oneOff: true },
         form,
+        wet: isWet(seed, venue.id),
       }
       setGauntletResult(runOut(setup, seed, 'gauntlet-pregame', 'gauntlet-live', straight))
     },
@@ -292,6 +304,7 @@ export default function App() {
   const judgeCompletedSeries = useCallback(
     (completed: SeriesState, mvpId: string | null) => {
       if (completed.status !== 'complete' || !completed.seriesWinner) return
+      write((b) => settleSeries(b, completed.rootSeed, completed.seriesWinner === 'QLD'))
       const { mints, misses } = feats.judge(
         {
           kind: 'series',
@@ -308,7 +321,7 @@ export default function App() {
       if (misses.length > 0) setRecentNearMisses((prev) => [...prev, ...misses])
       coach.seriesHeat(completed)
     },
-    [feats, todayKey, coach, underFireIds, dynasty],
+    [feats, todayKey, coach, underFireIds, dynasty, write],
   )
 
   // Lock in the picked XVII and simulate this game — series context drives venue/stakes commentary.
@@ -337,7 +350,10 @@ export default function App() {
         series: { ...currentContext, usedSpeechTitles },
         form,
         reinjury,
+        wet: isWet(gameSeed(state.rootSeed, game), currentContext.venue.id),
+        records: priorRecords(book, team, startYear),
       }
+      setMoments(shedMoments(book, team, startYear))
       setLockedTeam(team)
       setPlayingGame(game)
       recordedGameRef.current = null
@@ -373,6 +389,8 @@ export default function App() {
       coach,
       blues.sheet,
       runOut,
+      book,
+      startYear,
     ],
   )
 
@@ -394,6 +412,7 @@ export default function App() {
         speechTitle: result.broadcast.preMatchSpeech.title,
       }
       recordResult(played)
+      write((b) => writeGame(b, { seed: state.rootSeed, game: playingGame, year: currentYear, team: lockedTeam, result }))
       // Judge the single-match feats while the stats + the locked 19 are in hand, then — because
       // applyGameResult is pure — fold the game locally to see if this one ended the series.
       const { mints, misses } = feats.judge(
@@ -415,7 +434,7 @@ export default function App() {
       judgeCompletedSeries(applyGameResult(state, played), mvpCandidate.id)
     }
     setPhase('result')
-  }, [lockedTeam, playingGame, recordResult, feats, state, todayKey, judgeCompletedSeries, prePage, stories, coach, potms])
+  }, [lockedTeam, playingGame, recordResult, feats, state, todayKey, judgeCompletedSeries, prePage, stories, coach, potms, write, currentYear])
 
   // Lock in the daily XVII and simulate — the twist composes at this boundary exactly like the
   // difficulty dial (uniform form-map deltas + a venue), so the engine never learns "daily".
@@ -430,6 +449,7 @@ export default function App() {
         nsw: nswTeamFrom(opponent),
         series: { gameNumber: 1, seriesScore: { qld: 0, nsw: 0 }, venue, stakes: 'OPENER', oneOff: true },
         form,
+        wet: isWet(seed, venue.id),
       }
       recordedDailyRef.current = null
       setRecentMints([])
@@ -532,9 +552,10 @@ export default function App() {
       // The board meets once the season is in the books — it may end the coaching era right here.
       setBoardOutcome(coach.review(state, report.endedYear))
       setOffseasonReport(report)
+      write((b) => retireMen(b, report.retirements.map((r) => r.id), report.endedYear))
       setPhase('offseason')
     }
-  }, [dynasty, state, coach])
+  }, [dynasty, state, coach, write])
 
   const handleBeginYear = useCallback(() => {
     // Archive the finished series (labelled with the year it WAS) and open the new year's campaign
@@ -590,13 +611,14 @@ export default function App() {
   }, [careerSummary, state])
 
   if (phase === 'offseason' && offseasonReport) {
-    return <OffseasonScreen report={offseasonReport} board={boardOutcome} onContinue={handleBeginYear} />
+    return <OffseasonScreen report={offseasonReport} board={boardOutcome} book={book} onContinue={handleBeginYear} />
   }
 
   if (phase === 'gauntlet-select' && gauntlet) {
     return (
       <DailySelectionScreen
         challenge={gauntlet}
+        wet={isWet(gauntlet.seed, gauntlet.venue.id)}
         key={gauntlet.seed}
         summary={daily.summary}
         mode="gauntlet"
@@ -713,6 +735,7 @@ export default function App() {
     return (
       <DailySelectionScreen
         challenge={daily.challenge}
+        wet={isWet(daily.challenge.seed, daily.challenge.venue.id)}
         summary={daily.summary}
         onKickOff={handleDailyKickOff}
         onBack={() => setPhase('hub')}
@@ -767,6 +790,7 @@ export default function App() {
     const standing = qld === nsw ? `Level at ${qld}-all` : qld > nsw ? `Queensland lead ${qld}–${nsw}` : `New South Wales lead ${nsw}–${qld}`
     return (
       <TitleScreen
+        bronze={bronze}
         main={
           closedYear !== undefined
             ? { label: `Start the ${year} series`, detail: 'The off-season is done', onClick: handleBeginYear }
@@ -827,6 +851,8 @@ export default function App() {
         squad={dynasty.roster}
         grudgeLine={grudgeLine}
         opponent={blues.sheet}
+        wet={isWet(gameSeed(state.rootSeed, state.currentGame), currentContext.venue.id)}
+        book={book}
       />
     )
   }
@@ -839,6 +865,7 @@ export default function App() {
         venueName={currentContext.venue.stadium}
         stakesLabel={STAKES_SHORT[currentContext.stakes]}
         backPage={prePage}
+        moments={moments}
         {...preGame}
         onKickOff={() => kickOff('live')}
       />
@@ -887,6 +914,7 @@ export default function App() {
       onRunOffseason={closedYear === undefined ? handleRunOffseason : handleBeginYear}
       seasonClosed={closedYear !== undefined}
       dynasty={dynasty.state}
+      book={book}
       roster={dynasty.roster}
       daily={daily}
       onPlayDaily={() => setPhase('daily-select')}

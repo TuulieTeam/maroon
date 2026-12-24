@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import type { Decision, Strike } from '../../engine'
 import { aimAt, aimFor, strikeAt } from '../../match/kicking'
+import { paintRain } from '../pixel/rain'
 import './KickView.css'
 
 const W = 320
@@ -23,6 +24,7 @@ interface Flight {
 interface KickViewProps {
   decision: Decision
   blueCrowd: number
+  wet?: boolean
   /** Decides the outcome of a strike. Called once, the moment boot meets ball. */
   onStrike: (strike: Strike) => boolean
   /** The ball has got there: let the match know. */
@@ -33,7 +35,7 @@ interface KickViewProps {
  * The view from behind the tee. It sits right over the pitch, so nobody's eyes have to move. Only the
  * aim, the ball and the flags matter; everything else holds still, because so does the crowd.
  */
-export function KickView({ decision, blueCrowd, onStrike, onLanded }: KickViewProps) {
+export function KickView({ decision, blueCrowd, wet, onStrike, onLanded }: KickViewProps) {
   const shot = decision.shot!
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const strikeRef = useRef<HTMLButtonElement>(null)
@@ -103,6 +105,8 @@ export function KickView({ decision, blueCrowd, onStrike, onLanded }: KickViewPr
         paintFlags(ctx, aim.posts, aim.half, f.made)
         if (f.made && !still) paintJoy(ctx, now, blueCrowd)
       }
+      // Behind the aim and the ball, never over them.
+      if (wet) paintRain(ctx, W, H, still ? 0 : now)
       paintKicker(ctx, f ? Math.min(1, (now - f.at) / 160) : 0)
       if (!f) paintAim(ctx, pointed.current, aim.posts, aim.half)
       paintBall(ctx, f, t, aim.posts, aim.half)
@@ -111,7 +115,7 @@ export function KickView({ decision, blueCrowd, onStrike, onLanded }: KickViewPr
     }
     raf = requestAnimationFrame(frame)
     return () => cancelAnimationFrame(raf)
-  }, [aim, blueCrowd, bornAt, start])
+  }, [aim, blueCrowd, bornAt, start, wet])
 
   const surname = shot.kicker.split(/\s+/).at(-1)
   return (

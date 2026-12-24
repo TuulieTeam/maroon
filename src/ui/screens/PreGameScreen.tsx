@@ -1,5 +1,8 @@
 import type { BackPage } from '../../coach'
 import type { GamePlan, MatchResult } from '../../engine'
+import type { SquadMoment } from '../../legends'
+import { Forecast } from '../components/Forecast'
+import { InTheSheds } from '../components/InTheSheds'
 import { BackPagePanel } from '../components/BackPagePanel'
 import { BroadcastPanel } from '../components/BroadcastPanel'
 import { GusSpeech } from '../components/GusSpeech'
@@ -19,10 +22,13 @@ interface PreGameScreenProps {
   onPlan: (plan: GamePlan) => void
   /** One line on where the Blues are soft and where they'll come at you. */
   scouting: string
+  wet?: boolean
+  /** First jerseys and big milestones (series games only). */
+  moments?: SquadMoment[]
   onKickOff: () => void
 }
 
-export function PreGameScreen({ result, gameLabel, venueName, stakesLabel, backPage, plan, onPlan, scouting, onKickOff }: PreGameScreenProps) {
+export function PreGameScreen({ result, gameLabel, venueName, stakesLabel, backPage, plan, onPlan, scouting, wet = false, moments = [], onKickOff }: PreGameScreenProps) {
   return (
     <div className="app-shell pregame-screen">
       <Wordmark sub={gameLabel} />
@@ -35,9 +41,12 @@ export function PreGameScreen({ result, gameLabel, venueName, stakesLabel, backP
 
       <section className="pregame-plan" aria-labelledby="plan-title">
         <h2 id="plan-title">Your game plan</h2>
+        <Forecast wet={wet} />
         <p>{scouting} You can change any of this from the box once they’re out there.</p>
         <PlanPicker plan={plan} onChange={onPlan} />
       </section>
+
+      <InTheSheds moments={moments} />
 
       {backPage && <BackPagePanel page={backPage} />}
 

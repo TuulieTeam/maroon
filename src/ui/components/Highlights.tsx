@@ -7,7 +7,7 @@ import { PitchView } from './PitchView'
 import './Highlights.css'
 
 /** The tries again, because you'd watch them again. */
-export function Highlights({ result, venue }: { result: MatchResult; venue: Venue | undefined }) {
+export function Highlights({ result, venue, wet = false }: { result: MatchResult; venue: Venue | undefined; wet?: boolean }) {
   const clips = useMemo(() => highlights(result), [result])
   const [at, setAt] = useState<{ clip: number; frame: number } | null>(null)
   const sound = useRef<MatchSound | null>(null)
@@ -41,7 +41,7 @@ export function Highlights({ result, venue }: { result: MatchResult; venue: Venu
   const watch = (index: number) => {
     if (!sound.current) {
       sound.current = new MatchSound(blueCrowd)
-      sound.current.start(loadMuted())
+      sound.current.start(loadMuted(), wet)
     }
     setAt({ clip: index, frame: 0 })
   }
@@ -65,7 +65,7 @@ export function Highlights({ result, venue }: { result: MatchResult; venue: Venu
       </div>
       {event && (
         <>
-          <PitchView event={event} speed={1} venueName={venue?.stadium ?? ''} blueCrowd={blueCrowd} />
+          <PitchView event={event} speed={1} venueName={venue?.stadium ?? ''} blueCrowd={blueCrowd} wet={wet} />
           <p className="highlights-call">{event.commentary}</p>
         </>
       )}

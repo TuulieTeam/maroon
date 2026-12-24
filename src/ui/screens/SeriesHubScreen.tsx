@@ -18,7 +18,9 @@ import { SeriesScoreboard } from '../components/SeriesScoreboard'
 import { ClubFormReport } from '../components/ClubFormReport'
 import { NewsWirePanel } from '../components/NewsWirePanel'
 import { ShareCard } from '../components/ShareCard'
+import type { Book } from '../../legends'
 import { CareerLedger } from '../components/CareerLedger'
+import { HonoursBoard } from '../components/HonoursBoard'
 import { DailyPanel } from '../components/DailyPanel'
 import { FeatCabinet } from '../components/FeatCabinet'
 import { HotSeat } from '../components/HotSeat'
@@ -46,6 +48,7 @@ interface SeriesHubScreenProps {
   seasonClosed?: boolean
   /** The dynasty's calendar + archive — drives the year strip. */
   dynasty: DynastyState
+  book: Book
   /** The current year's resolved roster (feeds the form guide). */
   roster: Player[]
   /** The Daily Origin — today's challenge, today's result (if played), and the streak read. */
@@ -92,6 +95,7 @@ export function SeriesHubScreen({
   onRunOffseason,
   seasonClosed = false,
   dynasty,
+  book,
   roster,
   daily,
   onPlayDaily,
@@ -219,6 +223,8 @@ export function SeriesHubScreen({
       <FeatCabinet ledger={featsLedger} />
 
       {spotlight === 'campaign' && chaseBlock}
+
+      <HonoursBoard book={book} />
 
       <CareerLedger summary={careerSummary} />
 

@@ -37,9 +37,11 @@ The causal spine: selection → player attributes → channel matchups (LEFT/MID
 - **Shots at goal** are a `DECISION` of kind `STRIKE`, answered `KICKER`, `IN`, `POST` or `WIDE`. That only changes the odds against the one dice roll the kick always had. The swing and the size of the window live in `src/match/kicking.ts`: ordinary timing should land about as often as the kicker would.
 - **One man to beat** is a `DECISION` of kind `AWAY`, at either end, about three times a match (`COACHING.away`). The break's one dice roll is already made; the call only moves the odds it's read against. Left alone it's `PLAY_ON` and the odds don't move. Its clues use their own dice (`glance`), because the `eyes` ones settle last-tackle kicks even with nobody coaching. `PitchView` places the last man to match the clue.
 - **QUEENSLANDER!** is a `RALLY` call, once a match (`COACHING.rally`). With their backs to the wall it's worth about 1.4 points over the next quarter-hour. Called while on top it's worth next to nothing. Keep that gap: when to call it is the whole decision.
+- **Wet nights** are `setup.wet`, set from the match seed and ground by `src/match/weather.ts` (about one in eight at Suncorp, nearly one in four away) and shown before you pick. All the effects are in `WET` in `coaching.ts`. They only move odds, never how many dice are rolled. Over 400 matches each: throwing it around drops from 42% wins to 33%, safe hands goes from 43% to 46%, balanced doesn't move. Scenarios are always dry.
 - "Straight to kick-off" names a side and skips the build-up. First-time tips (`src/ui/tips.ts`) are said once per kind of call and never again.
 - `src/match/**` sits between the engine and the UI: fixtures, reads, scouting, and the replays behind Sliding Doors (run in a Web Worker).
 - **Duels** (`src/daily/duel.ts`) are best of three by link. The seed, names, score and tally all ride in the URL, written from the sender's side. Treat every value in it as untrusted.
+- **The Maroons' book** (`src/legends/**`, saved as `maroon.book.v1`) counts what each man has done for this coach. Series games only, each written once. It never states a real career number, and only calls something a debut when it is one: the uncapped men of 2026 and the generated kids. `setup.records` lets the commentary mention it and changes nothing but words. A great who retires past `LEGEND.statue` gets a statue on the title screen, about one every three seasons.
 - One-off matches (Daily, challenge links, scenarios) set `series.oneOff` so the commentary never mentions a series.
 
 Any change to match results can break the pinned scenarios in `src/scenarios`. Their tests will say which; find new pins rather than loosening the check.
@@ -53,6 +55,6 @@ Any change to match results can break the pinned scenarios in `src/scenarios`. T
 
 ## Scope
 
-**Built:** the series, live coaching, the pitch and sound, seasons with ageing and retirement, the Daily, kicking for goal, highlights, best-of-three duels by link, scenarios, trophies.
+**Built:** the series, live coaching, the pitch and sound, seasons with ageing and retirement, the Daily, kicking for goal, highlights, best-of-three duels by link, scenarios, trophies, wet nights, player records and statues.
 
 **Not built:** playing as New South Wales, anything online beyond sharing a link. See `ROADMAP.md`.

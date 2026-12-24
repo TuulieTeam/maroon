@@ -119,6 +119,23 @@ export interface BenchSnapshot {
   bluesCover: Record<Channel, number>
 }
 
+/**
+ * A wet night. The ball is a cake of soap, so throwing it around costs more than it does in the dry and
+ * safe hands travel; the kicker's planting foot goes, and a high ball is worth putting up.
+ */
+export const WET = {
+  /** Handling errors, by how much the side is asking of the ball. On top of the plan's own. */
+  error: { CONTROL: 1.12, BALANCED: 1.35, EXPANSIVE: 1.6 } as Record<AttackStyle, number>,
+  offload: 0.55,
+  /** Nobody steps off a greasy deck. Rating points to the attack: the wider you play, the more it costs. */
+  breakPts: { CONTROL: -0.8, BALANCED: -2.2, EXPANSIVE: -4.4 } as Record<AttackStyle, number>,
+  /** Off the chance of any shot at goal. */
+  goal: 0.06,
+  /** Extra chance a bomb is spilled, and a grubber skids on and forces the drop-out. */
+  bomb: 0.08,
+  grubber: 0.06,
+}
+
 export const COACHING = {
   /** Traffic multiplier on the focused channel. */
   focusWeight: 2.4,
@@ -271,10 +288,10 @@ export function readEdge(type: KickType, on: string): { add: number; scale: numb
 }
 
 /** Chance of landing a penalty goal: the boot, the distance, and how wide out it is. */
-export function goalOdds(kicker: Player, fieldPosition: number, channel: Channel): number {
+export function goalOdds(kicker: Player, fieldPosition: number, channel: Channel, wet = false): number {
   const distance = Math.max(0, 92 - fieldPosition)
   const angle = channel === 'MIDDLE' ? 0 : 0.09
-  const p = 0.62 + (kicker.goalKicking / 99) * 0.38 - distance * 0.0085 - angle
+  const p = 0.62 + (kicker.goalKicking / 99) * 0.38 - distance * 0.0085 - angle - (wet ? WET.goal : 0)
   return Math.min(0.97, Math.max(0.08, p))
 }
 

@@ -333,6 +333,13 @@ Recent feature work:
   - **Straight to kick-off** from any selection screen, first-time tips on the calls themselves, and the game plan and
     kick-off button moved to where you can reach them in the build-up. A new player is two taps from a match.
 
+- **Bronze and rain** (2026-12-24):
+  - **The Maroons' book** (`src/legends/**`) — games, tries, best-on-ground awards and shields for every man you've
+    picked, on his card, in the commentary and when he retires. First jerseys are handed over in the sheds by one of
+    your own retired greats. Sixty simulated seasons with an auto-picked side raised 18 statues.
+  - **Wet nights** (`match/weather.ts`, `WET` in `coaching.ts`) — rain on the pitch and in the speakers, mud that builds
+    through the match, and a real reason to change your game plan.
+
 ## Deferred backlog
 
 Paused 2026-06-16 — no committed dates. Roughly highest-leverage first.

@@ -1,0 +1,13 @@
+.forecast {
+  margin: 0 0 16px;
+  padding: 10px 14px;
+  font-size: var(--fs-body);
+  color: var(--text);
+  background: var(--surface);
+  border-left: 4px solid var(--blue);
+}
+
+.forecast strong {
+  margin-right: 6px;
+  color: var(--blue-text);
+}

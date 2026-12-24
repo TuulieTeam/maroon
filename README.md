@@ -25,6 +25,8 @@ Then open http://localhost:3001.
 - **Highlights.** The tries again at full time, with the call.
 - **Sliding doors.** After full time, the game replays your match with one call changed, then plays that moment 100 times each way so you can see whether the call was any good.
 - **Seasons.** Players age, retire and get replaced. The record to beat is eight shields in a row.
+- **Your Maroons.** Every man you pick builds a record in your colours, from his first jersey to his last game. The great ones end up in bronze outside Suncorp, on the title screen for good.
+- **Wet nights.** Check the forecast before you pick. The ball's a cake of soap, the kicks are harder, and throwing it around will cost you.
 - **Daily Origin.** One match a day, the same for everyone, with a link to challenge a mate.
 - **Challenge a mate.** Best of three by text message. You both play the same match; whoever finishes further in front takes the leg.
 - **This Day in Origin.** Ten set matches with a condition to meet, replayable until you crack them.

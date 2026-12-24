@@ -37,7 +37,7 @@ export class MatchSound {
   private bed: AudioBufferSourceNode | null = null
   private bootedAt = -10
 
-  start(muted: boolean): void {
+  start(muted: boolean, wet = false): void {
     if (this.ctx || typeof AudioContext === 'undefined') return
     const ctx = new AudioContext()
     this.ctx = ctx
@@ -69,7 +69,24 @@ export class MatchSound {
     this.bed.loop = true
     this.bed.connect(this.tone).connect(this.crowd).connect(this.master)
     this.bed.start()
+    if (wet) this.rain()
     void ctx.resume().catch(() => undefined)
+  }
+
+  /** Steady rain on a tin roof, under everything else. */
+  private rain(): void {
+    const ctx = this.ctx!
+    const src = ctx.createBufferSource()
+    src.buffer = this.noise
+    src.loop = true
+    src.playbackRate.value = 1.7
+    const hiss = ctx.createBiquadFilter()
+    hiss.type = 'highpass'
+    hiss.frequency.value = 2600
+    const level = ctx.createGain()
+    level.gain.value = 0.22
+    src.connect(hiss).connect(level).connect(this.master)
+    src.start(0, 1.3)
   }
 
   setMuted(muted: boolean): void {
