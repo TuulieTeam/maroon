@@ -346,7 +346,11 @@ Recent feature work:
   - **Name the side on the grass** (`ui/components/TeamSheet.tsx`) — a jersey laid out for each man, one to twenty-one.
     Tap it, tap a name, and he runs on. Picking all 21 and a kicker by hand went from 43 taps to 23, and from hundreds
     of screens of scrolling on a phone to less than one.
-  - Still long pages: the build-up, the result and the series page.
+  - **Either side of the match, on the grass** (`ui/components/Scene.tsx`) — your plan is chalked out in front of the men
+    who have to do it, the man of the match is chaired off, highlights replay on the ground, and The Eight is eight
+    plinths waiting for their shields. Reading everything across a whole series takes about a tenth of the scrolling on a
+    desktop and under half on a phone.
+  - Still long pages: the off-season, and This Day in Origin from the title screen.
 
 ## Deferred backlog
 

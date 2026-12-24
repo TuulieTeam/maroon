@@ -48,7 +48,8 @@ export function useClear(drawer: RefObject<HTMLElement | null>, card: RefObject<
         else low = Math.max(low, h - r.top + TAG)
       }
       const r = strip.current?.getBoundingClientRect()
-      if (r) deepest.current = Math.max(deepest.current, h - r.top)
+      // Nothing to it means it's put away, not that it's covering the lot.
+      if (r?.width) deepest.current = Math.max(deepest.current, h - r.top)
       ground.clear(right, Math.min(Math.max(low, deepest.current), h * 0.62))
     }
     const turned = () => {

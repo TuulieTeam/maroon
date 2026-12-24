@@ -1,4 +1,4 @@
-import type { AwayChoice, MatchEvent, SelectedTeam, Side } from '../../engine'
+import type { AwayChoice, DefenceStyle, GamePlan, MatchEvent, SelectedTeam, Side } from '../../engine'
 import type { Player, Position } from '../../data/types'
 import { POSITION_META, STARTING_POSITIONS } from '../../data/positions'
 
@@ -125,6 +125,53 @@ export function kickOffScene(): Scene {
       return { x: s * (12 + back * 1.6 + (i % 3) * 2), z: acrossZ(side === 'QLD' ? t : 1 - t), pose: 'stand', facing: { x: 0, z: 0 } }
     })
   return { QLD: spread('QLD'), NSW: spread('NSW'), ball: { x: 0, z: 0 }, carrier: null, flight: null, duel: null }
+}
+
+type Path = Array<{ x: number; z: number }>
+
+/** Where a plan sends the ball: your left, straight up, or your right. */
+const LANE = { LEFT: -21, MIDDLE: 0, RIGHT: 21 }
+
+/**
+ * The game plan, walked through on the grass. Your men lean the way you're going to play, the arrows say
+ * how, and the marks behind them are what the line does without the ball. The Blues stand the way the
+ * scouting says they defend, so what you see is what you've been told.
+ */
+export function planScene(plan: GamePlan, theirs: DefenceStyle): { QLD: Mark[]; NSW: Mark[]; ball: { x: number; z: number }; runs: Path[]; wall: Path[] } {
+  const lane = plan.focus === 'BALANCED' ? 0 : LANE[plan.focus]
+  const ball = { x: -5, z: lane * 0.45 }
+  const ahead = { x: 40, z: lane * 0.6 }
+  const QLD = ATTACK.map(([back, across]): Mark => ({
+    x: ball.x - back * 0.95 - 0.8,
+    z: clamp(across < 0 ? ball.z : acrossZ(across) * 0.82 + lane * 0.28, -31, 31),
+    pose: 'stand',
+    facing: ahead,
+  }))
+  const line = { HOLD: 9, RUSH: 5.5, SLIDE: 11 }[theirs]
+  const NSW: Mark[] = ATTACK.map(() => ({ x: 30, z: 0, pose: 'stand', facing: ball }))
+  LINE.forEach((slot, i) => {
+    NSW[slot] = { x: line, z: acrossZ(1 - (i + 0.5) / LINE.length), pose: 'stand', facing: ball }
+  })
+
+  const run = (to: number, reach: number): Path => {
+    const from = { x: ball.x + 1.6, z: ball.z + (to - ball.z) * 0.12 }
+    // Throw it, and it goes through hands to get there. Safe hands go straight up the guts of the lane.
+    if (plan.style === 'EXPANSIVE') {
+      const wide = to === 0 ? 7 : Math.sign(to) * 5
+      return [from, { x: 0, z: (from.z + to) / 2 - wide }, { x: 4, z: to + wide * 0.7 }, { x: reach, z: to }]
+    }
+    if (plan.style === 'CONTROL') return [from, { x: 1, z: to }, { x: reach - 5, z: to }]
+    return [from, { x: 3, z: to }, { x: reach, z: to }]
+  }
+  const runs = plan.focus === 'BALANCED' ? [run(LANE.LEFT, 13), run(0, 13), run(LANE.RIGHT, 13)] : [run(lane, 20)]
+
+  const back = ball.x - 18
+  const posts = [-25, -15, -5, 5, 15, 25]
+  const wall: Path[] =
+    plan.defence === 'HOLD'
+      ? [[{ x: back, z: -28 }, { x: back, z: 28 }]]
+      : posts.map((z) => (plan.defence === 'RUSH' ? [{ x: back - 1.5, z }, { x: back + 1.8, z }] : [{ x: back, z: z - Math.sign(z) * 3 }, { x: back, z: z + Math.sign(z) * 1.6 }]))
+  return { QLD, NSW, ball, runs, wall }
 }
 
 /** `was` is where the ball had got to. */

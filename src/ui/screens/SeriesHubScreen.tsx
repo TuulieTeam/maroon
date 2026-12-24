@@ -6,6 +6,7 @@ import type { CareerSummary, SeriesState, WireLine } from '../../series'
 import type { CoachEra } from '../../coach'
 import type { Player } from '../../data/types'
 import type { UseDaily } from '../../daily/useDaily'
+import { THE_RECORD } from '../../dynasty'
 import type { DynastyState, ShieldStreak } from '../../dynasty'
 import type { FeatsLedger } from '../../feats'
 import type { ScenarioDef, ScenarioLedger } from '../../scenarios'
@@ -24,14 +25,17 @@ import { HonoursBoard } from '../components/HonoursBoard'
 import { DailyPanel } from '../components/DailyPanel'
 import { FeatCabinet } from '../components/FeatCabinet'
 import { HotSeat } from '../components/HotSeat'
-import { Wordmark } from '../components/Wordmark'
 import { STAKES_SHORT } from '../seriesStakes'
-import { ShieldScene } from '../components/ShieldScene'
+import { FlatGround } from '../components/FlatGround'
+import { Scene } from '../components/Scene'
+import type { SceneTab } from '../components/Scene'
+import { useStage } from '../ground/useGround'
 import './SeriesHubScreen.css'
 
 interface SeriesHubScreenProps {
   state: SeriesState
   currentContext: SeriesContext
+  wet: boolean
   /** All-time career totals across finished series. */
   careerSummary: CareerSummary
   /** The series MVP, available only when the series is complete and the POTMs were seen this session. */
@@ -87,6 +91,7 @@ function shieldHeadline(state: SeriesState): string {
 export function SeriesHubScreen({
   state,
   currentContext,
+  wet,
   careerSummary,
   seriesMvp,
   onMenu,
@@ -117,6 +122,9 @@ export function SeriesHubScreen({
   const nextLabel = originLabel(currentContext.gameNumber)
   const opponent = bluesById(state.opponentId)
 
+  const lifting = complete ? state.seriesWinner : null
+  useStage(currentContext.venue, wet, lifting ? { mode: 'shield', winner: lifting } : { mode: 'series', held: Math.min(streak.current, THE_RECORD) })
+
   const upcoming = complete
     ? undefined
     : {
@@ -125,110 +133,109 @@ export function SeriesHubScreen({
         stakesLabel: STAKES_SHORT[currentContext.stakes],
       }
 
-  // Once the season is done and today's daily is spent, the chase surfaces lead the hub.
-  const spotlight = hubSpotlight(state.status, daily.todayRecord != null)
-  const chaseBlock = (
+  const facing = (
     <>
-      <TheChase ledger={featsLedger} />
-      <ScenarioBrowser ledger={scenarioLedger} onPlay={onPlayScenario} />
+      This series, you face <strong>{opponent.name}</strong> — {opponent.blurb}
     </>
   )
+  const week: SceneTab = complete
+    ? {
+        id: 'week',
+        label: 'The series',
+        body: (
+          <>
+            {seriesMvp && (
+              <div className={`hub-mvp ${seriesMvp.side.toLowerCase()}`}>
+                <div className="hub-mvp-label">Player of the Series</div>
+                <div className="hub-mvp-name">{seriesMvp.name}</div>
+                <div className="hub-mvp-side">{seriesMvp.side === 'QLD' ? 'Queensland' : 'New South Wales'}</div>
+              </div>
+            )}
+            <ShareCard text={buildShareCard(state, seriesMvp, newFeatNames, eraLine)} />
+          </>
+        ),
+      }
+    : {
+        id: 'week',
+        label: 'This week',
+        wide: true,
+        body: (
+          <>
+            <div className="hub-facing">
+              <p className="hub-opponent">{facing}</p>
+              {grudgeLine && <p className="hub-grudge">{grudgeLine}</p>}
+            </div>
+            <NewsWirePanel lines={wireLines} gameLabel={nextLabel} />
+            <ClubFormReport state={state} squad={roster} />
+          </>
+        ),
+      }
+  const today: SceneTab = {
+    id: 'daily',
+    label: 'Daily',
+    body: <DailyPanel challenge={daily.challenge} todayRecord={daily.todayRecord} summary={daily.summary} ledger={daily.ledger} onPlay={onPlayDaily} />,
+  }
+  const chase: SceneTab[] = [
+    { id: 'nights', label: 'This Day', wide: true, body: <ScenarioBrowser ledger={scenarioLedger} onPlay={onPlayScenario} /> },
+    {
+      id: 'feats',
+      label: 'Trophies',
+      wide: true,
+      body: (
+        <>
+          <TheChase ledger={featsLedger} />
+          <FeatCabinet ledger={featsLedger} />
+        </>
+      ),
+    },
+  ]
+  const records: SceneTab = {
+    id: 'records',
+    label: 'Records',
+    wide: true,
+    body: (
+      <>
+        <DynastyTimeline dynasty={dynasty} eras={coachEras} currentCoachName={coachName} currentEraShields={currentEraShields} />
+        <TheEight streak={streak} />
+        <HotSeat pressure={coachPressure} coachName={coachName} />
+        <HonoursBoard book={book} />
+        <CareerLedger summary={careerSummary} />
+        <footer className="hub-build-stamp">build {__BUILD_STAMP__}</footer>
+      </>
+    ),
+  }
 
   return (
-    <div className="app-shell hub-screen">
-      <button type="button" className="btn-ghost hub-menu" onClick={onMenu}>
-        Menu
-      </button>
-      <Wordmark sub={`${dynasty.currentYear} season`} />
-      <header className="hub-header">
-        <p className="hub-kicker">{complete ? 'Series Complete' : 'State of Origin Series'}</p>
-        <h1
-          className={`hub-title ${complete ? 'is-final' : ''} ${complete && state.seriesWinner === 'QLD' ? 'win' : complete && state.seriesWinner === 'NSW' ? 'loss' : ''}`}
-        >
-          {complete ? shieldHeadline(state) : 'THE SERIES'}
-        </h1>
-      </header>
-
-      {complete && state.seriesWinner && <ShieldScene winner={state.seriesWinner} />}
-
-      <DynastyTimeline
-        dynasty={dynasty}
-        eras={coachEras}
-        currentCoachName={coachName}
-        currentEraShields={currentEraShields}
-      />
-
-      <TheEight streak={streak} />
-
-      <SeriesScoreboard state={state} upcoming={upcoming} />
-
-      {complete ? null : deadRubberPending ? (
-        <div className="hub-actions">
-          <button className="btn-primary" onClick={onPick}>
-            Play the dead rubber · {nextLabel}
-          </button>
-          <button className="btn-ghost" onClick={onSkipDeadRubber}>
-            Skip to the series wrap
-          </button>
-        </div>
-      ) : (
-        <div className="hub-actions">
-          <button className="btn-primary" onClick={onPick}>
-            Pick your side for {nextLabel}
-          </button>
-        </div>
-      )}
-
-      {!complete && (
-        <p className="hub-opponent">
-          This series, you face <strong>{opponent.name}</strong> — {opponent.blurb}
-        </p>
-      )}
-      {!complete && grudgeLine && <p className="hub-grudge">{grudgeLine}</p>}
-
-      {!complete && <NewsWirePanel lines={wireLines} gameLabel={nextLabel} />}
-
-      {!complete && <ClubFormReport state={state} squad={roster} />}
-
-      {complete ? (
+    <Scene
+      name="hub"
+      header={
         <>
-          {seriesMvp && (
-            <div className={`hub-mvp ${seriesMvp.side.toLowerCase()}`}>
-              <div className="hub-mvp-label">Player of the Series</div>
-              <div className="hub-mvp-name">{seriesMvp.name}</div>
-              <div className="hub-mvp-side">{seriesMvp.side === 'QLD' ? 'Queensland' : 'New South Wales'}</div>
-            </div>
-          )}
-          <ShareCard text={buildShareCard(state, seriesMvp, newFeatNames, eraLine)} />
-          <div className="hub-actions">
-            <button className="btn-primary" onClick={onRunOffseason}>
-              {seasonClosed ? `Begin the ${dynasty.currentYear} campaign` : 'End the season · run the off-season'}
-            </button>
+          <button type="button" className="hud-btn" onClick={onMenu}>Menu</button>
+          <div className="scene-title">
+            <h1 className={complete ? (state.seriesWinner === 'NSW' ? 'loss' : 'win') : ''}>{complete ? shieldHeadline(state) : 'THE SERIES'}</h1>
+            <p>{dynasty.currentYear} season{complete && ' · Series Complete'}</p>
           </div>
+          <SeriesScoreboard state={state} upcoming={upcoming} />
         </>
-      ) : null}
-
-      {spotlight === 'chase' && chaseBlock}
-
-      <DailyPanel
-        challenge={daily.challenge}
-        todayRecord={daily.todayRecord}
-        summary={daily.summary}
-        ledger={daily.ledger}
-        onPlay={onPlayDaily}
-      />
-
-      <HotSeat pressure={coachPressure} coachName={coachName} />
-
-      <FeatCabinet ledger={featsLedger} />
-
-      {spotlight === 'campaign' && chaseBlock}
-
-      <HonoursBoard book={book} />
-
-      <CareerLedger summary={careerSummary} />
-
-      <footer className="hub-build-stamp">build {__BUILD_STAMP__}</footer>
-    </div>
+      }
+      caption={complete ? seriesMvp && <p>Player of the Series: <strong>{seriesMvp.name}</strong></p> : <p>{grudgeLine ?? facing}</p>}
+      // Once the season is done and today's daily is spent, the next thing worth chasing comes first.
+      tabs={hubSpotlight(state.status, daily.todayRecord != null) === 'chase' ? [...chase, week, today, records] : [week, today, ...chase, records]}
+      actions={
+        complete ? (
+          <button type="button" className="btn-primary" onClick={onRunOffseason}>
+            {seasonClosed ? `Begin the ${dynasty.currentYear} campaign` : 'End the season · run the off-season'}
+          </button>
+        ) : deadRubberPending ? (
+          <>
+            <button type="button" className="btn-ghost" onClick={onSkipDeadRubber}>Skip to the series wrap</button>
+            <button type="button" className="btn-primary" onClick={onPick}>Play the dead rubber · {nextLabel}</button>
+          </>
+        ) : (
+          <button type="button" className="btn-primary" onClick={onPick}>Pick your side for {nextLabel}</button>
+        )
+      }
+      flat={<FlatGround shield={lifting} />}
+    />
   )
 }

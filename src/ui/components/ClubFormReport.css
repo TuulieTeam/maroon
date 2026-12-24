@@ -59,3 +59,8 @@
   font-weight: 800;
   flex-shrink: 0;
 }
+
+/* The longest one's wider than its column, so it can take two lines. */
+.club-injury {
+  flex-shrink: 1;
+}

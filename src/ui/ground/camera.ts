@@ -70,6 +70,19 @@ export function gateShot(now: number, aspect: number, still: boolean): Shot {
   }
 }
 
+/** Behind your own line, high enough to see what's been chalked in front of it. Your left is their left. */
+export function planShot(aspect: number): Shot {
+  if (aspect < 0.85) return { eye: [-41, 27, 0], at: [2, 0, 0], fov: 58 }
+  return { eye: [-30, 14, 0], at: [6, -1, 0], fov: 46 }
+}
+
+/** Down low in front of the plinths on halfway, drifting along them. */
+export function plinthShot(now: number, aspect: number, still: boolean): Shot {
+  const tall = aspect < 0.85
+  const sway = still ? 0 : Math.sin(now / 11)
+  return { eye: [sway * (tall ? 1 : 3), tall ? 9 : 6, tall ? 36 : 36], at: [sway * (tall ? 0.6 : 2), tall ? 6 : 4, -40], fov: tall ? 58 : 44 }
+}
+
 const LENS = 50
 const HALF_LENS = Math.tan((LENS * Math.PI) / 360)
 /** How far down you're looking at the team sheet: enough to tell the rows apart, and still see the crowd. */

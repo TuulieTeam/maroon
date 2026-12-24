@@ -1,14 +1,14 @@
-import type { MatchEvent, Side, Strike, VenueId } from '../../engine'
+import type { DefenceStyle, GamePlan, MatchEvent, Side, Strike, VenueId } from '../../engine'
 import { BOWLS, layOutSeats, perimeter, rowsOf, SEAT, spotAt } from './bowl'
 import type { Bowl } from './bowl'
-import { boxShot, easeShot, endShot, gateShot, grassAt, kickShot, lapShot, sheetShot, tryShot } from './camera'
+import { boxShot, easeShot, endShot, gateShot, grassAt, kickShot, lapShot, planShot, plinthShot, sheetShot, tryShot } from './camera'
 import type { Shot } from './camera'
 import { CARDS, CARD_ROWS, spellOut } from './cards'
 import { attributes, lookAt, multiply, perspective, program, rgb } from './gl'
 import type { Mat4, Program, Vec3 } from './gl'
 import { Boxes, MAN_SCALE, moveMan, newMan, pushBall, pushMan } from './men'
 import type { Man } from './men'
-import { CARRIES, isGood, kickOffScene, sceneFor } from './play'
+import { CARRIES, isGood, kickOffScene, planScene, sceneFor } from './play'
 import type { OnField, Scene, Who } from './play'
 import { BOX_F, BOX_V, CROWD_F, CROWD_V, FLAT_F, FLAT_V, SHELL_F, SHELL_V, SKY_F, SKY_V, TURF_F, TURF_V } from './shaders'
 import { buildShell, SHELL } from './shell'
@@ -42,13 +42,35 @@ export interface Sheet {
   slide: [x: number, y: number]
 }
 
+/** The plan, chalked out on the grass in front of the men who have to do it. */
+export interface PlanOnGrass {
+  mode: 'plan'
+  plan: GamePlan
+  /** How the Blues defend, as the scouting line has already told you. */
+  theirs: DefenceStyle
+  /** Whose night it is: a first jersey, or a big one. By jersey, starters only. */
+  named: Array<{ jersey: number; text: string }>
+}
+
+/** Full time. The winners have the middle, and the best man out there is up on somebody's shoulders. */
+export interface After {
+  mode: 'after'
+  winner: Side | null
+  star: { side: Side; jersey: number; text: string }
+}
+
 /** What the ground is being used for right now. */
 export type Show =
   | { mode: 'gate'; bronze: number; ibis: number }
   | { mode: 'lap' }
   | Sheet
+  | PlanOnGrass
+  | After
+  /** Between games: The Eight, as eight plinths on halfway, and how many of them you've filled. */
+  | { mode: 'series'; held: number }
   | { mode: 'shield'; winner: Side }
-  | { mode: 'match' }
+  /** `again` is a replay, so nobody runs out through the flames. */
+  | { mode: 'match'; again?: boolean }
 
 /** A shot at goal being lined up. `read` is asked once a frame, so what's drawn is what's judged. */
 export interface Tee {
@@ -90,6 +112,9 @@ const FLAME = [rgb('#fff1b8'), rgb('#f4c430'), rgb('#e8743b')]
 
 /** For these, it's the other mob enjoying themselves. */
 const THEIR_GAIN = new Set<MatchEvent['type']>(['SIN_BIN', 'SEND_OFF'])
+
+/** How far up a man is when he's sat on two others. */
+const SHOULDERS = 2.1
 
 const ATLAS = 512
 const CELL = 64
@@ -159,6 +184,10 @@ export class Ground {
   private insetTo = { right: 0, bottom: 0 }
   private slide = { x: 0, y: 0 }
   private cheer = 0
+  /** Chaired off: the man up there, the two underneath him, and how far up he is. */
+  private aloft: Man | null = null
+  private bearers: Man[] = []
+  private hoist = 0
   /** Somebody's still jogging into position. */
   private busy = false
   private raf = 0
@@ -234,13 +263,23 @@ export class Ground {
       this.scene = kickOffScene()
       this.hopTo = { QLD: 0, NSW: 0 }
     }
+    const winner = show.mode === 'shield' || show.mode === 'after' ? show.winner : null
     if (show.mode === 'gate') this.card('MAROON', 'QLD')
     // Nobody at Lang Park is holding that up for the Blues.
-    else if (show.mode === 'shield' && !(show.winner === 'NSW' && this.night?.venue === 'SUNCORP')) this.card(show.winner === 'QLD' ? 'QUEENSLAND' : 'NSW', show.winner)
-    else if (show.mode === 'shield') this.stunt.on = false
-    else if (was !== show.mode) this.stunt.on = false
+    else if (winner && !(winner === 'NSW' && this.night?.venue === 'SUNCORP')) this.card(winner === 'QLD' ? 'QUEENSLAND' : 'NSW', winner)
+    else if (winner || was !== show.mode) this.stunt.on = false
+    if (show.mode === 'after') {
+      if (winner) {
+        this.hopTo[winner] = 0.6
+        this.ribbon = winner
+      }
+      if (was !== 'after') this.hoist = 0
+    } else {
+      this.aloft = null
+      this.bearers = []
+    }
     if (was !== show.mode) this.flying = 1
-    if (show.mode === 'match' && was !== 'match') {
+    if (show.mode === 'match' && was !== 'match' && !show.again) {
       // Flames and flashbulbs as they run out.
       this.flash = 1
       if (!this.still) for (const x of [-46, -30, -14, 14, 30, 46]) this.flame(x, -36.5)
@@ -379,7 +418,8 @@ export class Ground {
     const wide = s.width * 0.56
     // Keep it all inside one deck. Split across two, nobody can read it.
     const rows = rowsOf(bowl)
-    const everyone = this.show_.mode === 'gate' || this.show_.mode === 'shield'
+    const theirs = side === home && share > 0.6
+    const everyone = this.show_.mode === 'gate' || this.show_.mode === 'shield' || (this.show_.mode === 'after' && theirs)
     const deck = rows.filter((r) => r.tier === (everyone ? bowl.tiers.length - 1 : 0))
     const fits = (deck.length - 3) / CARD_ROWS
     // As wide as the camera can see from where it'll be: close in behind a try, or up in the box.
@@ -392,7 +432,7 @@ export class Ground {
       s.scale = clamp((seen * 0.84) / wide, 0.8, fits)
       s.middle = 0
       s.stands = 1
-    } else if (side === home && share > 0.6) {
+    } else if (theirs) {
       s.scale = clamp(room / wide, 0.8, fits)
       s.middle = 0
       s.stands = 15
@@ -798,6 +838,9 @@ export class Ground {
     if (mode === 'gate' || mode === 'shield') return gateShot(t, aspect, this.still)
     if (this.show_.mode === 'sheet') return this.sheetView(this.show_).shot
     if (mode === 'lap') return lapShot(t, this.bowl.halfX, aspect)
+    if (mode === 'plan') return planShot(aspect)
+    if (mode === 'series') return plinthShot(t, aspect, this.still)
+    if (mode === 'after') return this.lapOfHonour(t, aspect)
     const e = this.event
     if (!e || e.type === 'HALF_TIME' || e.type === 'FULL_TIME') return this.still ? boxShot(0, 0, aspect) : e?.type === 'FULL_TIME' && e.score.qld !== e.score.nsw ? this.lapOfHonour(t, aspect) : lapShot(t, this.bowl.halfX, aspect)
     const age = (this.clock - this.changedAt) * this.rush
@@ -814,7 +857,7 @@ export class Ground {
   private lapOfHonour(t: number, aspect: number): Shot {
     if (this.stunt.stands === 2) return endShot(t, 1, aspect)
     if (this.stunt.stands === 8) return endShot(t, -1, aspect)
-    return gateShot(t, aspect, false)
+    return gateShot(t, aspect, this.still)
   }
 
   private teeSpot(): Vec3 {
@@ -841,10 +884,13 @@ export class Ground {
       const wasDown = m.limbs.lean > 1.1
       moveMan(m, dt, rush, still)
       if (!still && !wasDown && m.limbs.lean > 1.1 && m.pose === 'down') this.divots(m.x, m.z)
-      const jumping = !still && m.pose === 'joy'
+      const jumping = !still && m.pose === 'joy' && m !== this.aloft && !this.bearers.includes(m)
       m.hop = jumping ? Math.abs(Math.sin(this.clock * 6.4 + m.slot * 1.3)) * 0.55 : 0
     }
     moveMan(this.ref, dt, rush, still)
+    // Up he goes, once there's somebody under him.
+    const ready = !!this.aloft && [this.aloft, ...this.bearers].every((m) => Math.hypot(m.tx - m.x, m.tz - m.z) < 0.4)
+    this.hoist = still ? (ready ? 1 : 0) : clamp(this.hoist + (ready ? dt * 1.6 : -dt * 3), 0, 1)
 
     // The ball.
     const b = this.ball
@@ -942,11 +988,73 @@ export class Ground {
       this.ref.tx = 14
       this.ref.tz = 4
       this.ref.face = { x: -60, z: 0 }
-    } else if (show.mode === 'lap') {
+    } else if (show.mode === 'plan') {
+      const { QLD, NSW, ball } = planScene(show.plan, show.theirs)
+      for (const [side, marks] of [['QLD', QLD], ['NSW', NSW]] as const) {
+        this.men[side].forEach((m, i) => {
+          line(m, marks[i].x, marks[i].z, marks[i].pose, marks[i].facing ?? null)
+          m.number = i + 1
+        })
+      }
+      this.ref.tx = ball.x + 4
+      this.ref.tz = ball.z > 0 ? -27 : 27
+      this.ref.face = ball
+    } else if (show.mode === 'series') {
+      // Either side of what they're playing for.
+      const gap = tall ? 1.42 : 1.5
+      const out = tall ? 1.4 : 2
+      this.men.QLD.forEach((m, i) => line(m, -(out + (tall ? Math.floor(i / 2) * 1.5 : i * gap)), -8 - (tall ? (i % 2) * 2.4 : 0), 'stand', { x: -(out + i * gap), z: 90 }))
+      this.men.NSW.forEach((m, i) => line(m, out + (tall ? Math.floor(i / 2) * 1.5 : i * gap), -8 - (tall ? (i % 2) * 2.4 : 0), 'stand', { x: out + i * gap, z: 90 }))
+      this.ref.tx = 0
+      this.ref.tz = -8
+      this.ref.face = { x: 0, z: 90 }
+    } else if (show.mode === 'after') this.afterwards(show, line)
+    else if (show.mode === 'lap') {
       const s = kickOffScene()
       this.men.QLD.forEach((m, i) => line(m, s.QLD[i].x, s.QLD[i].z, 'stand', { x: 0, z: 0 }))
       this.men.NSW.forEach((m, i) => line(m, s.NSW[i].x, s.NSW[i].z, 'stand', { x: 0, z: 0 }))
     }
+  }
+
+  /** Full time, played out in front of whichever stand is singing. */
+  private afterwards({ winner, star }: After, line: (m: Man, x: number, z: number, pose: Man['pose'], face: { x: number; z: number } | null) => void): void {
+    // Across the picture, and out toward you.
+    const end = this.stunt.on ? (this.stunt.stands === 2 ? 1 : this.stunt.stands === 8 ? -1 : 0) : 0
+    const at = (across: number, near: number) => (end ? { x: end * (28 - near), z: across * end } : { x: across, z: 10 + near })
+    const put = (m: Man, across: number, near: number, pose: Man['pose'], look: [number, number] = [across, 80]) => {
+      const p = at(across, near)
+      line(m, p.x, p.z, pose, at(...look))
+    }
+    const slot = star.jersey <= 13 ? star.jersey - 1 : 12
+    const best = this.men[star.side][slot]
+    best.number = star.jersey
+    this.aloft = winner === star.side ? best : null
+    this.bearers = []
+    if (!winner) {
+      // Nothing in it, so there's nothing to do but shake hands.
+      for (const [side, near] of [['QLD', 1.1], ['NSW', -1.1]] as const) this.men[side].forEach((m, i) => put(m, (i - 6) * 1.8, near, 'stand', [(i - 6) * 1.8, -near]))
+      put(best, 0, 5, 'stand')
+    } else {
+      let k = 0
+      for (const m of this.men[winner]) {
+        if (m === best) put(m, 0, 3, 'joy')
+        else if (this.aloft && this.bearers.length < 2) {
+          put(m, this.bearers.length ? 1 : -1, 2.7, 'joy')
+          this.bearers.push(m)
+        } else {
+          put(m, (k % 2 ? 1 : -1) * (3.4 + Math.floor(k / 2) * 1.8), (k * 5) % 4, 'joy')
+          k++
+        }
+      }
+      this.men[flip(winner)].forEach((m, i) => {
+        if (m === best) put(m, 0, 6, 'stand')
+        else put(m, (i % 2 ? 1 : -1) * (15 + i * 1.7), 1 + ((i * 5) % 4), 'gutted')
+      })
+    }
+    const ref = at(-1.5, -9)
+    this.ref.tx = ref.x
+    this.ref.tz = ref.z
+    this.ref.face = at(0, 80)
   }
 
   /** Everything made of boxes, plus shadows and numbers. */
@@ -975,7 +1083,7 @@ export class Ground {
       if (m.hidden) continue
       const has = !!this.holder && this.holder.side === m.side && this.holder.slot === m.slot && !this.pass && this.show_.mode === 'match' && !this.tee
         || show.mode === 'sheet' && m.side === 'QLD' && m.slot === show.kicker
-      const { at, right, up, out } = pushMan(boxes, m, { mud: m.side === 'REF' ? 0 : mud, ball: has })
+      const { at, right, up, out } = pushMan(boxes, m, { mud: m.side === 'REF' ? 0 : mud, ball: has, y: this.lift(m) })
       this.shadow(m.x, m.z, MAN_SCALE, 0.17)
       if (m.side !== 'REF' && m.number > 0) this.number(m.number, at, right, up, out, m.side === 'QLD' ? GOLD : NAVY)
     }
@@ -992,6 +1100,8 @@ export class Ground {
       if (!still) this.toad(now)
     }
     if (show.mode === 'sheet') this.pegs(show, t)
+    if (show.mode === 'plan') this.chalk(show)
+    if (show.mode === 'series') this.theEight(show.held, t)
     if (show.mode === 'shield') this.shield(show.winner, t)
     if (this.tee) this.kick(now)
 
@@ -1041,6 +1151,72 @@ export class Ground {
     const v = Math.floor(n / 8) * CELL
     // Seen from behind, his right is your right.
     quad(this.numbers, p(-1, 1), p(1, 1), p(1, -1), p(-1, -1), [u / ATLAS, v / ATLAS, (u + CELL) / ATLAS, (v + CELL) / ATLAS], [...col, 1])
+  }
+
+  private lift(m: Man): number {
+    return m === this.aloft ? this.hoist * SHOULDERS : 0
+  }
+
+  /** The whiteboard, on the grass: where the ball's going, and what the line does when they've got it. */
+  private chalk(show: PlanOnGrass): void {
+    const { ball, runs, wall } = planScene(show.plan, show.theirs)
+    for (const run of runs) this.arrow(run, 1.5, [0.96, 0.77, 0.19, 0.82])
+    for (const mark of wall) this.arrow(mark, 0.9, [0.99, 0.97, 0.93, 0.6], show.plan.defence !== 'HOLD')
+    pushBall(this.boxes, ball.x, 0.5, ball.z, 0.4, 1.2)
+    this.blob(ball.x, ball.z, 0.6, 0.35)
+  }
+
+  /** A stroke along the ground, with a point on the end of it. */
+  private arrow(path: Array<{ x: number; z: number }>, w: number, col: [number, number, number, number], head = true): void {
+    const y = 0.05
+    path.slice(1).forEach((b, i) => {
+      const a = path[i]
+      const l = Math.hypot(b.x - a.x, b.z - a.z) || 1
+      const ux = (b.x - a.x) / l
+      const uz = (b.z - a.z) / l
+      const s = w / 2
+      quad(this.flats, [a.x - uz * s, y, a.z + ux * s], [a.x + uz * s, y, a.z - ux * s], [b.x + uz * s, y, b.z - ux * s], [b.x - uz * s, y, b.z + ux * s], PLAIN, col)
+      if (!head || i < path.length - 2) return
+      const tip: Vec3 = [b.x + ux * w * 2, y, b.z + uz * w * 2]
+      quad(this.flats, [b.x - uz * w * 1.4, y, b.z + ux * w * 1.4], [b.x + uz * w * 1.4, y, b.z - ux * w * 1.4], tip, tip, PLAIN, col)
+    })
+  }
+
+  /**
+   * Eight straight, 2006 to 2013. There's a plinth on halfway for every one of them, and a shield on each
+   * you've matched. The next empty one is lit.
+   */
+  private theEight(held: number, t: number): void {
+    const { boxes } = this
+    const tall = this.aspect() < 0.85
+    for (let i = 0; i < 8; i++) {
+      const [x, z] = tall ? [((i % 4) - 1.5) * 3.1, i < 4 ? 8 : 13] : [(i - 3.5) * 4.1, 9]
+      const on = i < held
+      boxes.box(x, 0.7, z, 1.7, 1.4, 1.7, rgb('#8b7f86'))
+      boxes.box(x, 1.45, z, 2, 0.18, 2, on ? GOLD : rgb('#b3a7ac'), on ? 1.5 : 1)
+      this.number(i + 1, [x, 0.75, z + 0.86], [1.6, 0, 0], [0, 1.6, 0], [0, 0, 1], on ? GOLD : NAVY)
+      this.shadow(x, z, 1.3, 0.14)
+      if (on) this.plaque(x, 1.6, z, 0.62)
+      else if (i === held) {
+        const r = 1.75 + (this.still ? 0 : Math.sin(t * 3) * 0.1)
+        for (let k = 0; k < 14; k++) {
+          const a = (k / 14) * Math.PI * 2 + t * 0.5
+          boxes.box(x + Math.cos(a) * r, 0.1, z + Math.sin(a) * r, 0.24, 0.1, 0.24, GOLD, 2)
+        }
+      }
+    }
+  }
+
+  /** The shield itself: timber, a silver boss and the little plates round the edge. `y` is its foot. */
+  private plaque(x: number, y: number, z: number, s: number): void {
+    const { boxes } = this
+    const at = (up: number) => y + (up + 0.5) * s
+    ;[2, 2.3, 2.3, 2.3, 2.2, 1.9, 1.5, 0.9].forEach((w, r) => {
+      boxes.box(x, at(1.9 - r * 0.32), z, w * s, 0.32 * s, 0.24 * s, rgb('#5b3216'))
+      if (w > 1) boxes.box(x, at(1.9 - r * 0.32), z + 0.08 * s, (w - 0.4) * s, 0.32 * s, 0.22 * s, rgb('#8a5226'))
+    })
+    boxes.box(x, at(1), z + 0.16 * s, 0.95 * s, 0.95 * s, 0.22 * s, rgb('#e8edf2'), 1.95)
+    for (const [dx, dy] of [[-0.85, 1.6], [0.85, 1.6], [-0.85, 0.8], [0.85, 0.8], [-0.5, 0.1], [0.5, 0.1]]) boxes.box(x + dx * s, at(dy), z + 0.14 * s, 0.2 * s, 0.2 * s, 0.24 * s, GOLD, 1.95)
   }
 
   /** Jerseys nobody's wearing yet, laid out on the grass, and how each edge is looking. */
@@ -1146,17 +1322,8 @@ export class Ground {
   }
 
   private shield(winner: Side, t: number): void {
-    const { boxes } = this
     const won = this.men[winner][6]
-    const y = 3.75 + (this.still ? 0 : (Math.sin(t * 2.6) + 1) * 0.18)
-    const z = won.z + 0.4
-    const x = won.x
-    ;[2, 2.3, 2.3, 2.3, 2.2, 1.9, 1.5, 0.9].forEach((w, r) => {
-      boxes.box(x, y + 1.9 - r * 0.32, z, w, 0.32, 0.24, rgb('#5b3216'))
-      if (w > 1) boxes.box(x, y + 1.9 - r * 0.32, z + 0.08, w - 0.4, 0.32, 0.22, rgb('#8a5226'))
-    })
-    boxes.box(x, y + 1, z + 0.16, 0.95, 0.95, 0.22, rgb('#e8edf2'), 1.95)
-    for (const [dx, dy] of [[-0.85, 1.6], [0.85, 1.6], [-0.85, 0.8], [0.85, 0.8], [-0.5, 0.1], [0.5, 0.1]]) boxes.box(x + dx, y + dy, z + 0.14, 0.2, 0.2, 0.24, GOLD, 1.95)
+    this.plaque(won.x, 3.25 + (this.still ? 0 : (Math.sin(t * 2.6) + 1) * 0.18), won.z + 0.4, 1)
     if (!this.still && this.bits.length < 220 && Math.random() < 0.5) this.paper(winner, 6)
   }
 
@@ -1248,14 +1415,17 @@ export class Ground {
   private tag(view: Mat4): void {
     const tags: Tag[] = []
     const e = this.event
-    const name = (who: Who, text: string, below: boolean) => {
-      const m = this.men[who.side][who.slot]
-      const y = below ? -0.2 : 3.3 + (m.limbs.drop < -0.5 ? -1 : 0)
+    const hang = (m: Man, side: Side, text: string, below = false) => {
+      const y = below ? -0.2 : 3.3 + this.lift(m) + (m === this.aloft ? 0.5 : 0) + (m.limbs.drop < -0.5 ? -1 : 0)
       const p = [0, 1, 3].map((r) => view[r] * m.x + view[4 + r] * y + view[8 + r] * m.z + view[12 + r])
       if (p[2] <= 0) return
-      tags.push({ text: text.split(/\s+/).at(-1) ?? text, side: who.side, below, x: (p[0] / p[2]) * 0.5 + 0.5, y: 0.5 - (p[1] / p[2]) * 0.5 })
+      tags.push({ text, side, below, x: (p[0] / p[2]) * 0.5 + 0.5, y: 0.5 - (p[1] / p[2]) * 0.5 })
     }
-    if (e && this.show_.mode === 'match' && !this.tee) {
+    const name = (who: Who, text: string, below: boolean) => hang(this.men[who.side][who.slot], who.side, text.split(/\s+/).at(-1) ?? text, below)
+    const show = this.show_
+    if (show.mode === 'plan') for (const n of show.named) hang(this.men.QLD[n.jersey - 1], 'QLD', n.text)
+    if (show.mode === 'after') hang(this.men[show.star.side][show.star.jersey <= 13 ? show.star.jersey - 1 : 12], show.star.side, show.star.text)
+    if (e && show.mode === 'match' && !this.tee) {
       const away = e.decision?.away
       if (this.scene.duel && away) {
         // Whoever's higher up the screen is named over his head, the other at his boots, so they never cross.

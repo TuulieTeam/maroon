@@ -1,0 +1,382 @@
+/* Either side of a match. The ground's the page, and the window never scrolls: only the drawer does. */
+.scene {
+  height: 100vh;
+  height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.scene [hidden] {
+  display: none;
+}
+
+/* No ground to draw: a painted one, the same size. */
+.scene-flat {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+}
+
+.scene-upper {
+  container: upper / size;
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+}
+
+.scene-top {
+  display: flex;
+  align-items: center;
+  gap: 8px 14px;
+  padding: 8px 16px 22px;
+  background: linear-gradient(180deg, rgba(18, 3, 8, 0.92), rgba(18, 3, 8, 0.6) 65%, transparent);
+}
+
+.scene-title {
+  flex: 1;
+  min-width: 0;
+  line-height: 1.1;
+}
+
+.scene-title h1 {
+  margin: 0;
+  color: var(--gold);
+  font-size: var(--fs-title);
+  line-height: 1;
+}
+
+.scene-title h1.loss {
+  color: #a9d3f7;
+}
+
+.scene-title p {
+  margin: 0;
+}
+
+.scene-lower {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 0 16px 8px;
+}
+
+.scene-caption {
+  max-width: 46em;
+  padding: 6px 16px 9px;
+  background: rgba(18, 3, 8, 0.82);
+  border-left: 6px solid var(--gold);
+  font-size: var(--fs-read);
+  line-height: 1.2;
+}
+
+.scene-caption p {
+  margin: 0;
+}
+
+.scene-row {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 8px 16px;
+  padding: 6px 16px 14px;
+}
+
+.scene-tabs,
+.scene-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.scene-actions {
+  justify-content: flex-end;
+}
+
+.scene-tabs .hud-btn {
+  padding-inline: 14px;
+}
+
+.scene-tabs .hud-btn[aria-expanded='true'] {
+  background: var(--maroon);
+  border-color: var(--gold);
+  color: var(--gold);
+}
+
+.scene-actions > .btn-primary,
+.scene-actions > .btn-ghost {
+  min-height: 48px;
+  padding-block: 4px 6px;
+}
+
+.scene-actions > .btn-ghost {
+  background: rgba(31, 10, 18, 0.88);
+}
+
+/* ---- What's in the box ---- */
+.scene-drawer {
+  position: absolute;
+}
+
+.scene-drawer.wide {
+  left: 0;
+  width: auto;
+  border-left: 0;
+  border-bottom: 4px solid var(--gold);
+}
+
+.scene-drawer-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 6px 6px 6px 16px;
+  background: var(--surface-2);
+  color: var(--gold);
+  font-size: var(--fs-heading);
+}
+
+.scene-drawer .drawer-body:not([hidden]) {
+  display: block;
+}
+
+:is(.scene-drawer .drawer-body:not(:has(.drawer-cols)), .drawer-cols) > * {
+  max-width: none;
+  margin: 0 0 12px;
+}
+
+:is(.scene-drawer .drawer-body:not(:has(.drawer-cols)), .drawer-cols) > :last-child {
+  margin-bottom: 0;
+}
+
+/* As many columns as fit, like a paper. Long lists run on into the next one, but no entry is cut in half. */
+@media (min-width: 900px) {
+  .drawer-cols {
+    columns: 400px;
+    column-gap: 16px;
+  }
+
+  .drawer-cols > *,
+  .drawer-cols li,
+  .drawer-cols .player-table,
+  .drawer-cols .feat-card {
+    break-inside: avoid;
+  }
+
+  .drawer-cols > :is(.feat-cabinet, .scenario-browser, .news-wire, .broadcast-panel, .player-tables) {
+    overflow: visible;
+    break-inside: auto;
+    box-decoration-break: clone;
+  }
+
+  .drawer-cols :is(.feat-grid, .player-tables) {
+    display: block;
+  }
+
+  .drawer-cols .player-table + .player-table {
+    margin-top: 12px;
+  }
+
+  .drawer-cols .feat-card + .feat-card {
+    margin-top: 8px;
+  }
+}
+
+@media (min-width: 1001px) {
+  .scene-open .scene-top,
+  .scene-open .scene-lower {
+    margin-right: 440px;
+  }
+}
+
+@media (max-width: 1100px) {
+  .scene-row {
+    flex-direction: column;
+    align-items: stretch;
+  }
+}
+
+@media (max-width: 700px) {
+  .scene-top {
+    flex-wrap: wrap;
+    padding: 6px 8px 16px;
+  }
+
+  .scene-lower {
+    gap: 4px;
+    padding: 0 8px 4px;
+  }
+
+  .scene-caption {
+    padding: 4px 10px 6px;
+    font-size: var(--fs-body);
+  }
+
+  .scene-row {
+    padding: 4px 8px 8px;
+  }
+
+  .scene-tabs {
+    gap: 4px;
+  }
+
+  .scene-tabs .hud-btn {
+    flex: 1 0 auto;
+    min-height: 44px;
+    padding-inline: 4px;
+    font-size: var(--fs-body);
+  }
+
+  .scene-actions > :is(.btn-primary, .btn-ghost) {
+    flex: 1 1 auto;
+    padding-inline: 12px;
+  }
+}
+
+/* No room for it at the side: up from the bottom instead. */
+@media (max-width: 1000px) {
+  .scene-drawer,
+  .scene-drawer.wide {
+    inset: auto 0 0;
+    width: auto;
+    height: 72%;
+    border-width: 4px 0 0;
+    border-top: 4px solid var(--gold);
+  }
+
+  .scene-drawer.wide {
+    height: 100%;
+  }
+
+  .scene-drawer .drawer-body {
+    padding: 8px;
+  }
+
+  /* It's up over these, so they're out of the way of the keyboard too. */
+  .scene:is(.scene-open, .scene-wide) .scene-lower {
+    visibility: hidden;
+  }
+}
+
+.scene-wide :is(.scene-lower, .scene-top) {
+  visibility: hidden;
+}
+
+/* A phone on its side has no height to spare. */
+@media (max-height: 480px) {
+  .scene-open .scene-top {
+    visibility: hidden;
+  }
+
+  .scene-top {
+    padding-block: 2px 8px;
+  }
+
+  .scene-row {
+    flex-direction: row;
+    padding-block: 2px 4px;
+  }
+
+  .scene-tabs .hud-btn,
+  .scene-actions > * {
+    min-height: 44px;
+    padding-inline: 8px;
+    font-size: var(--fs-body);
+  }
+
+  .scene-drawer,
+  .scene-drawer.wide {
+    height: 100%;
+  }
+}
+
+/* On a phone every line counts, so the panels sit closer together than they do on a page of their own. */
+@media (max-width: 700px) {
+  .scene-drawer-head {
+    padding: 2px 2px 2px 12px;
+  }
+
+  .scene-drawer .drawer-body > *,
+  .scene-drawer .drawer-cols > * {
+    margin-bottom: 8px;
+  }
+
+  .scene-drawer :is(.broadcast-line, .gus-body p, .press-a, .press-q, .news-wire-text, .back-page-standfirst, .pregame-scout) {
+    line-height: 1.22;
+  }
+
+  .scene-drawer .broadcast-row {
+    padding: 7px 12px 9px;
+  }
+
+  .scene-drawer .broadcast-speaker {
+    margin-bottom: 0;
+  }
+
+  .scene-drawer :is(.feat-cabinet, .scenario-browser, .the-chase, .honours, .career, .news-wire, .club-report) {
+    padding: 8px 10px;
+  }
+
+  .scene-drawer .feat-grid,
+  .scene-drawer .chase-list,
+  .scene-drawer .scenario-list {
+    gap: 4px;
+  }
+
+  .scene-drawer .feat-shelf {
+    margin-top: 8px;
+  }
+
+  .scene-drawer .feat-shelf-head {
+    margin-bottom: 2px;
+  }
+
+  .scene-drawer .feat-card,
+  .scene-drawer .chase-row {
+    display: flex;
+    flex-flow: row wrap;
+    align-items: baseline;
+    gap: 0 8px;
+    padding: 3px 8px 5px;
+  }
+
+  .scene-drawer :is(.feat-line, .feat-date) {
+    margin-top: 0;
+    line-height: 1.15;
+  }
+
+  .scene-drawer .feat-line {
+    flex: 1 1 60%;
+  }
+
+  .scene-drawer .scenario-row {
+    flex-direction: row;
+    align-items: center;
+    padding: 4px 4px 6px 10px;
+  }
+
+  .scene-drawer .scenario-row-play {
+    align-self: center;
+  }
+
+  .scene-drawer .player-table :is(th, td) {
+    padding-block: 2px;
+    line-height: 1.25;
+  }
+
+  .scene-drawer .live-stat-row {
+    padding-block: 1px 2px;
+  }
+
+  .scene-drawer .potm-card {
+    padding: 8px 12px 10px;
+  }
+
+  .scene-drawer .honours-lists li,
+  .scene-drawer .career-hof-item {
+    padding-block: 2px 4px;
+  }
+}

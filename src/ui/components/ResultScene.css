@@ -1,0 +1,186 @@
+.result .scene-top {
+  flex-direction: column;
+  gap: 4px;
+  padding-bottom: 28px;
+  background: linear-gradient(180deg, rgba(18, 3, 8, 0.92), rgba(18, 3, 8, 0.72) 82%, transparent);
+  text-align: center;
+}
+
+.result-verdict {
+  margin: 0;
+  color: var(--gold);
+  font-size: 2rem;
+  line-height: 1;
+  text-transform: uppercase;
+}
+
+.result.loss .result-verdict {
+  color: #a9d3f7;
+}
+
+.result.draw .result-verdict {
+  color: var(--text);
+}
+
+.result-score {
+  display: flex;
+  font-size: var(--fs-heading);
+  border-bottom: 4px solid var(--gold);
+}
+
+.result-score span {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 0 16px 4px;
+  background: var(--maroon);
+  color: var(--gold);
+}
+
+.result-score .nsw {
+  background: var(--blue-deep);
+  color: #a9d3f7;
+}
+
+.result-score b {
+  min-width: 2ch;
+  color: var(--text);
+  font-size: 2.9rem;
+  font-weight: 400;
+  line-height: 1;
+}
+
+.result-note,
+.result-flavour {
+  margin: 0;
+  line-height: 1.15;
+}
+
+.result-note {
+  color: var(--text-dim);
+  font-size: var(--fs-sub);
+}
+
+.result .scene-top .series-scoreboard {
+  width: min(100%, 420px);
+  margin-top: 2px;
+}
+
+.result-facts {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 2px 18px;
+  line-height: 1.15;
+}
+
+.result-facts strong {
+  width: 100%;
+  color: var(--gold);
+  font-weight: 400;
+  font-size: var(--fs-read);
+}
+
+.result-feat {
+  margin: 0;
+  padding: 4px 14px 6px;
+  background: var(--gold);
+  color: var(--bg);
+  font-size: var(--fs-read);
+  line-height: 1.1;
+}
+
+.result .scene-caption:has(.nsw) {
+  border-left-color: var(--blue);
+}
+
+.result-moment b {
+  color: var(--gold);
+  font-weight: 400;
+}
+
+.result-moment.nsw b {
+  color: #a9d3f7;
+}
+
+/* The replay sits in the same frame, with the score where the score goes. */
+.replay-top {
+  display: block;
+  padding: 0;
+  background: none;
+}
+
+.scene > .replay-top ~ .scene-row {
+  margin-top: auto;
+}
+
+.replay-top ~ .pitch {
+  width: min(100%, (100dvh - 260px) * 2.05);
+  margin: 12px auto 0;
+}
+
+.replay-top ~ .scene-row .scene-actions {
+  flex-wrap: nowrap;
+}
+
+@media (max-width: 700px) {
+  .result-verdict {
+    font-size: var(--fs-title);
+  }
+
+  .result-score b {
+    font-size: 2.1rem;
+  }
+
+  .result .scene-top {
+    flex-wrap: nowrap;
+    gap: 2px;
+  }
+
+  .result-flavour,
+  .result-facts {
+    font-size: var(--fs-label);
+  }
+}
+
+@media (max-height: 480px) {
+  .result .scene-top {
+    flex-flow: row wrap;
+    justify-content: center;
+    gap: 0 12px;
+    padding-bottom: 6px;
+  }
+
+  .result-score b {
+    font-size: 1.6rem;
+  }
+
+  .result-verdict {
+    font-size: var(--fs-heading);
+  }
+
+  .result-flavour {
+    display: none;
+  }
+}
+
+/* Not much height: the series goes on one line, so the men get the room. */
+@container upper (max-height: 640px) {
+  .result .scene-top .series-scoreboard {
+    width: auto;
+    padding: 2px 6px;
+    gap: 0;
+  }
+
+  .result .series-pip,
+  .hub .series-pip {
+    flex-direction: row;
+    justify-content: center;
+    gap: 8px;
+    padding: 0 8px 2px;
+  }
+
+  .result .scene-top .series-line {
+    display: none;
+  }
+}

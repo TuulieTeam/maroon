@@ -1,78 +1,32 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
-import type { MatchResult, Venue } from '../../engine'
-import { highlights } from '../../match/highlights'
+import { useEffect, useRef } from 'react'
 import { blueCrowdAt } from '../crowd'
-import { MatchSound, loadMuted } from '../sound'
+import { useGround } from '../ground/useGround'
+import type { Replay } from '../hooks/useReplay'
+import type { Venue } from '../../engine'
+import { Icon } from './Icon'
 import { PitchView } from './PitchView'
+import { Scoreboard } from './Scoreboard'
 import './Highlights.css'
 
-/** The tries again, because you'd watch them again. */
-export function Highlights({ result, venue, wet = false }: { result: MatchResult; venue: Venue | undefined; wet?: boolean }) {
-  const clips = useMemo(() => highlights(result), [result])
-  const [at, setAt] = useState<{ clip: number; frame: number } | null>(null)
-  const sound = useRef<MatchSound | null>(null)
-  const blueCrowd = blueCrowdAt(venue)
-  const clip = at ? clips[at.clip] : null
-  const event = at && clip ? clip.events[at.frame] : null
-
-  useEffect(() => () => sound.current?.stop(), [])
-
+/** Every score worth watching again. Press one and it happens again, right where it happened. */
+export function Highlights({ replay }: { replay: Replay }) {
+  // Back to the one you were watching, not to the top of the page.
+  const listRef = useRef<HTMLOListElement>(null)
+  const watched = useRef<number | null>(null)
   useEffect(() => {
-    if (!event || !at || !clip) return
-    sound.current?.play(event)
-    const last = at.frame === clip.events.length - 1
-    const t = window.setTimeout(
-      () => {
-        if (!last) setAt({ clip: at.clip, frame: at.frame + 1 })
-        else if (at.clip < clips.length - 1) setAt({ clip: at.clip + 1, frame: 0 })
-        else {
-          sound.current?.stop()
-          sound.current = null
-          setAt(null)
-        }
-      },
-      last ? 2900 : 950,
-    )
-    return () => window.clearTimeout(t)
-  }, [event, at, clip, clips])
-
-  if (clips.length === 0) return null
-
-  const watch = (index: number) => {
-    if (!sound.current) {
-      sound.current = new MatchSound(blueCrowd)
-      sound.current.start(loadMuted(), wet)
-    }
-    setAt({ clip: index, frame: 0 })
-  }
-
+    if (replay.at === null && watched.current !== null) listRef.current?.querySelectorAll('button')[watched.current]?.focus({ preventScroll: true })
+    watched.current = replay.at
+  }, [replay.at])
   return (
     <section className="highlights" aria-labelledby="highlights-title">
       <div className="highlights-head">
         <h2 id="highlights-title">Highlights</h2>
-        <button
-          type="button"
-          className="btn-ghost"
-          onClick={() => {
-            if (!at) return watch(0)
-            sound.current?.stop()
-            sound.current = null
-            setAt(null)
-          }}
-        >
-          {at ? 'Stop' : 'Watch them all'}
-        </button>
+        <button type="button" className="btn-ghost" onClick={() => replay.watch(0)}>Watch them all</button>
       </div>
-      {event && (
-        <>
-          <PitchView event={event} speed={1} venueName={venue?.stadium ?? ''} blueCrowd={blueCrowd} wet={wet} />
-          <p className="highlights-call">{event.commentary}</p>
-        </>
-      )}
-      <ol className="highlights-list">
-        {clips.map((c, i) => (
+      <ol ref={listRef} className="highlights-list">
+        {replay.clips.map((c, i) => (
           <li key={c.events.at(-1)!.seq}>
-            <button type="button" className={c.side.toLowerCase()} aria-current={at?.clip === i || undefined} onClick={() => watch(i)}>
+            <button type="button" className={c.side.toLowerCase()} onClick={() => replay.watch(i)}>
               <span>{c.minute}′</span>
               <span>
                 {c.name}
@@ -86,5 +40,38 @@ export function Highlights({ result, venue, wet = false }: { result: MatchResult
         ))}
       </ol>
     </section>
+  )
+}
+
+/** What's over the grass while one's on: the score as it was, the call, and a way out. */
+export function ReplayView({ replay, venue, wet }: { replay: Replay; venue: Venue | undefined; wet: boolean }) {
+  const { clips, at, event, watch, stop } = replay
+  const ground = useGround()
+  const stopRef = useRef<HTMLButtonElement>(null)
+  useEffect(() => {
+    stopRef.current?.focus({ preventScroll: true })
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') stop()
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [stop])
+  if (at === null || !event) return null
+  return (
+    <>
+      <header className="scene-top replay-top">
+        <Scoreboard current={event} />
+      </header>
+      {!ground && <PitchView event={event} speed={1} venueName={venue?.stadium ?? ''} blueCrowd={blueCrowdAt(venue)} wet={wet} />}
+      <footer className="scene-row">
+        <p className={`live-caption ${event.type === 'TRY' ? 'try' : ''} ${event.side.toLowerCase()}`} role="status">{event.commentary}</p>
+        <div className="scene-actions">
+          <button ref={stopRef} type="button" className="hud-btn" onClick={stop}>Stop</button>
+          {at < clips.length - 1 && (
+            <button type="button" className="hud-btn" aria-label="Next one" title="Next one" onClick={() => watch(at + 1)}><Icon name="next" /></button>
+          )}
+        </div>
+      </footer>
+    </>
   )
 }

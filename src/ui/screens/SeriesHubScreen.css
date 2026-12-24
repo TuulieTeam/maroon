@@ -1,62 +1,33 @@
-.hub-screen {
-  display: flex;
-  flex-direction: column;
-  gap: 18px;
-  max-width: var(--content-narrow);
+/* Room for the score so far beside the name of the show. */
+.hub .scene-top .series-scoreboard {
+  width: min(46vw, 620px);
+  padding: 4px 10px 6px;
+  gap: 4px;
+  background: none;
+  border: 0;
+  box-shadow: none;
 }
 
-.hub-menu {
-  align-self: flex-end;
-  margin-bottom: -54px;
-  z-index: 1;
+.hub-facing {
+  padding: 12px 14px;
+  background: var(--surface);
+  border: 1px solid var(--surface-line);
 }
 
-.hub-header {
-  text-align: center;
-}
-
-.hub-kicker {
-  font-size: var(--fs-label);
-  text-transform: uppercase;
-  letter-spacing: var(--track-2);
-  color: var(--text-dim);
-}
-
-.hub-title {
-  font-size: 1.6rem;
-  font-weight: 700;
-  margin-top: 6px;
-  line-height: 1.1;
-}
-
-/* The decided-shield headline is the emotional climax — give it more presence than the
-   "THE SERIES" interstitial so a result outscales an in-progress hub. (Silkscreen runs wide, so
-   the long winner strings wrap; keep the line-height comfortable for that.) */
-.hub-title.is-final {
-  font-size: 1.85rem;
-  line-height: 1.2;
-}
-
-.hub-title.win {
-  color: var(--gold);
-}
-.hub-title.loss {
-  color: var(--blue-text);
-}
-
-/* Who the drawn Blues side is this series — a muted caption with the enemy named in Blues colour. */
 .hub-opponent {
-  text-align: center;
-  font-size: var(--fs-body);
-  line-height: 1.45;
-  color: var(--text-dim);
-  max-width: 52ch;
-  margin: -4px auto 0;
+  margin: 0;
+  line-height: 1.35;
 }
 
-.hub-opponent strong {
-  color: var(--blue-text);
-  font-weight: 700;
+.hub-opponent strong,
+.hub .scene-caption strong {
+  color: #a9d3f7;
+  font-weight: 400;
+}
+
+.hub-grudge {
+  margin: 6px 0 0;
+  color: #ff8a78;
 }
 
 /* The build stamp — service workers auto-update, and this answers "are we on the same drop?". */
@@ -65,16 +36,6 @@
   text-align: center;
   font-size: var(--fs-fine);
   color: var(--text-faint);
-}
-
-/* The grudge — a returning nemesis called out under the opponent line. Reads like a threat. */
-.hub-grudge {
-  text-align: center;
-  font-size: var(--fs-body);
-  font-weight: 700;
-  color: var(--bad);
-  margin: -8px auto 0;
-  max-width: 52ch;
 }
 
 .hub-mvp {
@@ -110,14 +71,25 @@
   color: var(--text-dim);
 }
 
-.hub-actions {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  align-items: center;
+@media (max-width: 700px) {
+  .hub .scene-top .series-scoreboard {
+    order: 3;
+    width: 100%;
+    padding: 0;
+  }
 }
 
-.hub-actions .btn-primary,
-.hub-actions .btn-ghost {
-  min-width: 280px;
+@media (max-height: 480px) {
+  .hub .series-upcoming {
+    display: none;
+  }
+
+  .hub .scene-top {
+    flex-wrap: nowrap;
+  }
+
+  .hub .scene-top .series-scoreboard {
+    order: 0;
+    width: 50vw;
+  }
 }
