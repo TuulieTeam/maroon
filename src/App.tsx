@@ -22,6 +22,7 @@ import { useBook } from './legends/useBook'
 import { isWet } from './match/weather'
 import type { FeatMint, NearMiss } from './feats'
 import { useFeats } from './feats/useFeats'
+import { useStage } from './ui/ground/useGround'
 import { buildScenarioSetup, scenarioChallenge } from './scenarios'
 import type { ScenarioDef } from './scenarios'
 import { useScenarios } from './scenarios/useScenarios'
@@ -98,6 +99,8 @@ function lineupIds(team: SelectedTeam): Record<Position, string> {
   }
   return map
 }
+
+const LAP = { mode: 'lap' } as const
 
 export default function App() {
   // The dynasty owns the calendar: it adopts the live series as year one on first run, resolves the
@@ -609,6 +612,12 @@ export default function App() {
     if (state.status === 'complete' && state.seriesWinner) seasons.push(state)
     return shieldStreak(seasons)
   }, [careerSummary, state])
+
+  // The ground's always there, behind the paperwork too. The title and the match say what they need of it themselves.
+  const oneOff = phase.startsWith('gauntlet') ? gauntlet : phase.startsWith('daily') ? daily.challenge : null
+  const venue = phase.startsWith('scenario-') && activeScenario ? scenarioChallenge(activeScenario).venue : (oneOff?.venue ?? currentContext.venue)
+  const wet = oneOff ? isWet(oneOff.seed, venue.id) : !phase.startsWith('scenario') && isWet(gameSeed(state.rootSeed, state.currentGame), venue.id)
+  useStage(venue, wet, phase === 'title' || phase.endsWith('live') ? null : LAP)
 
   if (phase === 'offseason' && offseasonReport) {
     return <OffseasonScreen report={offseasonReport} board={boardOutcome} book={book} onContinue={handleBeginYear} />

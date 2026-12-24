@@ -1,9 +1,17 @@
+/* Everything sits along the bottom, on the grass in front of the sides. The top belongs to the crowd. */
 .title-screen {
   min-height: 100vh;
+  min-height: 100dvh;
   display: flex;
   flex-direction: column;
   align-items: center;
-  padding-bottom: 32px;
+  justify-content: flex-end;
+  padding: 0 16px 20px;
+}
+
+.title-screen.flat {
+  justify-content: flex-start;
+  padding-inline: 0;
 }
 
 .title-canvas {
@@ -17,9 +25,13 @@
 
 .title-body {
   width: 100%;
-  max-width: 640px;
-  padding: 20px 20px 0;
+  max-width: 1080px;
   text-align: center;
+}
+
+.title-screen.flat .title-body {
+  max-width: 680px;
+  padding: 20px 20px 0;
 }
 
 .title-name {
@@ -31,27 +43,33 @@
 }
 
 .title-line {
-  margin: 18px 0 20px;
+  width: max-content;
+  max-width: 100%;
+  margin: 0 auto 10px;
+  padding: 0 12px 2px;
+  background: rgba(18, 3, 8, 0.74);
   font-size: var(--fs-read);
   color: var(--text);
 }
 
 .title-menu {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 12px;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
 }
 
 .title-menu button {
   display: flex;
+  flex: 1 1 150px;
   flex-direction: column;
   gap: 2px;
-  padding: 12px 16px;
+  padding: 6px 14px 9px;
   text-align: left;
+  line-height: 1.15;
   color: var(--text);
-  background: var(--surface);
+  background: rgba(31, 10, 18, 0.9);
   border: 2px solid var(--surface-line);
-  box-shadow: var(--pixel-shadow);
 }
 
 .title-menu button:hover {
@@ -69,9 +87,11 @@
 }
 
 .title-menu .title-main {
-  grid-column: 1 / -1;
+  flex: 0 1 460px;
+  margin-inline: calc((100% - 460px) / 2);
   align-items: center;
-  padding: 16px;
+  padding: 12px 24px 14px;
+  text-align: center;
   background: var(--maroon);
   border-color: var(--gold);
 }
@@ -90,7 +110,7 @@
 }
 
 .title-help {
-  margin: 20px 0 0;
+  margin: 10px 0 0;
   padding: 16px 20px 16px 40px;
   text-align: left;
   background: var(--surface);
@@ -104,4 +124,24 @@
 
 .title-help strong {
   color: var(--text);
+}
+
+@media (max-width: 700px) {
+  .title-screen {
+    padding: 0 8px 8px;
+  }
+
+  .title-line {
+    line-height: 1.2;
+    padding-block: 2px 5px;
+  }
+
+  .title-menu .title-main {
+    flex-basis: 100%;
+    margin-inline: 0;
+  }
+
+  .title-menu span {
+    font-size: var(--fs-body);
+  }
 }

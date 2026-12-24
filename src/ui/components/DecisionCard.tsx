@@ -17,9 +17,7 @@ export function DecisionCard({ decision, onChoose: choose }: { decision: Decisio
 
   useEffect(() => {
     ref.current?.focus({ preventScroll: true })
-    // With a man in the clear, half the clue is on the pitch. LiveMatchScreen frames the two together.
-    if (!decision.away) ref.current?.scrollIntoView({ block: 'nearest' })
-  }, [decision.away])
+  }, [])
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {

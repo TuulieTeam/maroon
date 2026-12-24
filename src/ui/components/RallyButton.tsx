@@ -26,23 +26,12 @@ export function RallyButton({ momentum, calledAt, sent, disabled, onRally }: Ral
     return () => window.removeEventListener('keydown', onKey)
   }, [off, onRally])
 
+  if (calledAt !== null) return null
+  const note = sent ? 'Next play.' : wall ? 'Backs to the wall. They’d hear it now.' : 'Once a match. It lifts them, then they pay for it.'
   return (
-    <button type="button" className={`rally ${wall ? 'wall' : ''}`} disabled={off} onClick={onRally}>
+    <button type="button" className={`rally ${wall ? 'wall' : ''}`} disabled={off} onClick={onRally} title={`${note} (Q)`} aria-label={`QUEENSLANDER! ${note}`}>
       <strong>QUEENSLANDER!</strong>
-      <span>
-        {calledAt !== null
-          ? `Called in the ${ordinal(calledAt)} minute.`
-          : sent
-            ? 'Next play.'
-            : wall
-              ? 'Backs to the wall. They’d hear it now.'
-              : 'Once a match. It lifts them, then they pay for it.'}
-      </span>
+      {(wall || sent) && <span>{note}</span>}
     </button>
   )
-}
-
-function ordinal(n: number): string {
-  const teen = n % 100 >= 11 && n % 100 <= 13
-  return `${n}${teen ? 'th' : (['th', 'st', 'nd', 'rd'][n % 10] ?? 'th')}`
 }

@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import type { Decision, Strike } from '../../engine'
 import { aimAt, aimFor, strikeAt } from '../../match/kicking'
+import { useGround } from '../ground/useGround'
 import { paintRain } from '../pixel/rain'
 import './KickView.css'
 
@@ -32,11 +33,12 @@ interface KickViewProps {
 }
 
 /**
- * The view from behind the tee. It sits right over the pitch, so nobody's eyes have to move. Only the
- * aim, the ball and the flags matter; everything else holds still, because so does the crowd.
+ * The view from behind the tee. The ground draws it when there is one, out on the same grass; without
+ * one it's painted flat. Either way the aim is judged on the frame you saw.
  */
 export function KickView({ decision, blueCrowd, wet, onStrike, onLanded }: KickViewProps) {
   const shot = decision.shot!
+  const ground = useGround()
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const strikeRef = useRef<HTMLButtonElement>(null)
   const [aim] = useState(() => aimFor(shot))
@@ -72,9 +74,6 @@ export function KickView({ decision, blueCrowd, wet, onStrike, onLanded }: KickV
 
   useEffect(() => {
     strikeRef.current?.focus({ preventScroll: true })
-    // The button first, then the posts: if a small screen can't hold both, the posts win.
-    strikeRef.current?.scrollIntoView({ block: 'nearest' })
-    canvasRef.current?.scrollIntoView({ block: 'nearest' })
   }, [])
 
   useEffect(() => {
@@ -88,6 +87,22 @@ export function KickView({ decision, blueCrowd, wet, onStrike, onLanded }: KickV
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
   }, [launch])
+
+  useEffect(() => {
+    if (!ground) return
+    ground.lineUp({
+      metresOut: shot.metresOut,
+      from: shot.from,
+      posts: aim.posts,
+      half: aim.half,
+      read: (now) => {
+        const f = flight.current
+        if (!f) pointed.current = aimAt(aim, now - bornAt, start)
+        return { aim: pointed.current, flight: f && { aim: f.aim, strike: f.strike, made: f.made, t: Math.min(1, Math.max(0, (now - f.at) / FLIGHT)) } }
+      },
+    })
+    return () => ground.lineUp(null)
+  }, [ground, shot, aim, bornAt, start])
 
   useEffect(() => {
     const ctx = canvasRef.current?.getContext('2d')
@@ -117,18 +132,25 @@ export function KickView({ decision, blueCrowd, wet, onStrike, onLanded }: KickV
     return () => cancelAnimationFrame(raf)
   }, [aim, blueCrowd, bornAt, start, wet])
 
+  // The verdict goes up when the ball gets there, not when it leaves the boot.
+  const [there, setThere] = useState(false)
+  useEffect(() => {
+    if (!struck) return
+    const t = window.setTimeout(() => setThere(true), FLIGHT)
+    return () => window.clearTimeout(t)
+  }, [struck])
+
   const surname = shot.kicker.split(/\s+/).at(-1)
   return (
     <>
-      <canvas
-        ref={canvasRef}
-        width={W}
-        height={H}
-        className="kick-canvas"
-        role="img"
-        aria-label="The posts, from behind the kicker. An aim marker swings across them."
-        onPointerDown={() => launch(true)}
-      />
+      {ground ? (
+        <div className="kick-tap" onPointerDown={() => launch(true)} aria-hidden="true" />
+      ) : (
+        <canvas ref={canvasRef} width={W} height={H} className="kick-canvas" aria-hidden="true" onPointerDown={() => launch(true)} />
+      )}
+      {ground && struck && there && (
+        <p className={`kick-verdict ${struck.made ? 'good' : ''}`} role="status">{verdict(struck)}</p>
+      )}
       <div className="decision kick-card" role="group" aria-label={`${decision.title}. ${decision.situation}`}>
         <h2 className="decision-title">{decision.title}</h2>
         <p className="decision-situation">{decision.situation}</p>
@@ -153,6 +175,11 @@ export function KickView({ decision, blueCrowd, wet, onStrike, onLanded }: KickV
       </div>
     </>
   )
+}
+
+function verdict(f: Flight): string {
+  if (f.strike === 'POST') return f.made ? 'OFF THE POST AND IN!' : 'OFF THE POST!'
+  return f.made ? "IT'S GOOD!" : 'WIDE!'
 }
 
 const POST_TOP = 4
@@ -297,7 +324,7 @@ function paintJoy(ctx: CanvasRenderingContext2D, now: number, blueCrowd: number)
 }
 
 function paintVerdict(ctx: CanvasRenderingContext2D, f: Flight): void {
-  const text = f.strike === 'POST' ? (f.made ? 'OFF THE POST AND IN!' : 'OFF THE POST!') : f.made ? "IT'S GOOD!" : 'WIDE!'
+  const text = verdict(f)
   ctx.fillStyle = f.made ? 'rgba(106,15,43,0.92)' : 'rgba(18,3,8,0.88)'
   ctx.fillRect(0, 88, W, 32)
   ctx.fillStyle = f.made ? '#f4c430' : '#c79aa9'

@@ -1,5 +1,6 @@
-import { useMemo, useState } from 'react'
+import { useMemo, useRef, useState } from 'react'
 import type { ManRecord } from '../../legends'
+import { useClear, useGround, useStage } from '../ground/useGround'
 import { useIbis } from '../hooks/useIbis'
 import { paintArch, paintStatue, poseOf } from '../pixel/statue'
 import { H, man, paintStadium } from '../pixel/stadium'
@@ -13,6 +14,8 @@ export interface TitleItem {
   onClick: () => void
 }
 
+const NOWHERE = { current: null }
+
 interface TitleScreenProps {
   /** The one thing to do next. */
   main: TitleItem
@@ -21,23 +24,25 @@ interface TitleScreenProps {
   bronze: ManRecord[]
 }
 
-/** The front gate: a full house, the lights on, two sides lined up either side of the ball. */
+/**
+ * The front gate: a full house, the lights on, two sides lined up either side of the ball. The crowd
+ * holds up the name of the game, one card each.
+ */
 export function TitleScreen({ main, items, bronze }: TitleScreenProps) {
   const ibis = useIbis(bronze.length)
-  const scene = useMemo(() => {
-    const poses = bronze.map((_, i) => poseOf(i))
-    return (ctx: CanvasRenderingContext2D, W: number, now: number) => paint(ctx, W, now, poses, ibis)
-  }, [bronze, ibis])
-  const canvasRef = usePixelScene(scene)
+  const ground = useGround()
+  const body = useRef<HTMLElement>(null)
+  useStage(undefined, false, { mode: 'gate', bronze: bronze.length, ibis })
+  useClear(NOWHERE, body, 'title')
   const [help, setHelp] = useState(false)
 
   return (
-    <main className="title-screen">
-      <canvas ref={canvasRef} height={H} className="title-canvas" aria-hidden="true" />
+    <main className={`title-screen ${ground ? '' : 'flat'}`}>
+      {!ground && <FlatGate bronze={bronze} ibis={ibis} />}
       <div className="title-body">
-        <h1 className="title-name">MAROON</h1>
+        <h1 className={ground ? 'sr-only' : 'title-name'}>MAROON</h1>
         <p className="title-line">Pick the side. Make the calls. Win Queensland the shield.</p>
-        <nav className="title-menu" aria-label="Main menu">
+        <nav ref={body} className="title-menu" aria-label="Main menu">
           <button type="button" className="title-main" onClick={main.onClick}>
             <span>{main.label}</span>
             <small>{main.detail}</small>
@@ -81,6 +86,15 @@ export function TitleScreen({ main, items, bronze }: TitleScreenProps) {
       </div>
     </main>
   )
+}
+
+/** The same gate, painted flat, for browsers that can't draw the ground. */
+function FlatGate({ bronze, ibis }: { bronze: ManRecord[]; ibis: number }) {
+  const scene = useMemo(() => {
+    const poses = bronze.map((_, i) => poseOf(i))
+    return (ctx: CanvasRenderingContext2D, W: number, now: number) => paint(ctx, W, now, poses, ibis)
+  }, [bronze, ibis])
+  return <canvas ref={usePixelScene(scene)} height={H} className="title-canvas" aria-hidden="true" />
 }
 
 function paint(ctx: CanvasRenderingContext2D, W: number, now: number, poses: number[], ibis: number): void {

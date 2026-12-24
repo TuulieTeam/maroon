@@ -1,199 +1,54 @@
-/* Broadcast identity strip above the scoreboard — restores the "Origin II · the decider" tension
-   the player carried over from the hub, and flips to FULL TIME when the match ends. */
-.live-strip {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 8px 12px;
-  margin-bottom: 10px;
-}
-
-.live-pill {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  font-size: var(--fs-label);
-  font-weight: 800;
-  letter-spacing: var(--track-2);
-  text-transform: uppercase;
-  color: var(--gold);
-  border: 1px solid var(--gold);
-  border-radius: 999px;
-  padding: 3px 10px;
-}
-
-.live-pill::before {
-  content: '';
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
-  background: var(--gold);
-  animation: live-pulse 1.6s ease-in-out infinite;
-}
-
-.live-pill.is-fulltime {
-  color: var(--text-dim);
-  border-color: var(--surface-line);
-}
-.live-pill.is-fulltime::before {
-  background: var(--text-dim);
-  animation: none;
-}
-
-@keyframes live-pulse {
-  0%, 100% { opacity: 1; }
-  50% { opacity: 0.25; }
-}
-
-.live-kicker {
-  font-size: var(--fs-sub);
-  font-weight: 700;
-  letter-spacing: var(--track-1);
-  color: var(--text);
-}
-
-.live-stakes {
-  font-size: var(--fs-label);
-  text-transform: uppercase;
-  letter-spacing: var(--track-1);
-  font-weight: 700;
-  color: var(--gold);
-}
-
-.live-controls {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 6px;
-}
-
-.live-finish {
-  flex: 1;
-}
-
-.live-sound {
-  margin-left: auto;
-}
-
-.live-takecalls {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  min-height: 36px;
-  font-size: var(--fs-sub);
-}
-
-.live-takecalls input {
-  width: 20px;
-  height: 20px;
-  accent-color: var(--gold);
-}
-
-.speed-group {
-  display: flex;
-  gap: 6px;
-  align-items: center;
-}
-
-.speed-btn {
-  background: var(--surface-2);
-  border: 1px solid var(--surface-line);
-  color: var(--text-dim);
-  padding: 9px 14px;
-  min-height: 40px;
-  font-weight: 700;
-  font-size: var(--fs-sub);
-}
-
-.speed-btn.active {
-  background: var(--maroon);
-  color: var(--text);
-  border-color: var(--maroon-bright);
-}
-
-.live-main {
-  display: grid;
-  grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
-  gap: 14px;
-  align-items: start;
-  margin-top: 12px;
-}
-
-.live-play {
+/* The ground is the page. Everything here floats over it, and none of it scrolls the window. */
+.live-screen {
+  height: 100vh;
+  height: 100dvh;
   display: flex;
   flex-direction: column;
-  gap: 10px;
-  min-width: 0;
-}
-
-.live-side {
-  display: flex;
-  flex-direction: column;
-  gap: 14px;
-}
-
-@media (max-width: 920px) {
-  .live-main {
-    grid-template-columns: 1fr;
-  }
-}
-
-.halftime-overlay {
-  position: fixed;
-  inset: 0;
-  z-index: 50;
-  background: rgba(8, 2, 5, 0.78);
-  backdrop-filter: blur(3px);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 20px;
-  animation: feed-in 0.2s ease;
-}
-
-.halftime-modal {
-  width: 100%;
-  max-width: var(--content-read);
-  max-height: 88vh;
-  overflow-y: auto;
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
-  box-shadow: var(--shadow);
-}
-
-.halftime-resume {
-  align-self: center;
-  padding: 12px 40px;
-  letter-spacing: 0.06em;
-}
-
-.live-pitch {
-  /* Never so tall that it pushes the call you're being asked for off the screen. */
-  width: min(100%, max(320px, (100dvh - 430px) * 2.05));
-  margin-inline: auto;
-  position: relative;
-  /* The scoreboard rides along at the top. It can have the crowd, never the play. */
-  scroll-margin-top: 92px;
-}
-
-/* Sits over the crowd, not the play. */
-.live-verdict-slot {
-  position: absolute;
-  inset: 8px 0 auto;
-  margin: 0;
-  text-align: center;
+  justify-content: space-between;
+  overflow: hidden;
   pointer-events: none;
+}
+
+.live-screen > * > *,
+.live-drawer {
+  pointer-events: auto;
+}
+
+/* No ground to draw: the flat pitch takes its place. */
+.live-flat {
+  position: absolute;
+  inset: 118px 0 auto;
+  width: min(100%, (100dvh - 300px) * 2.05);
+  margin-inline: auto;
+}
+
+.live-top {
+  position: relative;
+  text-align: center;
+}
+
+.live-billing {
+  width: max-content;
+  max-width: 94vw;
+  margin: 0 auto;
+  padding: 4px 16px 6px;
+  background: rgba(18, 3, 8, 0.74);
+  color: var(--gold);
+  font-size: var(--fs-read);
+  line-height: 1.2;
+}
+
+.live-verdict-slot {
+  margin: 8px 0 0;
 }
 
 .live-verdict {
   display: inline-block;
-  padding: 4px 14px;
-  background: var(--bg);
+  padding: 2px 14px 4px;
+  background: rgba(18, 3, 8, 0.9);
   border: 2px solid var(--text-dim);
   color: var(--text);
   font-size: var(--fs-read);
-  animation: feed-in 0.2s ease;
 }
 
 .live-verdict.right {
@@ -207,20 +62,381 @@
   font-size: var(--fs-sub);
 }
 
-@media (max-width: 600px) {
-  .live-verdict-slot {
-    inset: 0 0 auto;
+.live-bottom {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 0 16px 14px;
+  transition: padding 0.25s ease-out;
+}
+
+.live-bottom,
+.live-bottom > *,
+.live-dock > * {
+  pointer-events: none;
+}
+
+.live-bottom :is(button, .decision, .kick-tap, .kick-canvas) {
+  pointer-events: auto;
+}
+
+.live-card {
+  width: 100%;
+  max-width: 780px;
+  margin-inline: auto;
+}
+
+.live-card .decision {
+  max-height: 58dvh;
+  overflow-y: auto;
+  background: rgba(74, 10, 30, 0.95);
+}
+
+.live-dock {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 8px 16px;
+  min-height: 48px;
+}
+
+/* The commentator, lower third. */
+.live-caption {
+  flex: 0 1 auto;
+  max-width: 40em;
+  margin: 0;
+  padding: 6px 16px 9px;
+  background: rgba(18, 3, 8, 0.82);
+  border-left: 6px solid var(--maroon-bright);
+  font-size: 1.35rem;
+  line-height: 1.2;
+  animation: said 0.16s steps(3);
+}
+
+.live-caption.nsw {
+  border-left-color: var(--blue);
+}
+
+.live-caption.try {
+  background: var(--maroon);
+  border-left-color: var(--gold);
+  color: var(--gold);
+}
+
+.live-caption.try.nsw {
+  background: var(--blue-deep);
+  border-left-color: #6fb4ea;
+  color: #cfe7fc;
+}
+
+@keyframes said {
+  from { opacity: 0; transform: translateX(-10px); }
+}
+
+.live-controls {
+  display: flex;
+  flex: none;
+  align-items: stretch;
+  justify-content: flex-end;
+  gap: 6px;
+  margin-left: auto;
+}
+
+.hud-btn {
+  display: grid;
+  place-items: center;
+  min-width: 48px;
+  min-height: 48px;
+  padding: 0 10px 2px;
+  background: rgba(31, 10, 18, 0.88);
+  border: 2px solid var(--surface-line);
+  color: var(--text);
+  font-size: var(--fs-heading);
+}
+
+.hud-btn:hover:not(:disabled) {
+  border-color: var(--gold);
+}
+
+.live-box[aria-expanded='true'] {
+  background: var(--maroon);
+}
+
+.live-box {
+  padding-inline: 18px;
+  border-color: var(--gold);
+  color: var(--gold);
+}
+
+.live-finish {
+  min-height: 48px;
+  padding-block: 0;
+  font-size: var(--fs-title);
+}
+
+/* ---- The box ---- */
+.live-drawer {
+  position: fixed;
+  inset: 0 0 0 auto;
+  z-index: 5;
+  display: flex;
+  flex-direction: column;
+  width: min(440px, 100vw);
+  background: rgba(18, 3, 8, 0.93);
+  border-left: 4px solid var(--gold);
+  animation: open-box 0.18s steps(5);
+}
+
+.live-drawer:focus {
+  outline: none;
+}
+
+@keyframes open-box {
+  from { transform: translateX(60%); }
+}
+
+.drawer-tabs {
+  display: grid;
+  grid-template-columns: repeat(3, auto) 52px;
+}
+
+.drawer-tabs button {
+  min-height: 52px;
+  padding: 0 8px;
+  background: var(--surface-2);
+  border-bottom: 3px solid transparent;
+  color: var(--text-dim);
+  font-size: var(--fs-heading);
+}
+
+.drawer-tabs button[aria-pressed='true'] {
+  background: none;
+  border-bottom-color: var(--gold);
+  color: var(--text);
+}
+
+.drawer-close {
+  display: grid;
+  place-items: center;
+}
+
+.drawer-body {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 12px;
+}
+
+.drawer-body .coach-box {
+  background: none;
+  border: 0;
+}
+
+.drawer-body .bench-list {
+  max-height: none;
+}
+
+.drawer-body .commentary-feed-wrap {
+  flex: 1;
+  min-height: 0;
+}
+
+.drawer-body .commentary-feed {
+  height: 100%;
+  background: none;
+  border: 0;
+}
+
+.live-takecalls {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 36px;
+  padding-inline: 14px;
+  font-size: var(--fs-sub);
+}
+
+.live-takecalls input {
+  width: 20px;
+  height: 20px;
+  accent-color: var(--gold);
+}
+
+@media (min-width: 701px) {
+  .box-open .live-bottom,
+  .box-open .live-top {
+    padding-right: 456px;
   }
 
-  .live-verdict {
-    padding: 0 10px;
-    border-width: 1px;
-    font-size: var(--fs-sub);
+  .box-open .live-dock {
+    flex-direction: column;
+    align-items: stretch;
   }
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .live-verdict {
-    animation: none;
+@media (max-width: 1000px) {
+  .live-dock {
+    flex-direction: column;
+    align-items: stretch;
   }
+
+  .live-controls {
+    margin: 0;
+  }
+}
+
+@media (max-width: 700px) {
+  .live-bottom {
+    padding: 0 8px 8px;
+  }
+
+  .live-dock {
+    gap: 4px;
+  }
+
+  .live-caption {
+    align-self: flex-start;
+    padding: 4px 10px 6px;
+    font-size: var(--fs-read);
+  }
+
+  .live-controls {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr) 1.4fr;
+    gap: 4px;
+  }
+
+  .live-controls .rally,
+  .live-controls .live-finish {
+    grid-column: 1 / -1;
+  }
+
+  .live-controls .rally {
+    justify-self: end;
+  }
+
+  .asking .live-controls .rally {
+    justify-self: stretch;
+  }
+
+  .hud-btn {
+    min-width: 0;
+    padding-inline: 4px;
+  }
+
+  /* A call has to fit on the screen whole, options and all. Nothing you can't use gets in its way. */
+  .asking .live-controls > :disabled,
+  .asking .live-speed {
+    display: none;
+  }
+
+  .asking .live-controls {
+    grid-template-columns: 1fr 52px 72px;
+  }
+
+  .asking .live-controls .rally {
+    grid-column: auto;
+  }
+
+  .asking .rally span {
+    display: none;
+  }
+
+  .live-controls:has(.live-finish) {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .live-card .decision {
+    max-height: 66dvh;
+    padding: 6px 10px 10px;
+  }
+
+  .live-card .decision-title {
+    font-size: var(--fs-heading);
+  }
+
+  .live-card :is(.decision-situation, .decision-read, .decision-tip) {
+    margin: 2px 0 6px;
+    font-size: var(--fs-body);
+    line-height: 1.15;
+  }
+
+  .live-card .decision-read {
+    padding: 4px 8px 6px;
+  }
+
+  .live-card .decision-tip {
+    font-size: var(--fs-label);
+  }
+
+  .live-card .decision-options {
+    gap: 6px;
+  }
+
+  .live-card .decision-option {
+    min-height: 48px;
+    padding: 4px 8px 6px;
+  }
+
+  .live-card .decision-label {
+    font-size: var(--fs-body);
+    line-height: 1.1;
+  }
+
+  .live-card .decision-detail {
+    font-size: var(--fs-fine);
+    line-height: 1.1;
+  }
+
+  /* Up from the bottom, so the play carries on above it. */
+  .live-drawer {
+    inset: auto 0 0;
+    width: 100vw;
+    height: 56dvh;
+    background: var(--bg);
+    border-left: 0;
+    border-top: 4px solid var(--gold);
+  }
+
+  @keyframes open-box {
+    from { transform: translateY(60%); }
+  }
+}
+
+/* ---- Half time ---- */
+.halftime-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  background: rgba(8, 2, 5, 0.4);
+}
+
+.halftime-modal {
+  width: 100%;
+  max-width: var(--content-read);
+  max-height: 88vh;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.halftime-modal > .broadcast-panel {
+  flex: none;
+}
+
+.halftime-resume {
+  position: sticky;
+  bottom: 4px;
+  align-self: center;
+  padding: 12px 40px;
 }

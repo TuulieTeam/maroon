@@ -1,5 +1,6 @@
 import { useLayoutEffect, useRef, useState } from 'react'
 import type { MatchEvent } from '../../engine'
+import { lineText } from '../lineText'
 import './CommentaryFeed.css'
 
 interface CommentaryFeedProps {
@@ -12,13 +13,6 @@ interface CommentaryFeedProps {
 const STICK_THRESHOLD = 48
 
 const MAJOR = new Set(['HALF_TIME', 'FULL_TIME', 'GOLDEN_POINT', 'RALLY', 'FIELD_GOAL', 'PENALTY_GOAL', 'CHALLENGE_WON', 'CHALLENGE_LOST'])
-
-/** A call reads as what you decided, not as the question all over again. */
-function lineText(event: MatchEvent): string {
-  if (event.type !== 'DECISION') return event.commentary
-  const chosen = event.decision?.options.find((o) => o.id === event.chosen)
-  return `${event.decision?.title.replace(/[?.!]?$/, (m) => m || '.')} Your call: ${chosen?.label.toLowerCase()}.`
-}
 
 function lineClass(event: MatchEvent): string {
   const classes = ['commentary-line']
@@ -73,10 +67,6 @@ export function CommentaryFeed({ events: all, showCalls }: CommentaryFeedProps) 
     setShowJump(false)
   }
 
-  // The single newest call, announced via a tiny isolated live region — NOT the whole scrollable
-  // backlog, which would make a screen reader re-read history on every tick during fast playback.
-  const latest = events[events.length - 1]
-
   return (
     <div className="commentary-feed-wrap">
       <div className="commentary-feed" ref={scrollRef} onScroll={handleScroll}>
@@ -101,9 +91,6 @@ export function CommentaryFeed({ events: all, showCalls }: CommentaryFeedProps) 
           ↓ Jump to live
         </button>
       )}
-      <div className="sr-only" aria-live="polite" aria-atomic="true">
-        {latest ? `${latest.minute}' ${latest.commentary}` : ''}
-      </div>
     </div>
   )
 }
