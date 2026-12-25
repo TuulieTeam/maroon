@@ -1,10 +1,13 @@
 import { describe, expect, it } from 'vitest'
-import { layPoster, modeOf, onPage, patch } from '../layout'
+import { STACK, layPoster, modeOf, onPage, patch } from '../layout'
 
 const SIZES: Array<[string, number, number]> = [
   ['a desk', 1440, 900],
   ['a big screen', 1920, 1080],
   ['a small laptop', 1280, 720],
+  ['a tablet on its side', 1024, 768],
+  ['half a desk', 960, 1000],
+  ['a small window', 640, 560],
   ['a tablet held up', 820, 1180],
   ['a phone', 390, 844],
   ['the smallest phone', 320, 568],
@@ -26,6 +29,11 @@ describe('the poster', () => {
     const { band } = l
     const apart = band.x >= l.fx + l.fw || band.y >= l.fy + l.fh
     expect(apart).toBe(true)
+  })
+
+  it('leaves a second row for the buttons once the words and buttons stop fitting on one', () => {
+    expect(layPoster(STACK - 1, 700, 21).band.h).toBeGreaterThanOrEqual(142)
+    expect(layPoster(STACK, 700, 21).band.h).toBeLessThan(142)
   })
 
   it('stands the field up on a phone, so Queensland run up the screen', () => {

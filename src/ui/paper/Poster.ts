@@ -7,7 +7,7 @@ import { roach, toad } from './creatures'
 import type { Ctx } from './cut'
 import { TAU, canvas2d, clamp, lerp, makeGrain, poly, rnd, spare, still } from './cut'
 import { GRASS, INK, PRINT } from './ink'
-import { LONG, ACROSS, layPoster, manSize, onPage, patch } from './layout'
+import { STACK, LONG, ACROSS, layPoster, manSize, onPage, patch } from './layout'
 import type { Layout, Stage } from './layout'
 import { lay } from './letters'
 import { ballShape, knot, man } from './men'
@@ -207,7 +207,7 @@ export class Poster {
 
     const cry = this.part('cry').style
     cry.cssText = ''
-    if (l.mode === 'wide') Object.assign(cry, { right: '26px', top: `${l.headY - 27}px` })
+    if (l.mode === 'wide') Object.assign(cry, this.W < STACK ? { right: '20px', top: `${l.headY + (this.W < 860 ? 87 : 75)}px` } : { right: '26px', top: `${l.headY - 27}px` })
     else if (l.mode === 'tall') Object.assign(cry, { right: '14px', top: `${l.band.y + (l.small || l.big ? 7 : -47)}px` })
     else Object.assign(cry, { left: `${l.band.x + 14}px`, right: '12px', bottom: '63px' })
     const verdict = this.part('slip').style
@@ -397,9 +397,11 @@ export class Poster {
       el.dataset.from = behind ? 'left' : 'right'
       const want = inner.scrollHeight + 16
       if (kind === 'call' || kind === 'kick') {
-        const h = Math.min(want, l.headY - 20)
+        // In a short window it comes down over the words too, so every option shows without scrolling.
+        const over = this.W < STACK && want > l.headY - 20
+        const h = Math.min(want, (over ? H : l.headY) - 20)
         st.height = `${h}px`
-        st.top = `${Math.max(10, l.fy + (l.fh - h) / 2)}px`
+        st.top = `${over ? (H - h) / 2 : Math.max(10, l.fy + (l.fh - h) / 2)}px`
       } else {
         const h = Math.min(want, H - 24)
         st.height = `${h}px`
