@@ -34,9 +34,9 @@ function useMidnightCountdown(): string {
 
 function resultLine(record: DailyRecord): { cls: string; text: string } {
   const score = `${record.finalScore.qld}–${record.finalScore.nsw}`
-  if (record.winner === 'QLD') return { cls: 'win', text: `WON ${score}` }
-  if (record.winner === 'NSW') return { cls: 'loss', text: `LOST ${score}` }
-  return { cls: 'draw', text: `DREW ${score}` }
+  if (record.winner === 'QLD') return { cls: 'win', text: `Won ${score}` }
+  if (record.winner === 'NSW') return { cls: 'loss', text: `Lost ${score}` }
+  return { cls: 'draw', text: `Drew ${score}` }
 }
 
 /**
@@ -52,7 +52,7 @@ export function DailyPanel({ challenge, todayRecord, summary, ledger, onPlay }: 
   return (
     <section className="daily-panel" aria-label="The Daily Origin">
       <div className="daily-head">
-        <span className="daily-title">⚡ The Daily Origin</span>
+        <span className="daily-title">The Daily Origin</span>
         <span className="daily-date">{formatDateKey(challenge.dateKey)}</span>
       </div>
 
@@ -68,8 +68,8 @@ export function DailyPanel({ challenge, todayRecord, summary, ledger, onPlay }: 
         <>
           <div className={`daily-result ${resultLine(todayRecord).cls}`}>{resultLine(todayRecord).text}</div>
           <p className="daily-standing">
-            {summary.streak > 0 ? <>🔥 <strong>{summary.streak}-day streak</strong> · </> : null}
-            best {summary.bestStreak} · won {summary.wins}/{summary.played}
+            {summary.streak > 0 ? <><strong>{summary.streak}-day streak</strong>, </> : null}
+            best {summary.bestStreak}, won {summary.wins} of {summary.played}
           </p>
           <ShareCard text={buildDailyShareCard(todayRecord, summary)} />
           {weekCard && <ShareCard text={weekCard} />}
@@ -79,19 +79,19 @@ export function DailyPanel({ challenge, todayRecord, summary, ledger, onPlay }: 
         <>
           <p className="daily-pitch">
             One match. One attempt. Today it&apos;s <strong>{challenge.opponent.name}</strong> at{' '}
-            {challenge.venue.stadium} — <em>{challenge.twist.label}</em>: {challenge.twist.blurb}
+            {challenge.venue.stadium}. <em>{challenge.twist.label}</em>: {challenge.twist.blurb}
           </p>
           <p className="daily-standing">
             {summary.streak > 0 ? (
-              <>🔥 <strong>{summary.streak}-day streak on the line</strong></>
+              <><strong>{summary.streak}-day streak on the line</strong></>
             ) : summary.played > 0 ? (
-              <>best streak {summary.bestStreak} · won {summary.wins}/{summary.played}</>
+              <>best streak {summary.bestStreak}, won {summary.wins} of {summary.played}</>
             ) : (
               <>Your streak starts today.</>
             )}
           </p>
           <div className="daily-actions">
-            <button className="btn-primary" onClick={onPlay}>
+            <button className="btn go" onClick={onPlay}>
               Play today&apos;s Daily
             </button>
           </div>

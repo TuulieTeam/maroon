@@ -12,7 +12,7 @@ export function CareerLedger({ summary }: CareerLedgerProps) {
 
   return (
     <section className="career">
-      <div className="career-label">Career · {summary.seriesPlayed} series</div>
+      <div className="career-label">Career, {summary.seriesPlayed} series</div>
 
       <div className="career-stats">
         <div className="career-stat">
@@ -23,7 +23,7 @@ export function CareerLedger({ summary }: CareerLedgerProps) {
           <div className="career-stat-value">
             {seriesWon}–{seriesLost}
           </div>
-          <div className="career-stat-key">Series{seriesDrawn > 0 ? ` · ${seriesDrawn} retained` : ''}</div>
+          <div className="career-stat-key">Series{seriesDrawn > 0 ? `, ${seriesDrawn} retained` : ''}</div>
         </div>
         <div className="career-stat">
           <div className="career-stat-value">
@@ -56,7 +56,7 @@ export function CareerLedger({ summary }: CareerLedgerProps) {
               <li key={`${m.side}:${m.name}`} className={`career-hof-item ${m.side.toLowerCase()}`}>
                 <span className="career-hof-name">{m.name}</span>
                 <span className="career-hof-meta">
-                  {m.side} · ×{m.count}
+                  {m.side}, {m.count} {m.count === 1 ? 'time' : 'times'}
                 </span>
               </li>
             ))}

@@ -1,8 +1,4 @@
 .live-stats-panel {
-  background: var(--surface);
-  border: 1px solid var(--surface-line);
-  border-radius: var(--radius);
-  padding: 14px;
 }
 
 .live-stats-head {
@@ -13,7 +9,7 @@
 }
 
 .live-stats-head h3 {
-  font-size: 1rem;
+  font-size: var(--fs-heading);
   text-align: center;
 }
 
@@ -23,7 +19,7 @@
 }
 
 .live-stats-head .ls-team.q {
-  color: var(--gold);
+  color: var(--accent);
   text-align: left;
 }
 
@@ -37,14 +33,14 @@
   grid-template-columns: 1fr auto 1fr;
   align-items: center;
   padding: 4px 0;
-  border-top: 1px solid var(--surface-line);
+  border-top: 1px solid var(--line);
   font-variant-numeric: tabular-nums;
 }
 
 .live-stat-row .ls-q {
   text-align: left;
   font-weight: 700;
-  color: var(--gold);
+  color: var(--accent);
 }
 
 .live-stat-row .ls-n {

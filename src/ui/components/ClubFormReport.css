@@ -1,14 +1,8 @@
 .club-report {
-  border: 1px solid var(--surface-line);
-  border-radius: var(--radius);
-  background: var(--surface);
-  padding: 12px 14px;
 }
 
 .club-report-title {
   font-size: var(--fs-label);
-  text-transform: uppercase;
-  letter-spacing: var(--track-2);
   color: var(--text-dim);
   margin-bottom: 10px;
 }
@@ -21,8 +15,6 @@
 
 .club-col-label {
   font-size: var(--fs-label);
-  text-transform: uppercase;
-  letter-spacing: var(--track-1);
   font-weight: 800;
   margin-bottom: 6px;
 }
@@ -52,10 +44,7 @@
 .club-band,
 .club-injury {
   font-size: var(--fs-label);
-  text-transform: uppercase;
-  letter-spacing: var(--track-1);
   padding: 1px 6px;
-  border-radius: 999px;
   font-weight: 800;
   flex-shrink: 0;
 }

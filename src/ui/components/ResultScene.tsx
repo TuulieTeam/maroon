@@ -1,15 +1,15 @@
+import { useContext, useRef } from 'react'
 import type { ReactNode } from 'react'
 import { POSITION_META } from '../../data/positions'
 import type { MatchResult } from '../../engine'
 import type { FeatMint, NearMiss } from '../../feats'
 import type { CoachLog, Fixture } from '../../match/fixture'
 import { numbersOf } from '../ground/play'
-import { useStage } from '../ground/useGround'
 import { useReplay } from '../hooks/useReplay'
+import { BackdropContext, useBackdrop } from '../paper/backdropContext'
 import { surname } from '../squad'
 import { BroadcastPanel } from './BroadcastPanel'
 import { FeatToast } from './FeatToast'
-import { FlatGround } from './FlatGround'
 import { Highlights, ReplayView } from './Highlights'
 import { MatchNumbers } from './MatchNumbers'
 import { NearMissLines } from './NearMissLines'
@@ -42,19 +42,27 @@ interface ResultSceneProps extends PlayedMatch {
   actions: ReactNode
 }
 
-/** Full time, out on the grass. Every kind of match ends here. */
+/** Full time. Every kind of match ends here. */
 export function ResultScene({ result, fixture, log, mood, verdict, flavour, standing, featMints = [], nearMisses = [], tabs = [], start, papers, actions }: ResultSceneProps) {
   const { finalScore, iconicMoment, playerOfMatch: best, winner, stats } = result
   const { venue } = fixture.setup.series ?? {}
   const wet = fixture.setup.wet === true
   const replay = useReplay(result, fixture)
   const jersey = numbersOf(best.side === 'QLD' ? fixture.setup.qld : fixture.setup.nsw).get(best.id) ?? POSITION_META.LK.jersey
-  useStage(
+  const view = useRef<HTMLDivElement>(null)
+  const drawn = useContext(BackdropContext) !== null
+  useBackdrop(
     venue,
     wet,
     replay.event
-      ? { mode: 'match', again: true }
-      : { mode: 'after', winner: winner === 'DRAW' ? null : winner, star: { side: best.side, jersey, text: `${surname(best.name)}, player of the match` } },
+      ? null
+      : {
+          mode: 'after',
+          winner: winner === 'DRAW' ? null : winner,
+          score: { QLD: finalScore.qld, NSW: finalScore.nsw },
+          star: { side: best.side, jersey, text: `${surname(best.name)}, player of the match` },
+        },
+    view,
   )
 
   // A nod to a one-pointer in the result, if either side landed one.
@@ -76,24 +84,37 @@ export function ResultScene({ result, fixture, log, mood, verdict, flavour, stan
   }
   return (
     <Scene
-      name={`result ${mood}`}
+      name={`result ${mood} ${winner === 'QLD' ? 'ours' : ''}`}
+      view={view}
       header={
         <>
-          <h1 className="result-verdict">{verdict}</h1>
-          <div className="result-score" role="group" aria-label={`Queensland ${finalScore.qld}, New South Wales ${finalScore.nsw}`}>
-            <span className="qld">QLD <b>{finalScore.qld}</b></span>
-            <span className="nsw"><b>{finalScore.nsw}</b> NSW</span>
+          <div className="result-words">
+            <h1>{verdict}</h1>
+            {/* It's cut four foot high in the picture too, but there are men standing in front of that. */}
+            <p className={`result-score ${drawn ? '' : 'big'}`}>Queensland {finalScore.qld}, Blues {finalScore.nsw}</p>
+            <p className="result-flavour">
+              {flavour}
+              {droppies > 0 && ` That’s with ${kicked.join(' and ')} field goal${droppies > 1 ? 's' : ''}.`}
+            </p>
           </div>
-          {droppies > 0 && <p className="result-note">incl. {kicked.join(' + ')} field goal{droppies > 1 && 's'}</p>}
-          <p className="result-flavour">{flavour}</p>
           {standing}
         </>
       }
       caption={
-        iconicMoment && (
-          <p className={`result-moment ${iconicMoment.side.toLowerCase()}`}>
-            <b>⭐ The Moment · {iconicMoment.minute}′</b> {iconicMoment.line}
-          </p>
+        (iconicMoment || earned.length > 0) && (
+          <>
+            {earned.length > 0 && (
+              <p className="result-feat" role="status">
+                {firsts.length > 0 ? 'A feat' : 'Again'}: {earned[0].def.name}
+                {featMints.length > 1 && `, and ${featMints.length - 1} more`}
+              </p>
+            )}
+            {iconicMoment && (
+              <p className={`result-moment ${iconicMoment.side.toLowerCase()}`}>
+                <b>The moment, {iconicMoment.minute}′.</b> {iconicMoment.line}
+              </p>
+            )}
+          </>
         )
       }
       tabs={[
@@ -117,15 +138,7 @@ export function ResultScene({ result, fixture, log, mood, verdict, flavour, stan
       ]}
       start={start}
       actions={actions}
-      flat={<FlatGround />}
-      playing={replay.event ? <ReplayView replay={replay} venue={venue} wet={wet} /> : undefined}
-    >
-      {earned.length > 0 && (
-        <p className="result-feat" role="status">
-          🏅 {firsts.length > 0 ? 'FEAT' : 'AGAIN'} · {earned[0].def.name}
-          {featMints.length > 1 && <small> and {featMints.length - 1} more</small>}
-        </p>
-      )}
-    </Scene>
+      playing={replay.event ? <ReplayView replay={replay} fixture={fixture} /> : undefined}
+    />
   )
 }

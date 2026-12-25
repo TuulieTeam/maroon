@@ -1,13 +1,6 @@
-.matchup-panel {
-  background: linear-gradient(180deg, var(--surface-2), var(--surface));
-  border: 1px solid var(--maroon);
-  border-radius: var(--radius);
-  padding: 14px;
-}
-
 .matchup-panel h3 {
-  color: var(--gold);
-  font-size: 1.05rem;
+  color: var(--accent);
+  font-size: var(--fs-heading);
   margin-bottom: 4px;
 }
 
@@ -25,7 +18,7 @@
 }
 
 .mu-edge {
-  border-left: 3px solid var(--surface-line);
+  border-left: 3px solid var(--line);
   padding: 8px 0 10px 12px;
 }
 
@@ -61,8 +54,7 @@
   font-size: var(--fs-label);
   line-height: 1.4;
   color: var(--bad);
-  background: rgba(226, 83, 63, 0.12);
-  border-radius: var(--radius-sm);
+  background: var(--tint);
   padding: 6px 8px;
   margin-bottom: 8px;
 }
@@ -89,8 +81,6 @@
 .mu-h2h-label {
   font-size: var(--fs-label);
   font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: var(--track-1);
   color: var(--text-dim);
 }
 
@@ -100,31 +90,27 @@
   gap: 6px;
   font-size: var(--fs-label);
   font-weight: 800;
-  text-transform: uppercase;
-  letter-spacing: var(--track-1);
   padding: 2px 8px;
-  border-radius: 999px;
 }
 
 .mu-diff {
   font-variant-numeric: tabular-nums;
-  opacity: 0.85;
   font-weight: 700;
 }
 
 .verdict-advantage .mu-verdict-chip {
-  background: rgba(79, 191, 115, 0.16);
+  background: var(--tint);
   color: var(--good);
 }
 
 .verdict-even .mu-verdict-chip {
-  background: var(--surface-2);
+  background: var(--tint);
   color: var(--text-dim);
-  border: 1px solid var(--surface-line);
+  border: 1px solid var(--line);
 }
 
 .verdict-at-risk .mu-verdict-chip {
-  background: rgba(226, 83, 63, 0.18);
+  background: var(--tint);
   color: var(--bad);
 }
 
@@ -151,18 +137,16 @@
   flex: 1;
   height: 8px;
   background: var(--bar-track);
-  border-radius: 999px;
   overflow: hidden;
 }
 
 .mu-bar-fill {
   display: block;
   height: 100%;
-  border-radius: 999px;
 }
 
 .mu-bar-fill.mu-you {
-  background: var(--maroon-bright);
+  background: var(--accent);
 }
 
 .mu-bar-fill.mu-opp {

@@ -6,7 +6,7 @@ import type { Book } from '../../legends'
 import type { PlayerCondition } from '../../series'
 import { formBand, formRatingToDelta, INJURY_CAUSE_LABEL } from '../../series'
 import type { Lineup } from '../hooks/useSquadSelection'
-import { Icon } from './Icon'
+import { Pic } from '../paper/Pic'
 import { ATTR_DEFS, spotName } from '../squad'
 import { PlayerCard } from './PlayerCard'
 import './ManList.css'
@@ -102,7 +102,7 @@ export function ManList({ squad, lineup, position, conditions, ruledOutIds, book
                       <div className="man-pick">{inner}</div>
                     )}
                     <button type="button" className="man-more" aria-expanded={open} aria-label={`About ${p.name}`} onClick={() => setAbout(open ? null : p.id)}>
-                      <Icon name={open ? 'close' : 'more'} />
+                      <Pic name={open ? 'close' : 'more'} />
                     </button>
                   </div>
                   {open && <PlayerCard player={p} condition={c} record={book?.men[p.id]} />}

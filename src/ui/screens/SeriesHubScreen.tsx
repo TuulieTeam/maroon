@@ -1,3 +1,4 @@
+import { useRef } from 'react'
 import { originLabel } from '../../engine'
 import type { PlayerOfMatch, SeriesContext } from '../../engine'
 import { bluesById } from '../../data/bluesVariants'
@@ -26,10 +27,9 @@ import { DailyPanel } from '../components/DailyPanel'
 import { FeatCabinet } from '../components/FeatCabinet'
 import { HotSeat } from '../components/HotSeat'
 import { STAKES_SHORT } from '../seriesStakes'
-import { FlatGround } from '../components/FlatGround'
 import { Scene } from '../components/Scene'
 import type { SceneTab } from '../components/Scene'
-import { useStage } from '../ground/useGround'
+import { useBackdrop } from '../paper/backdropContext'
 import './SeriesHubScreen.css'
 
 interface SeriesHubScreenProps {
@@ -83,9 +83,9 @@ interface SeriesHubScreenProps {
 
 function shieldHeadline(state: SeriesState): string {
   const { seriesScore: s, seriesWinner } = state
-  if (!seriesWinner) return 'SERIES COMPLETE'
-  if (s.qld === s.nsw) return 'QUEENSLAND RETAIN THE SHIELD'
-  return seriesWinner === 'QLD' ? 'QUEENSLAND WIN THE SHIELD' : 'NEW SOUTH WALES WIN THE SHIELD'
+  if (!seriesWinner) return 'Series complete'
+  if (s.qld === s.nsw) return 'Queensland retain the shield'
+  return seriesWinner === 'QLD' ? 'Queensland win the shield' : 'New South Wales win the shield'
 }
 
 export function SeriesHubScreen({
@@ -123,7 +123,8 @@ export function SeriesHubScreen({
   const opponent = bluesById(state.opponentId)
 
   const lifting = complete ? state.seriesWinner : null
-  useStage(currentContext.venue, wet, lifting ? { mode: 'shield', winner: lifting } : { mode: 'series', held: Math.min(streak.current, THE_RECORD) })
+  const view = useRef<HTMLDivElement>(null)
+  useBackdrop(currentContext.venue, wet, lifting ? { mode: 'shield', winner: lifting } : { mode: 'series', held: Math.min(streak.current, THE_RECORD) }, view)
 
   const upcoming = complete
     ? undefined
@@ -135,7 +136,7 @@ export function SeriesHubScreen({
 
   const facing = (
     <>
-      This series, you face <strong>{opponent.name}</strong> — {opponent.blurb}
+      This series, you face <strong>{opponent.name}</strong>. {opponent.blurb}
     </>
   )
   const week: SceneTab = complete
@@ -207,13 +208,14 @@ export function SeriesHubScreen({
 
   return (
     <Scene
-      name="hub"
+      name={`hub ${lifting === 'QLD' ? 'ours' : ''}`}
+      view={view}
       header={
         <>
-          <button type="button" className="hud-btn" onClick={onMenu}>Menu</button>
+          <button type="button" className="btn" onClick={onMenu}>Menu</button>
           <div className="scene-title">
-            <h1 className={complete ? (state.seriesWinner === 'NSW' ? 'loss' : 'win') : ''}>{complete ? shieldHeadline(state) : 'THE SERIES'}</h1>
-            <p>{dynasty.currentYear} season{complete && ' · Series Complete'}</p>
+            <h1>{complete ? shieldHeadline(state) : 'The series'}</h1>
+            <p>{dynasty.currentYear} season{complete && ', done and dusted'}</p>
           </div>
           <SeriesScoreboard state={state} upcoming={upcoming} />
         </>
@@ -223,19 +225,18 @@ export function SeriesHubScreen({
       tabs={hubSpotlight(state.status, daily.todayRecord != null) === 'chase' ? [...chase, week, today, records] : [week, today, ...chase, records]}
       actions={
         complete ? (
-          <button type="button" className="btn-primary" onClick={onRunOffseason}>
-            {seasonClosed ? `Begin the ${dynasty.currentYear} campaign` : 'End the season · run the off-season'}
+          <button type="button" className="btn go" onClick={onRunOffseason}>
+            {seasonClosed ? `Begin the ${dynasty.currentYear} campaign` : 'End the season'}
           </button>
         ) : deadRubberPending ? (
           <>
-            <button type="button" className="btn-ghost" onClick={onSkipDeadRubber}>Skip to the series wrap</button>
-            <button type="button" className="btn-primary" onClick={onPick}>Play the dead rubber · {nextLabel}</button>
+            <button type="button" className="btn" onClick={onSkipDeadRubber}>Skip to the series wrap</button>
+            <button type="button" className="btn go" onClick={onPick}>Play the dead rubber</button>
           </>
         ) : (
-          <button type="button" className="btn-primary" onClick={onPick}>Pick your side for {nextLabel}</button>
+          <button type="button" className="btn go" onClick={onPick}>Pick your side for {nextLabel}</button>
         )
       }
-      flat={<FlatGround shield={lifting} />}
     />
   )
 }

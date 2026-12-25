@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import type { BackPage } from '../../coach'
 import type { DefenceStyle, GamePlan, MatchResult, Venue } from '../../engine'
 import type { SquadMoment } from '../../legends'
@@ -6,11 +6,10 @@ import { Forecast } from '../components/Forecast'
 import { InTheSheds } from '../components/InTheSheds'
 import { BackPagePanel } from '../components/BackPagePanel'
 import { BroadcastPanel } from '../components/BroadcastPanel'
-import { FlatGround } from '../components/FlatGround'
 import { GusSpeech } from '../components/GusSpeech'
 import { PlanPicker } from '../components/PlanPicker'
 import { Scene } from '../components/Scene'
-import { useStage } from '../ground/useGround'
+import { useBackdrop } from '../paper/backdropContext'
 import { surname } from '../squad'
 import './PreGameScreen.css'
 
@@ -38,7 +37,7 @@ interface PreGameScreenProps {
 const NAMED = 2
 
 /**
- * The captain's run, on the night. The plan is chalked on the grass and the side walks through it as you
+ * The captain's run, on the night. The plan is laid out on the grass and the side walks through it as you
  * change your mind. Hang about and Gus gets going.
  */
 export function PreGameScreen({ result, gameLabel, venue, stakesLabel, backPage, plan, onPlan, scouting, theirs, wet = false, moments = [], onKickOff }: PreGameScreenProps) {
@@ -53,21 +52,24 @@ export function PreGameScreen({ result, gameLabel, venue, stakesLabel, backPage,
       <p>{scouting}</p>
     </>
   )
-  useStage(venue, wet, { mode: 'plan', plan, theirs, named })
+  const view = useRef<HTMLDivElement>(null)
+  useBackdrop(venue, wet, { mode: 'plan', plan, theirs, named }, view)
 
   return (
     <Scene
       name="pregame"
+      view={view}
       header={
         <>
           <div className="scene-title">
-            <h1>THE BUILD-UP</h1>
-            <p>{gameLabel} · {venue.stadium}</p>
+            <h1>The build-up</h1>
+            <p>{gameLabel}, {venue.stadium}</p>
           </div>
           <p className="scene-stakes">{stakesLabel}</p>
         </>
       }
-      caption={scout}
+      over={<TheAddress lines={[...preMatchSpeech.lines, 'Now go.']} />}
+      caption={<div className="pregame-scout">{scout}</div>}
       tabs={[
         // The same as the line on screen, for when the screen's too short to have it there.
         { id: 'scout', label: 'Scout', body: <div className="pregame-scout">{scout}</div> },
@@ -76,11 +78,9 @@ export function PreGameScreen({ result, gameLabel, venue, stakesLabel, backPage,
         ...(moments.length > 0 ? [{ id: 'sheds', label: 'Sheds', body: <InTheSheds moments={moments} /> }] : []),
         { id: 'gus', label: 'Gus', body: <GusSpeech speech={preMatchSpeech} /> },
       ]}
-      actions={<button type="button" className="btn-primary pregame-kickoff" onClick={onKickOff}>KICK OFF</button>}
-      flat={<FlatGround />}
+      actions={<button type="button" className="btn go pregame-kickoff" onClick={onKickOff}>Kick off</button>}
     >
-      <TheAddress lines={[...preMatchSpeech.lines, 'Now go.']} />
-      <section className="pregame-plan" aria-label="Your game plan">
+      <section className="pregame-plan leaf paper" aria-label="Your game plan">
         <PlanPicker plan={plan} onChange={onPlan} />
         <p className="pregame-later">You can change any of this from the box once they’re out there.</p>
       </section>

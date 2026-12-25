@@ -1,12 +1,4 @@
-/* Trophy cabinet + earn toasts — gold is earned, silhouette is a dare. */
-
-.feat-cabinet {
-  border: 1px solid var(--surface-line);
-  border-radius: var(--radius);
-  background: var(--surface);
-  box-shadow: var(--pixel-shadow);
-  padding: 14px 16px;
-}
+/* What you've won, and what you haven't. An empty spot is a dashed square; a won one is printed. */
 
 .feat-cabinet-head {
   display: flex;
@@ -16,13 +8,11 @@
 }
 
 .feat-cabinet-head h2 {
-  font-size: 1.05rem;
-  text-transform: uppercase;
-  letter-spacing: var(--track-2);
+  font-size: var(--fs-heading);
 }
 
 .feat-cabinet-tally {
-  color: var(--gold);
+  color: var(--accent);
   font-weight: 800;
 }
 
@@ -39,8 +29,6 @@
 
 .feat-shelf-label {
   font-size: var(--fs-label);
-  text-transform: uppercase;
-  letter-spacing: var(--track-1);
   color: var(--text-faint);
 }
 
@@ -56,27 +44,32 @@
 }
 
 .feat-card {
-  border: 1px solid var(--surface-line);
-  border-radius: var(--radius-sm);
-  padding: 10px 12px;
-  background: var(--surface-2);
+  position: relative;
+  padding-left: 26px;
 }
 
-.feat-card.earned {
-  border-color: var(--gold);
+.feat-card::before {
+  content: '';
+  position: absolute;
+  top: 4px;
+  left: 0;
+  width: 14px;
+  height: 16px;
+  border: 1.5px dashed var(--text-faint);
 }
 
-.feat-card.locked {
-  opacity: 0.65;
+.feat-card.earned::before {
+  border: 0;
+  background: var(--accent);
+  clip-path: polygon(0 0, 50% 14%, 100% 0, 96% 64%, 50% 100%, 4% 64%);
 }
 
 .feat-name {
   font-weight: 800;
-  letter-spacing: 0.03em;
 }
 
 .feat-card.earned .feat-name {
-  color: var(--gold);
+  color: var(--accent);
 }
 
 .feat-count {
@@ -93,8 +86,6 @@
 .feat-date {
   margin-top: 4px;
   font-size: var(--fs-label);
-  text-transform: uppercase;
-  letter-spacing: var(--track-1);
   color: var(--text-faint);
 }
 
@@ -109,16 +100,6 @@
   display: flex;
   align-items: center;
   gap: 10px;
-  border: 1px solid var(--gold);
-  border-radius: var(--radius);
-  background: var(--surface);
-  box-shadow: var(--pixel-shadow);
-  padding: 10px 14px;
-}
-
-.feat-toast.repeat {
-  border-color: var(--surface-line);
-  opacity: 0.85;
 }
 
 .feat-toast-badge {
@@ -131,8 +112,7 @@
 }
 
 .feat-toast-body strong {
-  color: var(--gold);
-  letter-spacing: 0.04em;
+  color: var(--accent);
 }
 
 .feat-toast.repeat .feat-toast-body strong {

@@ -2,12 +2,12 @@ import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import './styles/global.css'
 import App from './App.tsx'
-import { GroundProvider } from './ui/ground/Ground.tsx'
+import { BackdropProvider } from './ui/paper/BackdropProvider.tsx'
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
-    <GroundProvider>
+    <BackdropProvider>
       <App />
-    </GroundProvider>
+    </BackdropProvider>
   </StrictMode>,
 )

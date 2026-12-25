@@ -88,11 +88,11 @@ export function GauntletResultScreen({ challenge, duel, mine, onNextLeg, onConti
       }]}
       actions={
         <>
-          <button type="button" className={settled ? 'btn-ghost' : 'btn-primary'} onClick={onContinue}>
+          <button type="button" className={settled ? 'btn' : 'btn go'} onClick={onContinue}>
             {settled ? 'Menu' : 'Back to the menu'}
           </button>
           {settled && (
-            <button type="button" className="btn-primary" onClick={() => onNextLeg(settled.series ? { you: 0, them: 0 } : settled.legs)}>
+            <button type="button" className="btn go" onClick={() => onNextLeg(settled.series ? { you: 0, them: 0 } : settled.legs)}>
               {settled.series ? 'Go again' : 'Set the next leg'}
             </button>
           )}
@@ -116,9 +116,9 @@ function Row({ label, values }: { label: string; values: string[] }) {
 const signed = (n: number) => (n > 0 ? `+${n}` : n < 0 ? `−${-n}` : '0')
 
 function headline(s: Settled | null, rival: string): string {
-  if (!s) return 'BEAT THAT'
-  if (s.series) return s.series === 'you' ? 'YOU WIN THE SERIES' : `${rival.toUpperCase()} WINS THE SERIES`
-  return s.leg === 'you' ? 'YOUR LEG' : s.leg === 'them' ? `${rival.toUpperCase()} TAKES THE LEG` : 'DEAD HEAT'
+  if (!s) return 'Beat that'
+  if (s.series) return s.series === 'you' ? 'You win the series' : `${rival} wins the series`
+  return s.leg === 'you' ? 'Your leg' : s.leg === 'them' ? `${rival} takes the leg` : 'Dead heat'
 }
 
 function standing({ legs: { you, them }, series }: Settled, rival: string): string {

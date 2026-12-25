@@ -32,7 +32,7 @@ export function ScenarioResultScreen({ def, passed, detail, attempts, onRunBack,
     <ResultScene
       {...match}
       mood={passed ? 'win' : 'loss'}
-      verdict={passed ? 'CONDITION MET' : won ? 'WON — BUT NOT LIKE THAT' : 'SCENARIO FAILED'}
+      verdict={passed ? 'Condition met' : won ? 'Won, but not like that' : 'Not this time'}
       flavour={
         passed
           ? detail ?? 'History answered. It goes in the ledger.'
@@ -42,16 +42,16 @@ export function ScenarioResultScreen({ def, passed, detail, attempts, onRunBack,
       }
       standing={
         <div className="result-facts">
-          <strong>🎯 {def.title}</strong>
+          <strong>{def.title}</strong>
           <span>{def.winLabel}</span>
-          <span>Attempt {attempts}{passed && ' · conquered'}</span>
+          <span>Attempt {attempts}{passed && ', conquered'}</span>
         </div>
       }
       tabs={[{ id: 'share', label: 'Share it', body: <ShareCard text={buildScenarioShareCard(def, finalScore, winner, passed, detail)} /> }]}
       actions={
         <>
-          <button type="button" className={passed ? 'btn-primary' : 'btn-ghost'} onClick={onContinue}>Pick another night</button>
-          {!passed && <button type="button" className="btn-primary" onClick={onRunBack}>Run it back · same match</button>}
+          <button type="button" className={passed ? 'btn go' : 'btn'} onClick={onContinue}>Pick another night</button>
+          {!passed && <button type="button" className="btn go" onClick={onRunBack}>Run it back</button>}
         </>
       }
     />

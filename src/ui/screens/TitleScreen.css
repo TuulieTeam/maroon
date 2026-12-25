@@ -1,168 +1,188 @@
-/* Everything sits along the bottom, on the grass in front of the sides. The top belongs to the crowd. */
-.title-screen {
+/* The poster takes everything the menu doesn't. */
+.gate {
   min-height: 100vh;
   min-height: 100dvh;
   display: flex;
   flex-direction: column;
-  align-items: center;
-  justify-content: flex-end;
-  padding: 0 16px 20px;
 }
 
-.title-screen.flat {
-  justify-content: flex-start;
-  padding-inline: 0;
+.gate-view {
+  flex: 1;
+  min-height: 210px;
 }
 
-.title-canvas {
+.gate-band {
   width: 100%;
-  height: min(46vh, 480px);
-  object-fit: cover;
-  object-position: 50% 100%;
-  image-rendering: pixelated;
-  border-bottom: 4px solid var(--gold);
+  max-width: 1480px;
+  margin: 0 auto;
+  padding: 18px 30px 26px 24px;
 }
 
-.title-body {
-  width: 100%;
-  max-width: 1080px;
-  text-align: center;
+.gate-name {
+  font-size: clamp(4rem, 16vw, 9rem);
 }
 
-.title-screen.flat .title-body {
-  max-width: 680px;
-  padding: 20px 20px 0;
-}
-
-.title-name {
-  font-size: clamp(4rem, 16vw, 7rem);
-  font-weight: 400;
-  line-height: 0.85;
-  color: var(--gold);
-  text-shadow: 4px 4px 0 var(--maroon), 8px 8px 0 var(--maroon-deep);
-}
-
-.title-line {
-  width: max-content;
-  max-width: 100%;
-  margin: 0 auto 10px;
-  padding: 0 12px 2px;
-  background: rgba(18, 3, 8, 0.74);
-  font-size: var(--fs-read);
-  color: var(--text);
-}
-
-.title-menu {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: 8px;
-}
-
-.title-menu button {
-  display: flex;
-  flex: 1 1 150px;
-  flex-direction: column;
-  gap: 2px;
-  padding: 6px 14px 9px;
-  text-align: left;
-  line-height: 1.15;
-  color: var(--text);
-  background: rgba(31, 10, 18, 0.9);
-  border: 2px solid var(--surface-line);
-}
-
-.title-menu button:hover {
-  border-color: var(--gold);
-}
-
-.title-menu span {
+.gate-line {
+  margin: 0 0 14px;
   font-size: var(--fs-heading);
-  color: var(--gold);
 }
 
-.title-menu small {
-  font-size: var(--fs-sub);
-  color: var(--text-dim);
+.gate-menu {
+  display: grid;
+  grid-auto-columns: minmax(0, 1fr);
+  grid-auto-flow: column;
+  grid-template-columns: minmax(0, 1.9fr);
+  gap: 14px;
 }
 
-.title-menu .title-main {
-  flex: 0 1 460px;
-  margin-inline: calc((100% - 460px) / 2);
-  align-items: center;
-  padding: 12px 24px 14px;
-  text-align: center;
-  background: var(--maroon);
-  border-color: var(--gold);
-}
-
-.title-menu .title-main span {
-  font-size: 1.7rem;
-  line-height: 1.1;
-}
-
-.title-menu .title-main small {
-  color: var(--text);
-}
-
-.title-menu .title-main:hover {
-  background: var(--maroon-bright);
-}
-
-.title-help {
-  margin: 10px 0 0;
-  padding: 16px 20px 16px 40px;
+.gate-menu .btn {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 2px;
+  padding: 10px 16px 12px;
   text-align: left;
-  background: var(--surface);
-  border: 2px solid var(--surface-line);
-  color: var(--text-dim);
 }
 
-.title-help li + li {
-  margin-top: 8px;
+.gate-menu small {
+  font-size: var(--fs-label);
+  font-weight: 500;
+  line-height: 1.25;
 }
 
-.title-help strong {
-  color: var(--text);
+.gate-menu .gate-main {
+  padding-inline: 22px;
+}
+
+.gate-main span {
+  font-size: 1.625rem;
+  letter-spacing: -0.015em;
+}
+
+.gate-main small {
+  font-size: var(--fs-body);
+}
+
+.gate-help {
+  position: fixed;
+  inset: 24px 24px 24px auto;
+  z-index: 3;
+  width: min(560px, calc(100vw - 24px));
+}
+
+.gate-help ol {
+  margin: 0;
+  padding-left: 1.5em;
+  font-size: var(--fs-read);
+}
+
+.gate-help .drawer-body li + li {
+  margin-top: 13px;
+}
+
+.gate-help li::marker {
+  color: var(--accent);
+  font-weight: 900;
+}
+
+@media (max-width: 1100px) {
+  .gate-menu {
+    grid-auto-flow: row;
+    grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  }
+
+  .gate-menu .gate-main {
+    grid-column: 1 / -1;
+  }
 }
 
 @media (max-width: 700px) {
-  .title-screen {
-    padding: 0 8px 8px;
+  .gate-band {
+    padding: 12px 18px 18px 14px;
   }
 
-  .title-line {
-    line-height: 1.2;
-    padding-block: 2px 5px;
-  }
-
-  .title-menu button {
-    flex-basis: 130px;
-    padding-inline: 10px;
-  }
-
-  .title-menu .title-main {
-    flex-basis: 100%;
-    margin-inline: 0;
-  }
-
-  .title-menu span {
+  .gate-line {
+    margin-bottom: 11px;
     font-size: var(--fs-body);
+  }
+
+  .gate-menu {
+    grid-template-columns: 1fr 1fr;
+    gap: 11px;
+  }
+
+  .gate-menu .btn {
+    padding: 7px 10px 9px;
+    font-size: var(--fs-sub);
+  }
+
+  .gate-menu .gate-main {
+    padding: 11px 16px 14px;
+  }
+
+  .gate-main span {
+    font-size: 1.375rem;
+  }
+
+  .gate-main small {
+    font-size: var(--fs-sub);
+  }
+
+  .gate-help {
+    inset: auto 0 0;
+    width: auto;
+    height: 86dvh;
   }
 }
 
-/* Short window: the names of things are enough. The crowd gets the room. */
-@media (max-height: 600px) {
-  .title-line,
-  .title-menu button:not(.title-main) small {
+/* Short window: the names of things are enough. The picture gets the room. */
+@media (max-height: 640px) {
+  .gate-line,
+  .gate-menu .btn:not(.gate-main) small {
     display: none;
   }
 
-  .title-menu .title-main {
-    padding-block: 6px 8px;
+  .gate-help {
+    height: auto;
+    inset-block: 0;
+  }
+}
+
+/* A phone on its side: the picture on one side, everything to press on the other. */
+@media (max-height: 480px) and (min-width: 480px) {
+  .gate {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) min(46vw, 380px);
+    background: linear-gradient(var(--hole), var(--hole)) right / min(46vw, 380px) 100% no-repeat;
   }
 
-  .title-menu .title-main span {
-    font-size: var(--fs-title);
+  .gate-view {
+    min-height: 0;
+  }
+
+  .gate-band {
+    align-self: center;
+    padding: 8px 18px 10px 14px;
+  }
+
+  .gate-menu {
+    grid-auto-flow: row;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+  }
+
+  .gate-menu .btn {
+    min-height: 48px;
+    padding: 5px 10px 7px;
+    font-size: var(--fs-sub);
+  }
+
+  .gate-menu .gate-main {
+    grid-column: 1 / -1;
+    padding-inline: 14px;
+  }
+
+  .gate-main span {
+    font-size: 1.25rem;
   }
 }

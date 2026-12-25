@@ -19,16 +19,16 @@ interface DailyResultScreenProps extends PlayedMatch {
 }
 
 function verdict(result: MatchResult): { mood: 'win' | 'loss' | 'draw'; verdict: string; flavour: string } {
-  if (result.winner === 'QLD') return { mood: 'win', verdict: 'DAILY WON', flavour: 'One attempt, taken. The streak lives another day.' }
-  if (result.winner === 'NSW') return { mood: 'loss', verdict: 'DAILY LOST', flavour: 'That was your one shot at today. Tomorrow is a new draw.' }
-  return { mood: 'draw', verdict: 'A STALEMATE', flavour: 'No winner in the Daily — and the streak needs wins.' }
+  if (result.winner === 'QLD') return { mood: 'win', verdict: 'Daily won', flavour: 'One attempt, taken. The streak lives another day.' }
+  if (result.winner === 'NSW') return { mood: 'loss', verdict: 'Daily lost', flavour: 'That was your one shot at today. Tomorrow is a new draw.' }
+  return { mood: 'draw', verdict: 'Honours even', flavour: 'No winner in the Daily, and the streak needs wins.' }
 }
 
 /** The streak headline: the biggest earned number, or the sting of the reset. */
 function streakLine(summary: DailySummary, won: boolean): string {
-  if (won && summary.streak > 1) return `🔥 ${summary.streak} days straight`
-  if (won) return '🔥 Streak started — day 1'
-  if (summary.bestStreak > 0) return `Streak reset · best remains ${summary.bestStreak}`
+  if (won && summary.streak > 1) return `${summary.streak} days straight`
+  if (won) return 'Streak started. Day one'
+  if (summary.bestStreak > 0) return `Streak reset. Best is still ${summary.bestStreak}`
   return 'The streak starts with tomorrow’s win.'
 }
 
@@ -43,8 +43,8 @@ export function DailyResultScreen({ record, summary, onContinue, ...match }: Dai
       standing={
         <div className="result-facts">
           <strong>{streakLine(summary, match.result.winner === 'QLD')}</strong>
-          <span>best {summary.bestStreak} · won {summary.wins}/{summary.played} all-time</span>
-          <span>{formatDateKey(record.dateKey)} · ⚡ {twistById(record.twistId).label}</span>
+          <span>Best {summary.bestStreak}. Won {summary.wins} of {summary.played}</span>
+          <span>{formatDateKey(record.dateKey)}. {twistById(record.twistId).label}</span>
         </div>
       }
       tabs={[{
@@ -61,7 +61,7 @@ export function DailyResultScreen({ record, summary, onContinue, ...match }: Dai
           </>
         ),
       }]}
-      actions={<button type="button" className="btn-primary" onClick={onContinue}>Back to the hub</button>}
+      actions={<button type="button" className="btn go" onClick={onContinue}>Back to the series</button>}
     />
   )
 }

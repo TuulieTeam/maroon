@@ -95,14 +95,14 @@ export function MatchNumbers({ result }: { result: MatchResult }) {
   return (
     <>
       <div className={`potm-card ${potm.side.toLowerCase()}`}>
-        <div className="potm-label">Player of the Match</div>
+        <div className="potm-label">Player of the match</div>
         <div className="potm-name">{potm.name}</div>
         <div className="potm-side">{potm.side === 'QLD' ? 'Queensland' : 'New South Wales'}</div>
         <div className="potm-line">
-          <strong>{potm.line.runMetres}</strong> m · <strong>{potm.line.tries}</strong>{' '}
-          {potm.line.tries === 1 ? 'try' : 'tries'} · <strong>{potm.line.lineBreaks}</strong>{' '}
-          {potm.line.lineBreaks === 1 ? 'line break' : 'line breaks'} · <strong>{potm.line.tackles}</strong>{' '}
-          {potm.line.tackles === 1 ? 'tackle' : 'tackles'} · <strong>{potm.line.tackleBreaks}</strong>{' '}
+          <strong>{potm.line.runMetres}</strong> m, <strong>{potm.line.tries}</strong>{' '}
+          {potm.line.tries === 1 ? 'try' : 'tries'}, <strong>{potm.line.lineBreaks}</strong>{' '}
+          {potm.line.lineBreaks === 1 ? 'line break' : 'line breaks'}, <strong>{potm.line.tackles}</strong>{' '}
+          {potm.line.tackles === 1 ? 'tackle' : 'tackles'}, <strong>{potm.line.tackleBreaks}</strong>{' '}
           {potm.line.tackleBreaks === 1 ? 'tackle break' : 'tackle breaks'}
         </div>
       </div>
@@ -142,8 +142,8 @@ export function MatchNumbers({ result }: { result: MatchResult }) {
         <PlayerTable side="NSW" lines={lines('NSW')} />
       </div>
       <p className="player-table-legend">
-        R runs · M run metres · T tackles · TB tackle breaks · LB line breaks · Tr tries · Err errors · K
-        kicks · Km kick metres
+        R runs, M run metres, T tackles, TB tackle breaks, LB line breaks, Tr tries, Err errors, K
+        kicks, Km kick metres
       </p>
 
     </>

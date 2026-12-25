@@ -75,6 +75,6 @@ export interface OffseasonReport {
    *  board finally acts) the coaching change. */
   nswRetirements: Array<{ name: string; age: number; replacedBy: string }>
   nswCoachLine: string | null
-  /** The era line, e.g. "Year 3 of the dynasty · 2 shields". */
+  /** The era line, e.g. "Year 3 of the dynasty, 2 shields". */
   eraLine: string
 }

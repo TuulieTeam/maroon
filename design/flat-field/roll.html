@@ -1,0 +1,973 @@
+<!doctype html>
+<!--
+Idea:  Dieter Rams functionalism, applied so the whole field is the dial of a coach's instrument: a tuning needle rides
+       across it with the ball, one line of words sits under it, and one key sits beside it. When a call comes the key
+       divides into as many keys as there are choices, so the coach always looks in one place and presses in one place.
+Voice: The assistant beside you in the box: dry, exact, never louder than the footy.
+       Label: "Leave it to Walker". Success: "Good read. 3 from 4." Failure: "Grubber was on. 3 from 5."
+       Refuses: "awesome", "oops", "epic", "smash", hype, and exclamation marks (QUEENSLANDER! is the one it owns;
+       the caller's own lines come from the match and keep theirs).
+Style: Dieter Rams functionalism: Braun, Frankfurt, 1955 to the 1990s, "less, but better". Held against Rams's T1000 radio
+       (a needle over a calm scale), the ET66 calculator with Dietrich Lubs (a key's shape and colour say what it does) and
+       Lubs's clocks (plain numerals, no ornament).
+       Principles applied: one neutral housing and one accent, maroon, which only ever means Queensland or "your turn";
+       controls grouped by what they do on one column; push keys are slabs, choices are slides; nothing shows until it is
+       usable; the only shadow drawn is the ball's, because it tells you height.
+       The crowd is the loudspeaker: a perforated grille round the field, each hole a bit of the crowd, open as wide as it's loud.
+       press: a key travels two pixels down and its edge closes under it. load: the holes sit at a hum.
+       fail: the figure or line that's wrong says so in plain ink, in the place it already lives; nothing shakes or goes red.
+Type:  Schibsted Grotesk 400, 500, 600 (SIL Open Font License 1.1). One family. A plain grotesque in the line of the
+       Akzidenz-Grotesk Braun printed on its products, with tabular figures for the scores.
+-->
+<html lang="en-AU">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Maroon: the box</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;500;600&display=swap">
+<style>
+:root{
+  --house:#dcddd9; --key:#f0f0ed; --edge:#aeb1aa; --rule:#b9bcb5;
+  --ink:#1d1f1e; --ink2:#4f534e; --maroon:#7a1534; --maroon-edge:#4f0b20; --navy:#143257;
+  --gap:20px; --small:14px; --mine:#7a1534; --theirs:#143257;
+}
+*{box-sizing:border-box;margin:0}
+html,body{height:100%;overflow:hidden;background:var(--house)}
+body{font:400 16px/1.35 "Schibsted Grotesk",Arial,sans-serif;color:var(--ink);-webkit-text-size-adjust:100%;touch-action:manipulation}
+button{font:inherit;color:inherit;border:0;background:none;padding:0;text-align:left;cursor:pointer;-webkit-tap-highlight-color:transparent}
+[hidden]{display:none!important}
+.vh{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+#hall{position:fixed;inset:0;width:100%;height:100%}
+:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
+
+/* ---- The frame: dial, line, key. ---- */
+#box{position:fixed;inset:0;display:grid;padding:var(--gap);gap:var(--gap)}
+#plate{grid-area:plate;position:relative;min:0;min-width:0;min-height:0}
+#field{position:absolute;display:block}
+#col{display:flex;flex-direction:column;gap:var(--gap);min-height:0;min-width:0;grid-area:col}
+#read{grid-area:read}
+#line{grid-area:line;min-width:0;min-height:0;position:relative}
+#keys{grid-area:keys;margin-top:auto}
+
+[data-lay=wide] #box{grid-template:"plate col" minmax(0,1fr) "line col" 134px / minmax(0,1fr) 280px;padding:14px 20px 16px 14px;gap:14px 24px}
+[data-lay=wide] #line{padding-left:6px}
+[data-lay=wide] #col{padding-top:2px}
+
+/* ---- Reading. ---- */
+#read{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:16px}
+#read span{font-size:var(--small);font-weight:500;color:var(--ink2);display:flex;align-items:center;gap:7px;white-space:nowrap}
+#read b,.tally td{font-variant-numeric:tabular-nums}
+#read b{font-weight:400;display:block;letter-spacing:-.045em;line-height:.92}
+.side b{font-size:100px;margin-left:-5px}
+.sub b{font-size:44px;margin:2px 0 0 -2px}
+.sub{border-top:1.5px solid var(--rule);padding-top:10px;margin-top:14px}
+.chip{width:11px;height:11px;border-radius:50%;background:var(--maroon);flex:none}
+.chip.n{background:#eef5fa;border:3px solid var(--navy)}
+.has{width:15px;height:9px;border-radius:50%;border:1.5px solid var(--ink);background:#fff;opacity:0;flex:none}
+.on .has{opacity:1}
+.on span{color:var(--ink)!important}
+.dots{display:flex;gap:5px;margin-top:9px}
+.dots i{width:13px;height:13px;border-radius:50%;box-shadow:inset 0 0 0 1.5px var(--ink2)}
+.dots i.f{background:var(--ink);box-shadow:none}
+#mom{grid-column:1/-1;border-top:1.5px solid var(--rule);padding-top:10px;margin-top:14px}
+#mom div{display:flex;justify-content:space-between}
+#scale{position:relative;height:16px;margin-top:6px;display:block!important;background:repeating-linear-gradient(90deg,var(--ink2) 0 1.5px,transparent 1.5px 10%) 0 100%/calc(100% - 1.5px) 6px no-repeat;border-right:1.5px solid var(--ink2)}
+#scale i{position:absolute;left:50%;top:0;width:3px;height:16px;margin-left:-1.5px;background:var(--ink)}
+#scale u{position:absolute;left:calc(50% - .75px);bottom:0;height:11px;width:1.5px;background:var(--ink2)}
+#scale em{position:absolute;bottom:0;height:6px;background:var(--ink)}
+
+/* ---- The line. ---- */
+#cap{display:flex;justify-content:space-between;align-items:baseline;gap:16px;font-size:var(--small);font-weight:500;color:var(--ink2);min-height:24px}
+#cap b{font-weight:600;color:var(--ink)}
+#cap button{text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:4px;padding:3px 0;white-space:nowrap;flex:none}
+#loud{font-size:var(--loud,27px);line-height:1.24;letter-spacing:-.012em;text-wrap:pretty;margin-top:2px}
+#loud.old{color:var(--ink2)}
+.nw{white-space:nowrap}
+.no{font-style:normal;font-weight:600;font-size:max(.62em,14px);letter-spacing:0;display:inline-grid;place-items:center;min-width:1.5em;height:1.5em;line-height:1;border-radius:1em;background:#e8f1f7;color:var(--navy);box-shadow:inset 0 0 0 2px var(--navy);vertical-align:.08em}
+.no.q{background:var(--maroon);color:#fff;box-shadow:none}
+#quiet{font-size:18px;line-height:1.35;margin-top:6px;color:var(--ink)}
+#tune{display:block;width:100%;height:92px}
+
+/* ---- Keys. A slab goes down. A slide goes across. ---- */
+.key{display:block;background:var(--key);border-radius:9px;box-shadow:0 2px 0 var(--edge);padding:0 14px;min-height:44px;font-weight:500;font-size:16px;transform-origin:0 0;touch-action:manipulation;user-select:none;-webkit-user-select:none}
+.key:active,.key.down{transform:translateY(2px);box-shadow:0 0 0 var(--edge)}
+.key[aria-pressed=true],.key[disabled]{transform:translateY(2px);box-shadow:inset 0 0 0 1.5px var(--edge);background:transparent;cursor:default}
+.key.go{background:var(--maroon);color:#fff;box-shadow:0 2px 0 var(--maroon-edge)}
+.key.go:active,.key.go.down{box-shadow:none}
+@media(hover:hover){.key:not([disabled]):not(.go):hover{background:#f9f9f7}.key.go:hover{background:#871a3c}}
+#keys{display:grid;gap:9px;position:relative}
+#rest{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+#cry{grid-column:1/-1;font-weight:600;font-size:16px;min-height:52px;display:flex;align-items:center;justify-content:space-between;gap:8px}
+#cry small{font-size:14px;font-weight:400}
+#main{min-height:124px;width:100%;font-size:21px;font-weight:600;display:flex;align-items:center;gap:14px;padding:0 20px}
+#main svg{width:22px;height:22px;flex:none;fill:currentColor}
+#split{display:grid;gap:7px;outline:0}
+.opt{display:grid;grid-template-columns:26px 1fr;padding:9px 12px 10px 14px;min-height:74px;align-content:center;font-size:18px;font-weight:600;line-height:1.2;width:100%}
+.opt i{font-style:normal;font-weight:400}
+.opt small{grid-column:2;font-size:14px;font-weight:400;line-height:1.28;margin-top:2px}
+.opt em{font-style:normal;font-weight:400}
+
+.slide{position:relative;display:grid;grid-auto-flow:column;grid-auto-columns:1fr;background:#c6c8c2;border-radius:9px;padding:0 3px;min-height:44px}
+.slide::before{content:"";position:absolute;top:3px;bottom:3px;left:3px;width:calc((100% - 6px)/var(--n));transform:translateX(calc(100%*var(--at)));background:var(--key);border-radius:6px;transition:transform .16s cubic-bezier(.3,0,.1,1)}
+.slide button{position:relative;text-align:center;font-size:14px;font-weight:500;border-radius:6px;line-height:1.1;min-height:44px;color:#333632}
+.slide button[aria-checked=true]{color:var(--ink);font-weight:600}
+.slide button:focus-visible{outline-offset:-3px}
+
+/* ---- What opens: the box, the earlier lines, the desk. ---- */
+#panel{min-height:0;flex:1;overflow:hidden auto;overscroll-behavior:contain;border-top:1.5px solid var(--rule);padding-top:12px;scrollbar-width:thin;scrollbar-color:var(--ink2) transparent}
+#panel:focus{outline:0}
+#panel h2{font-size:16px;font-weight:600;margin-bottom:6px}
+#panel h3{font-size:14px;font-weight:500;color:var(--ink2);margin:12px 0 5px}
+#panel p{font-size:16px}
+.hint{font-size:14px!important;color:var(--ink2);margin-top:5px;min-height:38px}
+.cover{display:grid;grid-template-columns:repeat(4,1fr);font-size:13px;text-align:center;color:var(--ink2);margin-top:4px;line-height:1.2}
+[data-lay=phone] .cover,[data-lay=side] .cover,[data-lay=land] .cover{font-size:14px}
+.cover b{font-weight:600;color:var(--ink)}
+.pair.top{grid-template-columns:minmax(0,1fr) auto}
+[data-lay]:not([data-lay=wide]):not(.roomy) .who{display:grid;grid-template-columns:auto 1fr;gap:10px;align-items:center;margin-top:7px}[data-lay]:not([data-lay=wide]):not(.roomy) .who h3{margin:0}
+[data-lay]:not([data-lay=wide]):not(.roomy) #panel h3{margin:7px 0 4px}[data-lay]:not([data-lay=wide]):not(.roomy) #panel .who h3{margin:0}
+.men{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.man{min-height:44px;padding:5px 9px 6px;font-size:14px;display:grid;grid-template-columns:22px 1fr;align-content:center;row-gap:4px;line-height:1.1}
+.man i{font-style:normal;font-weight:400;color:var(--ink2)}
+.man s{grid-column:1/-1;height:4px;background:#c6c8c2;position:relative;text-decoration:none}
+.man s::after{content:"";position:absolute;inset:0 auto 0 0;width:var(--e);background:var(--ink)}
+.man[aria-pressed=true]{background:var(--ink);color:#fff;box-shadow:none}
+.man[aria-pressed=true] i{color:#fff}.man[aria-pressed=true] s{background:#666}.man[aria-pressed=true] s::after{background:#fff}
+.log{list-style:none;padding:0}
+.log li{display:grid;grid-template-columns:30px 1fr;font-size:14px;line-height:1.35;padding:6px 0;color:var(--ink2)}
+.log li.l{color:var(--ink);font-size:16px}
+.desk{display:grid;gap:12px}
+.desk p span{display:block;font-size:14px;font-weight:500;color:var(--ink2)}
+.tally{width:100%;border-collapse:collapse;font-size:16px;margin-top:4px}
+.tally th{font-weight:500;color:var(--ink2);text-align:left;font-size:14px;padding:3px 0}
+.tally td{text-align:right;padding:3px 0}
+.tally tr+tr>*{border-top:1px solid var(--rule)}
+#line .tally{display:none}
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+
+/* ---- The house goes Maroon: a Queensland try, and the shield. ---- */
+/* Words sit on signs. A sign is housing with dark ink or Maroon with white, and it turns over whole, in the same
+   frame as the grille behind it (signs() in the script), so no word is ever read through half-open holes. */
+.lit{--ink:#fff;--ink2:#fff;--rule:rgba(255,255,255,.4);--mine:#fff;--theirs:#a9d0ee;color:#fff}
+.lit .key:not(.go),.lit .slide{--ink:#1d1f1e;--ink2:#4f534e;color:#1d1f1e}
+.lit .chip:not(.n),.lit .has{background:#fff}
+.flood .key.go{background:#fff;color:var(--maroon);box-shadow:0 2px 0 #c9aab3}
+.key[disabled]{background:var(--house)}.flood .key[disabled]{background:var(--maroon);color:#fff}
+.flood :focus-visible{outline-color:#fff}
+
+/* ---- Half and full time on a wide screen: the count sits on the line. ---- */
+
+/* ---- Phone upright: the field stands up. ---- */
+[data-lay=phone]{--gap:8px}
+[data-lay=phone] #box{grid-template:"read" auto "plate" minmax(0,1fr) "foot" 254px / minmax(0,1fr);padding:10px 8px 10px;gap:7px}
+[data-lay=phone] #col,[data-lay=side] #col{display:contents}
+[data-lay=phone] #line,[data-lay=phone] #panel{grid-area:foot;align-self:start}
+[data-lay=phone] #keys{grid-area:foot;align-self:end;margin:0}
+[data-lay=phone] #read{grid-template-columns:auto auto 1fr auto;column-gap:20px;align-items:end;padding:0 4px}
+[data-lay=phone] .side,[data-lay=land] .side{display:flex;align-items:center;gap:8px}
+[data-lay=phone] .side span,[data-lay=land] .side span{position:relative}
+[data-lay=phone] .side .has,[data-lay=land] .side .has{position:absolute;left:20px;top:calc(100% - 2px);width:20px;height:8px}
+[data-lay=phone] .side b{font-size:44px;margin:0;line-height:1}
+[data-lay=phone] .sub{border:0;margin:0;padding:0;display:grid;grid-template-columns:auto auto;align-items:baseline;column-gap:6px}
+[data-lay=phone] #read .sub b{font-size:22px;letter-spacing:-.02em;font-weight:500;margin:0;line-height:1}
+[data-lay=phone] .clock{justify-self:end;grid-template-columns:auto;text-align:right;align-self:center}
+[data-lay=phone] .dots{grid-column:1/-1;margin-top:4px;gap:4px;padding-bottom:3px}
+[data-lay=phone] .dots i{width:11px;height:11px}
+[data-lay=phone] #mom{border:0;margin:0;padding:3px 0 0}
+[data-lay=phone] .moml,[data-lay=side] .moml,[data-lay=land] .moml{display:none!important}
+[data-lay=phone] #scale{height:11px;margin:0}[data-lay=phone] #scale i{height:11px}
+#read .long{display:inline;color:inherit}#read .short{display:none;color:inherit}
+[data-lay=phone] #read .long,[data-lay=side] #read .long,[data-lay=land] #read .long{display:none}
+[data-lay=phone] #read .short,[data-lay=side] #read .short,[data-lay=land] #read .short{display:inline}
+[data-lay=phone],[data-lay=side],[data-lay=land]{--loud:17px}
+[data-lay=phone] #quiet,[data-lay=side] #quiet,[data-lay=land] #quiet{font-size:16px;margin-top:3px;line-height:1.28}
+[data-lay=phone] #cap,[data-lay=side] #cap,[data-lay=land] #cap{min-height:20px}
+[data-lay=phone] #cap button,[data-lay=side] #cap button,[data-lay=land] #cap button{padding:12px 0 12px 20px;margin:-12px 0}
+[data-lay=phone] #main,[data-lay=land] #main{min-height:56px;font-size:19px}
+[data-lay=phone] #keys,[data-lay=side] #keys,[data-lay=land] #keys{gap:8px}
+[data-lay=phone] #rest,[data-lay=side] #rest{grid-template-columns:1.32fr .8fr 1fr;gap:7px}
+[data-lay=phone] #cry,[data-lay=side] #cry{grid-column:auto;min-height:44px;font-size:14px;padding:0 8px;justify-content:center;text-align:center;letter-spacing:-.01em}
+[data-lay=phone] #cry small,[data-lay=side] #cry small,[data-lay=land] #cry small{display:none}
+[data-lay=phone] #rest .key,[data-lay=side] #rest .key{padding:0 6px;text-align:center;font-size:14px}
+[data-lay=phone] #next,[data-lay=phone] #full,[data-lay=side] #next,[data-lay=side] #full{position:absolute;bottom:0;min-height:56px;width:78px}
+[data-lay=phone] #next,[data-lay=side] #next{right:85px}[data-lay=phone] #full,[data-lay=side] #full{right:0}
+[data-lay=phone] .playing #main,[data-lay=side] .playing #main{width:calc(100% - 170px)}
+[data-lay=phone] #split,[data-lay=side] #split{grid-template-columns:1fr 1fr}
+[data-lay=phone] .opt,[data-lay=side] .opt{grid-template-columns:18px 1fr;padding:7px 8px 8px 10px;font-size:16px;min-height:78px;align-content:start}
+[data-lay=phone] .opt small,[data-lay=side] .opt small{grid-column:1/-1;line-height:1.22}
+[data-lay=phone] .opt:nth-child(3):last-child,[data-lay=side] .opt:nth-child(3):last-child{grid-column:1/-1;min-height:56px}
+[data-lay=phone] #tune,[data-lay=side] #tune,[data-lay=land] #tune{height:64px}
+[data-lay=phone] #panel{padding-top:0;border-top:0}[data-lay=phone] .men{grid-template-columns:repeat(3,1fr)}
+
+/* ---- Small phone and tablet: the readings stand beside the field. ---- */
+[data-lay=side]{--gap:8px}
+[data-lay=side] #box{grid-template:"plate read" minmax(0,1fr) "foot foot" var(--foot,254px) / var(--pw,190px) minmax(0,1fr);padding:8px;gap:8px 10px}
+[data-lay=side] #read{grid-template-columns:1fr 1fr;align-content:start;column-gap:6px}
+[data-lay=side] .side{grid-column:1/-1;display:flex;align-items:center;justify-content:space-between}
+[data-lay=side] .side b{font-size:36px;margin:0;line-height:1.05}
+[data-lay=side] .sub{margin-top:5px;padding-top:4px}
+[data-lay=side] .sub b{font-size:24px;margin:0}
+[data-lay=side] .dots{gap:2px;margin-top:3px}[data-lay=side] .dots i{width:7px;height:7px;box-shadow:inset 0 0 0 1px var(--ink2)}[data-lay=side] .dots i.f{box-shadow:none}
+.roomy .side{grid-column:auto!important;display:block!important}
+[data-lay=side] #mom{margin-top:7px;padding-top:7px}[data-lay=side] #scale{margin:0;height:12px}[data-lay=side] #scale i{height:12px}
+[data-lay=side] #line,[data-lay=side] #panel{grid-area:foot;align-self:start}
+[data-lay=side] #keys{grid-area:foot;align-self:end;margin:0}
+[data-lay=side] #main{min-height:52px;font-size:18px;padding:0 12px}
+[data-lay=side] #next,[data-lay=side] #full{min-height:52px}
+[data-lay=side] [data-mode=call] #line{display:contents}
+[data-lay=side] [data-mode=call] #cap{grid-area:foot;align-self:start}
+[data-lay=side] [data-mode=call] #loud{grid-row:1;grid-column:2;align-self:end;margin:0}
+[data-lay=side] .nw{white-space:normal}
+[data-lay=side] [data-mode=call]{--loud:15px}
+[data-lay=side] #panel{padding-top:0;border-top:0}
+.roomy{--small:16px;--loud:26px!important}
+.roomy #box{padding:20px!important;gap:20px!important}
+.roomy .side b{font-size:76px!important}.roomy .sub b{font-size:44px!important}.roomy .dots i{width:14px!important;height:14px!important}.roomy .dots{gap:4px!important}
+.roomy #quiet{font-size:19px!important}.roomy .opt{font-size:20px!important;min-height:92px!important;padding:12px 16px!important}.roomy .opt small{font-size:16px!important}
+.roomy #main,.roomy #next,.roomy #full{min-height:68px!important}.roomy #rest .key,.roomy .slide button{font-size:16px!important}
+.roomy #next,.roomy #full{width:130px!important}.roomy #next{right:140px!important}.roomy .playing #main{width:calc(100% - 280px)!important}
+.roomy [data-mode=call]{--loud:26px!important}
+.roomy #read .long{display:inline!important}.roomy #read .short{display:none!important}
+
+/* ---- Phone on its side. ---- */
+[data-lay=land]{--gap:8px}
+[data-lay=land] #box{grid-template:"read col" auto "plate col" minmax(0,1fr) / minmax(0,1fr) 272px;padding:8px;gap:6px 12px}
+[data-lay=land] #col{display:contents}
+[data-lay=land] #line,[data-lay=land] #panel{grid-area:col;align-self:start}
+[data-lay=land] #keys{grid-area:col;align-self:end;margin:0}
+[data-lay=land] #read{grid-template-columns:auto auto auto auto minmax(90px,1fr);align-items:center;column-gap:18px}
+[data-lay=land] .side b{font-size:30px;margin:0;line-height:1}
+[data-lay=land] .sub{border:0;margin:0;padding:0;display:flex;align-items:center;gap:6px}[data-lay=land] #read .sub b{font-size:20px;font-weight:500;margin:0}
+[data-lay=land] .dots{margin:0;gap:3px}[data-lay=land] .dots i{width:9px;height:9px}
+[data-lay=land] #mom{grid-column:auto;border:0;margin:0;padding:0}[data-lay=land] #scale{margin:0;height:12px}[data-lay=land] #scale i{height:12px}
+[data-lay=land] #cry{min-height:44px;font-size:16px;justify-content:center}
+[data-lay=land] #rest{gap:7px}
+[data-lay=land] .opt{min-height:58px;padding:5px 8px 6px 10px;font-size:16px;grid-template-columns:20px 1fr}
+[data-lay=land] .opt small{line-height:1.18}[data-lay=land] #split{gap:5px}
+[data-lay=land] #panel{padding-top:0;border:0}
+/* Late and level, a field goal makes five. */
+[data-lay]:not([data-lay=wide]):not(.roomy) #split[data-n="5"]{gap:4px}
+[data-lay]:not([data-lay=wide]):not(.roomy) #split[data-n="5"] .opt{min-height:44px;padding-top:3px;padding-bottom:4px;line-height:1.12}
+[data-lay]:not([data-lay=wide]):not(.roomy) #split[data-n="5"] .opt small{line-height:1.12;margin-top:0}
+[data-lay=phone] #split[data-n="5"],[data-lay=side]:not(.roomy) #split[data-n="5"]{grid-template-columns:repeat(6,1fr)}
+[data-lay=phone] #split[data-n="5"] .opt,[data-lay=side]:not(.roomy) #split[data-n="5"] .opt{grid-column:span 3!important;padding-left:8px;padding-right:5px;grid-template-columns:15px 1fr}
+[data-lay=phone] #split[data-n="5"] .opt:nth-child(-n+3),[data-lay=side]:not(.roomy) #split[data-n="5"] .opt:nth-child(-n+3){grid-column:span 2!important}
+[data-lay=phone] #split[data-n="5"] .opt small,[data-lay=side]:not(.roomy) #split[data-n="5"] .opt small{grid-column:1/-1;margin-top:2px}
+[data-lay=land] #split[data-n="5"] .opt{padding-top:1px;padding-bottom:3px}
+[data-lay=land] .pair.top{gap:6px}[data-lay=land] .pair.top .key{padding:0 9px}
+[data-lay=wide] [data-mode=half] .clock,[data-lay=wide] [data-mode=full] .clock,[data-lay=side] [data-mode=half] .clock,[data-lay=side] [data-mode=full] .clock{grid-column:1/-1}
+[data-lay=wide] [data-mode=half] .tackle,[data-lay=wide] [data-mode=full] .tackle,[data-lay=side] [data-mode=half] .tackle,[data-lay=side] [data-mode=full] .tackle{display:none}
+@media (prefers-reduced-motion:reduce){*,*::before{transition:none!important}}
+</style>
+</head>
+<body>
+<canvas id="hall" aria-hidden="true"></canvas>
+<main id="box" class="playing">
+  <h1 class="vh">Maroon: Origin III, the decider, Suncorp Stadium</h1>
+  <div id="plate"><canvas id="field" role="img" aria-label="The field from above"></canvas></div>
+  <section id="line" aria-label="The call of the game">
+    <div id="cap"><span id="capt"></span><button id="earlier">Earlier lines</button></div>
+    <p id="loud"></p><p id="quiet"></p>
+    <canvas id="tune" hidden aria-hidden="true"></canvas>
+  </section>
+  <div id="col">
+    <section id="read" aria-label="Score">
+      <div class="side q"><span><i class="chip"></i><span class="long">Queensland</span><span class="short">QLD</span><i class="has"></i></span><b id="q">0</b></div>
+      <div class="side n"><span><i class="chip n"></i><span class="long">NSW</span><span class="short">NSW</span><i class="has"></i></span><b id="n">0</b></div>
+      <div class="sub clock"><span>Min</span><b id="min">0</b></div>
+      <div class="sub tackle"><span>Tackle</span><b id="tk">1</b><div class="dots" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></div></div>
+      <div id="mom" role="img"><div class="moml"><span>Blues on top</span><span>Maroons on top</span></div><div id="scale"><em></em><u></u><i></i></div></div>
+    </section>
+    <section id="panel" hidden tabindex="-1"></section>
+    <section id="keys" aria-label="Your keys">
+      <div id="rest">
+        <button class="key" id="cry"><span>QUEENSLANDER!</span><small></small></button>
+        <button class="key" id="boxkey" aria-expanded="false">The box</button>
+        <div class="slide" id="speed" role="radiogroup" aria-label="Speed" style="--n:3;--at:0"><button role="radio" data-s="1">1x</button><button role="radio" data-s="2">2x</button><button role="radio" data-s="4">4x</button></div>
+        <button class="key" id="next" aria-label="Next big moment">Next moment</button>
+        <button class="key" id="full">Full time</button>
+      </div>
+      <button class="key" id="leave" hidden></button>
+      <div id="split" role="group" tabindex="-1" hidden></div>
+      <button class="key" id="main"></button>
+    </section>
+  </div>
+  <div class="vh" id="say" aria-live="polite"></div>
+</main>
+<script src="kit/match.js"></script>
+<script>
+'use strict'
+const $ = (id) => document.getElementById(id)
+const match = Maroon.fromUrl()
+window.match = match
+const still = matchMedia('(prefers-reduced-motion: reduce)').matches
+const HOUSE = '#dcddd9', MAROON = '#7a1534', NAVY = '#143257', PALE = '#e8f1f7', DEEP = '#4a0a1e', LINE = '#f3f5ec', FACE = '"Schibsted Grotesk",Arial,sans-serif'
+const clamp = (v, a, b) => Math.min(b, Math.max(a, v))
+const box = $('box'), field = $('field'), hall = $('hall'), g = field.getContext('2d'), h = hall.getContext('2d')
+const people = new Map([...match.info.squads.QLD, ...match.info.squads.NSW].map((p) => [p.id, p]))
+const nice = (p) => match.surnameOf(p)
+const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c])
+
+/* ================= Where things go ================= */
+let G = { s: 9, up: false, w: 0, h: 0 }, dpr = 1, turf = null, holes = [], rim = [], PITCH = 9
+const PADX = 2, TOP = 2, STRIP = 4.8 // metres of run-off; the strip on the near side carries the set
+const LEN = 116 + PADX * 2, WID = 68 + TOP + STRIP
+function layout() {
+  const W = innerWidth, H = innerHeight, r = W / H
+  dpr = Math.min(3, devicePixelRatio || 1)
+  const lay = r > 1.15 ? (H < 520 ? 'land' : 'wide') : r < 0.53 ? 'phone' : 'side'
+  document.body.dataset.lay = lay
+  document.body.classList.toggle('roomy', lay === 'side' && W > 600)
+  const up = lay === 'phone' || lay === 'side'
+  const foot = lay === 'side' ? (W > 600 ? 330 : 262) : 0
+  if (foot) document.body.style.setProperty('--foot', foot + 'px')
+  if (lay === 'side') {
+    const pad = W > 600 ? 20 : 8, ph = H - foot - pad * 3
+    const pw = Math.min((ph / LEN) * WID + (W > 600 ? 40 : 6), W - pad * 3 - (W > 600 ? 200 : 114))
+    document.body.style.setProperty('--pw', pw + 'px')
+  }
+  const p = $('plate').getBoundingClientRect()
+  PITCH = lay === 'wide' ? 9 : 7
+  const rimMin = lay === 'wide' ? PITCH * 3 : lay === 'phone' ? PITCH : 3
+  const s = up ? Math.min((p.width - rimMin * 2) / WID, (p.height - rimMin * 2) / LEN) : Math.min((p.width - rimMin * 2) / LEN, (p.height - rimMin * 2) / WID)
+  const w = (up ? WID : LEN) * s, hh = (up ? LEN : WID) * s
+  const left = (p.width - w) / 2, top = (p.height - hh) / 2
+  G = { s, up, w, h: hh, lay, x: p.left + left, y: p.top + top, U: s * 1.95 + (lay === 'wide' ? 13.5 : s < 3 ? 7 : 9.6) }
+  field.style.cssText = `left:${left}px;top:${top}px;width:${w}px;height:${hh}px`
+  field.width = Math.round(w * dpr); field.height = Math.round(hh * dpr)
+  hall.width = W * dpr; hall.height = H * dpr
+  paintTurf(); punch(p); measureTune(); fit()
+}
+/** Metres to pixels on the field canvas. Queensland go right, or up. */
+const at = (x, z) => (G.up ? [(z + 34 + TOP) * G.s, (58 + PADX - x) * G.s] : [(x + 58 + PADX) * G.s, (z + 34 + TOP) * G.s])
+const turn = (a) => (G.up ? a - Math.PI / 2 : a)
+
+/* ================= The turf, painted once ================= */
+function paintTurf() {
+  turf = document.createElement('canvas'); turf.width = field.width; turf.height = field.height
+  const c = turf.getContext('2d'); c.scale(dpr, dpr)
+  const wet = match.info.wet, s = G.s
+  const rect = (x0, z0, x1, z1) => { const [a, b] = at(x0, z0), [d, e] = at(x1, z1); c.fillRect(Math.min(a, d), Math.min(b, e), Math.abs(d - a), Math.abs(e - b)) }
+  const seg = (x0, z0, x1, z1) => { c.beginPath(); c.moveTo(...at(x0, z0)); c.lineTo(...at(x1, z1)); c.stroke() }
+  c.fillStyle = wet ? '#74836c' : '#8a9a7f'; c.beginPath(); c.roundRect(0, 0, G.w, G.h, Math.min(8, s)); c.fill()
+  // Every mown band is ten metres, so the grass is the ruler.
+  const A = wet ? '#87977c' : '#a9b89a', B = wet ? '#7d8d73' : '#9dad8f'
+  for (let i = 0; i < 10; i++) { c.fillStyle = i % 2 ? A : B; rect(-50 + i * 10, -34, -40 + i * 10, 34) }
+  c.fillStyle = wet ? '#738369' : '#92a286'; rect(-58, -34, -50, 34); rect(50, -34, 58, 34)
+  // The blades: a fine even grain, only where there's room for it to read as grass.
+  c.save(); c.globalAlpha = 0.035; c.strokeStyle = '#22301c'; c.lineWidth = 1
+  let q = 7; const rnd = () => (q = (q * 16807) % 2147483647) / 2147483647
+  c.beginPath(); for (let i = 0; i < (G.w * G.h) / 60; i++) { const x = rnd() * G.w, y = rnd() * G.h, l = 2 + rnd() * 3; c.moveTo(x, y); G.up ? c.lineTo(x + rnd() - 0.5, y + l) : c.lineTo(x + l, y + rnd() - 0.5) } c.stroke()
+  if (wet) { // a wet night cuts up through the ruck
+    c.strokeStyle = '#3c3a22'; c.globalAlpha = 0.13; c.lineCap = 'round'; c.lineWidth = Math.max(1, s * 0.16)
+    for (let i = 0; i < 260; i++) { const [a, b] = at((rnd() + rnd() - 1) * 46, (rnd() + rnd() - 1) * 20); const l = s * (0.8 + rnd() * 2.4); c.beginPath(); c.moveTo(a, b); G.up ? c.lineTo(a, b + l) : c.lineTo(a + l, b); c.stroke() }
+  }
+  c.restore()
+  c.strokeStyle = LINE; c.lineCap = 'butt'
+  const thin = Math.max(1, s * 0.13), fat = Math.max(1.5, s * 0.24)
+  c.globalAlpha = 0.62; c.lineWidth = thin
+  for (let x = -40; x <= 40; x += 10) seg(x, -34, x, 34)
+  c.globalAlpha = 0.8
+  for (let x = -40; x <= 40; x += 10) for (const z of [-24, -14, 14, 24]) seg(x - 1, z, x + 1, z)
+  c.globalAlpha = 1; c.lineWidth = fat
+  seg(0, -34, 0, 34); for (const x of [-50, 50]) seg(x, -34, x, 34)
+  c.lineWidth = thin * 1.2; const [x0, y0] = at(-58, -34), [x1, y1] = at(58, 34); c.strokeRect(Math.min(x0, x1), Math.min(y0, y1), Math.abs(x1 - x0), Math.abs(y1 - y0))
+  // Ten, twenty, thirty: painted the right way up for the box.
+  const fs = Math.max(9, s * 2.9); c.font = `500 ${fs}px ${FACE}`; c.fillStyle = LINE; c.textAlign = 'center'; c.textBaseline = 'middle'; c.globalAlpha = 0.85
+  if (s > 2.2) for (let x = -40; x <= 40; x += 10) for (const z of [-28.6, 28.6]) {
+    const n = String(50 - Math.abs(x)), [a, b] = at(x, z), w = c.measureText('0').width
+    if (G.up) c.fillText(n, a, b - fs * 0.62); else { c.fillText(n[0], a - w * 0.72, b); c.fillText(n[1], a + w * 0.72, b) }
+  }
+  c.globalAlpha = 1
+}
+function posts() {
+  g.lineCap = 'round'
+  for (const x of [-50, 50]) {
+    const [a, b] = at(x, -2.75), [c, d] = at(x, 2.75)
+    g.strokeStyle = '#fff'; g.lineWidth = Math.max(2, G.s * 0.34); g.beginPath(); g.moveTo(a, b); g.lineTo(c, d); g.stroke()
+    g.fillStyle = '#fff'; g.strokeStyle = '#2c332a'; g.lineWidth = 1.25
+    for (const [u, v] of [[a, b], [c, d]]) { g.beginPath(); g.arc(u, v, Math.max(2.6, G.s * 0.52), 0, 7); g.fill(); g.stroke() }
+  }
+}
+
+/* ================= The crowd: a loudspeaker ================= */
+/** Holes punched on one grid over the whole housing. The ones round the field are seats; the rest only open for a Queensland try. */
+function punch(p) {
+  holes = []; rim = []
+  const cx = G.x + G.w / 2, cy = G.y + G.h / 2, pad = PITCH * 0.75
+  const ox = (cx % PITCH), oy = (cy % PITCH)
+  for (let y = oy - PITCH; y < innerHeight + PITCH; y += PITCH) for (let x = ox - PITCH; x < innerWidth + PITCH; x += PITCH) {
+    const inField = x > G.x - pad && x < G.x + G.w + pad && y > G.y - pad && y < G.y + G.h + pad
+    const deep = x > G.x + 14 && x < G.x + G.w - 14 && y > G.y + 14 && y < G.y + G.h - 14
+    if (deep) continue
+    const seat = !inField && x > p.left - 1 && x < p.right + 1 && y > p.top - 1 && y < p.bottom + 1
+    // How far round the ground from the middle of the line New South Wales run at.
+    const u = (x - cx) / (G.w / 2), v = (y - cy) / (G.h / 2)
+    const turnRound = G.up ? Math.abs(Math.atan2(u, v)) : Math.abs(Math.atan2(v, -u))
+    const o = { x, y, seat, ph: Math.random() * 6.28, sp: 1.5 + Math.random() * 3, turnRound, blue: false }
+    holes.push(o); if (seat) rim.push(o)
+  }
+  ;[...rim].sort((a, b) => a.turnRound - b.turnRound).slice(0, Math.round(rim.length * match.info.blueCrowd)).forEach((o) => (o.blue = true))
+}
+let roar = 0.25, blueRoar = 0.25, wantQ = 0.25, wantN = 0.25, flood = null, waves = [], lastHall = 0
+function drawHall(t, ball) {
+  if (!flood && !waves.length && t - lastHall < (still ? 400 : 66)) return
+  const dt = Math.min(0.1, (t - lastHall) / 1000); lastHall = t
+  roar += (wantQ - roar) * Math.min(1, dt * 3.5); blueRoar += (wantN - blueRoar) * Math.min(1, dt * 3.5)
+  h.setTransform(dpr, 0, 0, dpr, 0, 0); h.clearRect(0, 0, innerWidth, innerHeight)
+  let list = rim, lift = null
+  if (flood) {
+    const el = (t - flood.t0) / 1000, far = Math.hypot(Math.max(flood.x, innerWidth - flood.x), Math.max(flood.y, innerHeight - flood.y))
+    const out = flood.t1 ? (t - flood.t1) / 1000 : -1
+    if (out > 0.62) { flood = null }
+    else {
+      list = holes
+      lift = (o) => {
+        const d = Math.hypot(o.x - flood.x, o.y - flood.y) / far
+        const up = still ? 1 : clamp((el - d * 0.34) / 0.22, 0, 1), dn = out < 0 ? 0 : still ? 1 : clamp((out - (1 - d) * 0.34) / 0.26, 0, 1)
+        return up * up * (3 - 2 * up) * (1 - dn * dn)
+      }
+    }
+  }
+  waves = waves.filter((w) => t - w < 1500)
+  const [bx, by] = [G.x + ball[0], G.y + ball[1]], tm = t / 1000, sq = [], R0 = PITCH * 0.5
+  const run = (blue) => {
+    h.beginPath()
+    for (const o of list) {
+      if (o.blue !== blue) continue
+      let r = 0
+      if (o.seat) {
+        const lvl = blue ? blueRoar : roar
+        const near = Math.exp(-((o.x - bx) ** 2 + (o.y - by) ** 2) / 26000) * 0.3
+        const n = still ? 0.5 : 0.5 + 0.5 * Math.sin(tm * o.sp * (1 + lvl) + o.ph)
+        let a = clamp(0.2 + lvl * (0.42 + 0.42 * n) + (lvl > 0.08 ? near * (0.4 + 0.6 * n) : 0), 0.14, 0.94)
+        if (!blue) for (const w of waves) { const k = (t - w) / 1500, d = Math.abs(o.turnRound / Math.PI - 1 + k * 1.3); a = Math.max(a, 0.96 * Math.exp(-d * d * 60) * (1 - k * 0.3)) }
+        r = R0 * a
+      }
+      if (lift && !blue) r = Math.max(r, lift(o) * PITCH * 0.76)
+      if (r <= 0.2) continue
+      if (r > PITCH * 0.705) { sq.push(o); continue }
+      h.moveTo(o.x + r, o.y); h.arc(o.x, o.y, r, 0, 6.2832)
+    }
+    h.fillStyle = blue ? '#4d7fa8' : MAROON; h.fill()
+  }
+  run(false)
+  if (sq.length) { h.beginPath(); const k = PITCH + 0.6; for (const o of sq) h.rect(o.x - k / 2, o.y - k / 2, k, k); h.fill() }
+  if (lift) { // the blue seats keep their colour, but the house goes Maroon behind them
+    h.beginPath(); const k = PITCH + 0.6; for (const o of rim) { if (!o.blue) continue; const v = lift(o) * k; if (v > 0.5) h.rect(o.x - v / 2, o.y - v / 2, v, v) } h.fillStyle = MAROON; h.fill()
+  }
+  run(true); signs(lift)
+}
+function openHouse(x, z) { const [a, b] = at(x, z); flood = { x: G.x + a, y: G.y + b, t0: performance.now(), t1: 0 } }
+function shutHouse() { if (flood && !flood.t1) flood.t1 = performance.now() }
+/** Every block of words turns over at once, as the front reaches the middle of it, with its own ground painted under it. */
+const SIGNS = ['read', 'line', 'panel', 'tune', 'keys'].map($)
+function signs(lift) {
+  for (const el of SIGNS) {
+    const r = el.getBoundingClientRect(), b = { left: r.left, top: r.top, width: r.width, height: el.id === 'read' ? $('mom').getBoundingClientRect().bottom - r.top : r.height }, on = !!lift && b.width > 0 && el.id !== 'tune' && lift({ x: b.left + b.width / 2, y: b.top + b.height / 2 }) > 0.5
+    if (el.id === 'keys') { if (on !== document.body.classList.contains('flood')) document.body.classList.toggle('flood', on); continue }
+    if (on !== el.classList.contains('lit')) el.classList.toggle('lit', on)
+    if (lift && b.width) { h.beginPath(); h.roundRect(b.left - 7, b.top - 5, b.width + 14, b.height + 10, 9); h.fillStyle = on ? MAROON : HOUSE; h.fill() }
+  }
+}
+
+/* ================= The men ================= */
+// Everything in shoulder-widths, forward then right: lean, back half-depth, half-width, both hands, both feet, elbows out.
+const POSE = {
+  stand: [0.31, 0.33, 0.47, 0.2, -0.6, 0.2, 0.6, 0.02, -0.24, -0.02, 0.24, 0.16],
+  run: [0.46, 0.33, 0.46, 0, -0.56, 0, 0.56, 0, -0.18, 0, 0.18, 0.18],
+  down: [0.68, 0.47, 0.33, 0.62, -0.42, 0.86, 0.24, -1.02, -0.32, -0.78, 0.28, 0.12],
+  tackle: [0.5, 0.34, 0.45, 0.92, -0.34, 0.92, 0.34, -0.74, -0.29, -0.5, 0.32, 0.2],
+  joy: [0.24, 0.31, 0.44, 0.6, -0.74, 0.6, 0.74, -0.1, -0.24, 0.1, 0.24, 0.1],
+  gutted: [0.42, 0.33, 0.44, 0.36, -0.2, 0.36, 0.2, 0, -0.26, -0.02, 0.26, 0.42],
+  kick: [0.16, 0.32, 0.46, 0.46, -0.8, -0.46, 0.72, -0.3, -0.14, 1.06, 0.18, 0.08],
+  dive: [0.72, 0.48, 0.33, 1.2, -0.18, 1.24, 0.12, -1.1, -0.22, -1.02, 0.26, 0.04],
+}
+const rigs = Array.from({ length: 26 }, () => ({ p: [...POSE.stand], ph: Math.random() * 6, a: 0, last: 0, blow: Math.random() * 6 }))
+function move(rig, m, dt, tm) {
+  const run = m.pose === 'run', want = POSE[m.pose] || POSE.stand, k = still ? 1 : 1 - Math.exp(-dt * 13)
+  for (let i = 0; i < 12; i++) rig.p[i] += (want[i] - rig.p[i]) * k
+  const gone = m.stride - rig.last; rig.last = m.stride
+  rig.ph += still ? 0 : clamp(gone * 1.9, 0, 0.5)
+  rig.a += ((run && !still ? clamp(m.speed / 7, 0.3, 1) : 0) - rig.a) * k
+  rig.beat = still ? 0 : Math.sin(tm * (m.pose === 'joy' ? 11 : 2) + rig.blow)
+}
+const limb = (w, x0, y0, cx, cy, x1, y1) => { g.lineWidth = w; g.beginPath(); g.moveTo(x0, y0); g.quadraticCurveTo(cx, cy, x1, y1); g.stroke() }
+function drawMan(m, i, x, y, a, U) {
+  const r = rigs[i], p = r.p, q = m.side === 'QLD', sw = Math.sin(r.ph) * r.a, joy = m.pose === 'joy' ? r.beat * 0.06 : 0
+  const body = q ? MAROON : PALE, sock = q ? MAROON : '#7fb0d6', shorts = q ? '#f4f1ea' : NAVY, line = q ? DEEP : NAVY, lw = Math.max(1, U * 0.045) / U
+  g.save(); g.translate(x, y); g.rotate(a); g.scale(U * (1 + joy), U * (1 + joy))
+  g.lineCap = 'round'; g.lineJoin = 'round'
+  // Legs: sock and boot, then the shorts. Queensland's are white, New South Wales' navy.
+  for (const [f, s0] of [[p[7] + sw * 0.66, p[8]], [p[9] - sw * 0.66, p[10]]]) {
+    const hip = Math.sign(s0) * 0.17
+    g.strokeStyle = line; limb(0.17 + lw, -0.06, hip, f * 0.5, s0, f, s0)
+    g.strokeStyle = sock; limb(0.13, -0.06, hip, f * 0.5, s0, f, s0)
+    g.fillStyle = '#1b1c1b'; g.beginPath(); g.ellipse(f + 0.05, s0, 0.13, 0.075, 0, 0, 7); g.fill()
+    const k = f * 0.5 - 0.03; g.strokeStyle = line; limb(0.25 + lw, -0.06, hip, k * 0.6, hip, k, (hip + s0) / 2); g.strokeStyle = shorts; limb(0.24, -0.06, hip, k * 0.6, hip, k, (hip + s0) / 2)
+  }
+  // Arms: sleeve to the elbow.
+  const tuck = m.hasBall && (m.pose === 'run' || m.pose === 'stand')
+  const lh = p[3] - sw * 0.46, rh = tuck ? 0.36 : p[5] + sw * 0.46, lr = p[4], rr = tuck ? 0.3 : p[6], el = p[11] + 0.46
+  const arms = (w, c) => { g.strokeStyle = c; limb(w, 0, -0.38, lh * 0.45, -Math.max(el, Math.abs(lr) * 0.92), lh, lr); limb(w, 0, 0.38, rh * 0.45, Math.max(tuck ? 0.7 : el, Math.abs(rr) * 0.92), rh, rr) }
+  arms(0.17 + lw * 2, line); arms(0.17, body)
+  // The jersey: broad across the shoulders, narrower at the hips.
+  const d = p[1], w = p[2], long = d > w
+  g.beginPath()
+  if (long) g.roundRect(-d, -w, d * 2, w * 2, w * 0.8)
+  else { g.moveTo(d * 0.62, -w * 0.72); g.bezierCurveTo(d * 0.5, -w * 1.02, -d * 0.1, -w * 1.08, -d * 0.45, -w * 0.86); g.bezierCurveTo(-d * 1.02, -w * 0.62, -d * 1.12, -w * 0.3, -d * 1.12, 0); g.bezierCurveTo(-d * 1.12, w * 0.3, -d * 1.02, w * 0.62, -d * 0.45, w * 0.86); g.bezierCurveTo(-d * 0.1, w * 1.08, d * 0.5, w * 1.02, d * 0.62, w * 0.72); g.quadraticCurveTo(d * 1.0, 0, d * 0.62, -w * 0.72) }
+  g.closePath(); g.fillStyle = body; g.fill(); g.strokeStyle = line; g.lineWidth = lw; g.stroke()
+  // Collar and head.
+  g.fillStyle = q ? '#f4f1ea' : NAVY; g.beginPath(); g.ellipse(p[0], 0, 0.205, 0.215, 0, 0, 7); g.fill()
+  g.fillStyle = q ? '#2a1a1c' : '#1b2430'; g.beginPath(); g.ellipse(p[0] + 0.015, 0, 0.16, 0.17, 0, 0, 7); g.fill()
+  g.restore()
+  if (U > 16.5) {
+    const back = (long ? -0.14 : -0.13) * U
+    g.font = `600 ${(long ? 0.42 : 0.46) * U}px ${FACE}`; g.fillStyle = q ? '#fff' : NAVY
+    g.fillText(m.number, x + Math.cos(a) * back, y + Math.sin(a) * back + U * 0.02)
+  }
+}
+function drawBall(x, y, a, U, hgt) {
+  const k = 1 + hgt / 15, L = U * 0.31 * k, W = U * 0.2 * k
+  g.save(); g.translate(x, y); g.rotate(a)
+  g.fillStyle = '#fff'; g.strokeStyle = '#20241f'; g.lineWidth = Math.max(1.2, U * 0.06)
+  g.beginPath(); g.moveTo(-L, 0); g.quadraticCurveTo(-L * 0.45, -W * 1.55, L * 0.45, -W * 0.98); g.quadraticCurveTo(L * 0.85, -W * 0.7, L, 0); g.quadraticCurveTo(L * 0.85, W * 0.7, L * 0.45, W * 0.98); g.quadraticCurveTo(-L * 0.45, W * 1.55, -L, 0); g.closePath(); g.fill(); g.stroke()
+  g.lineWidth = Math.max(0.8, U * 0.035); g.beginPath(); g.moveTo(-L * 0.45, 0); g.lineTo(L * 0.45, 0); g.stroke()
+  g.restore()
+}
+/** His name, on a tag the colour of his jersey, put down wherever it hides the fewest men. */
+let spots = [], tagAt = {}, tags = []
+function tag(name, side, x, y, U, scale = 1) {
+  const fs = (G.lay === 'wide' ? 15 : 14) * scale, q = side === 'QLD'
+  g.font = `600 ${fs}px ${FACE}`
+  const w = g.measureText(name).width + 14 * scale, hh = fs + 8 * scale, o = U * 0.86, bk = (G.up ? 0 : q ? -1 : 1), dn = G.up ? (q ? 1 : -1) : -1
+  const tries = [[x - w / 2, dn < 0 ? y - o - hh : y + o], [x - w / 2, dn < 0 ? y + o : y - o - hh], [bk < 0 ? x - o - w : x + o, y - hh / 2], [bk < 0 ? x + o : x - o - w, y - hh / 2], [x - w - o * 0.5, y - o - hh * 0.6], [x + o * 0.5, y - o - hh * 0.6], [x - w - o * 0.5, y + o - hh * 0.4], [x + o * 0.5, y + o - hh * 0.4], [x - w / 2, y - o * 2 - hh], [x - w / 2, y + o * 2], [x - w - o, y + o], [x + o, y + o], [x - w - o, y - o - hh], [x + o, y - o - hh], [x - w / 2, y + o * 3.2]]
+  let best = 0, least = 1e9
+  tries.forEach(([a, b], i) => {
+    const a1 = clamp(a, 3, G.w - w - 3), b1 = clamp(b, 3, G.h - hh - 3); let c = i * 0.12 + (Math.abs(a1 - a) + Math.abs(b1 - b)) * 0.1 - (tagAt[name] === i ? 0.55 : 0)
+    for (const [mx, my, self] of spots) { const dx = Math.max(a1 - mx, 0, mx - a1 - w), dy = Math.max(b1 - my, 0, my - b1 - hh), gap = U * 0.5 - Math.hypot(dx, dy); if (gap > 0) c += (gap / U) * (self === name ? 3 : 2) }
+    for (const [tx, ty, tw, th] of tags) if (a1 < tx + tw + 2 && a1 + w > tx - 2 && b1 < ty + th + 2 && b1 + hh > ty - 2) c += 9
+    if (c < least) { least = c; best = i }
+  })
+  tagAt = { ...(Object.keys(tagAt).length > 6 ? {} : tagAt), [name]: best }
+  const tx = clamp(tries[best][0], 3, G.w - w - 3), ty = clamp(tries[best][1], 3, G.h - hh - 3)
+  g.fillStyle = q ? MAROON : PALE; g.beginPath(); g.roundRect(tx, ty, w, hh, 4); g.fill()
+  if (!q) { g.strokeStyle = NAVY; g.lineWidth = 1.5; g.stroke() }
+  g.fillStyle = q ? '#fff' : NAVY; g.fillText(name, tx + w / 2, ty + hh / 2 + 0.5)
+  tags.push([tx, ty, w, hh])
+}
+/** Real men don't stand inside each other. Ease them apart by a shoulder, and leave the ball carrier where he is. */
+const nudge = Array.from({ length: 26 }, () => [0, 0])
+function spread(men, dt, fixed) {
+  const near = (G.U * 0.9) / G.s, xs = men.map((m) => m.x), zs = men.map((m) => m.z), k = still ? 1 : 1 - Math.exp(-dt * 10)
+  for (let n = 0; n < 7; n++) for (let i = 0; i < 26; i++) for (let j = i + 1; j < 26; j++) {
+    let dx = xs[j] - xs[i], dz = zs[j] - zs[i]; const d2 = dx * dx + dz * dz, gap = near * (fixed.has(i) || fixed.has(j) ? 1.3 : 1); if (d2 >= gap * gap) continue
+    let d = Math.sqrt(d2); if (d < 0.05) { dx = Math.cos(i * 2.4 + j); dz = Math.sin(i * 2.4 + j); d = 1 }
+    const push = (gap - Math.sqrt(d2)) / d, a = fixed.has(i) ? 0 : fixed.has(j) ? 1 : 0.5, b = fixed.has(j) ? 0 : fixed.has(i) ? 1 : 0.5
+    xs[i] -= dx * push * a; zs[i] -= dz * push * a; xs[j] += dx * push * b; zs[j] += dz * push * b
+  }
+  men.forEach((m, i) => { const o = nudge[i]; o[0] += (xs[i] - m.x - o[0]) * k; o[1] += (zs[i] - m.z - o[1]) * k; m.x = clamp(m.x + o[0], -58.5, 58.5); m.z = clamp(m.z + o[1], -34, 34.5) })
+}
+
+/* ================= The set, notched along the near touchline ================= */
+let set = [], paintWord = null
+function readSet() {
+  const shown = match.shown, live = match.live
+  set = []; if (!live) return
+  let i = shown.length - 1, last = live.tackle; const by = new Map()
+  for (; i >= 0; i--) { const e = shown[i], l = e.live; if (!l || l.possession !== live.possession || l.tackle > last || ['KICKOFF', 'TRY', 'HALF_TIME'].includes(e.type)) break; last = l.tackle; if (!by.has(l.tackle)) by.set(l.tackle, l.field - 50) }
+  set = [...by].sort((a, b) => a[0] - b[0])
+}
+let needle = 0
+function drawNeedle(ballX, dt, side) {
+  needle += (clamp(ballX, -58, 58) - needle) * (still ? 1 : 1 - Math.exp(-dt * 16))
+  const col = side === 'QLD' ? MAROON : NAVY, zs = 34 + STRIP / 2, live = match.live
+  const [a, b] = at(needle, -34 - TOP), [c, d] = at(needle, zs)
+  g.strokeStyle = col; g.lineCap = 'butt'; g.lineWidth = G.lay === 'wide' ? 2 : 1.5; g.beginPath(); g.moveTo(a, b); g.lineTo(c, d); g.stroke()
+  if (!live || match.done || match.event.type === 'HALF_TIME') return
+  // Metres made this set, and a notch where each man went down.
+  const R = clamp(STRIP * G.s * 0.42, 9, 14)
+  if (set.length) {
+    const [e, f] = at(set[0][1], zs)
+    g.strokeStyle = col; g.lineWidth = Math.max(2, R * 0.24); g.beginPath(); g.moveTo(e, f); g.lineTo(c, d); g.stroke()
+    g.fillStyle = side === 'QLD' ? MAROON : PALE; g.strokeStyle = NAVY; g.lineWidth = 1.5
+    for (const [n, x] of set) { if (n === live.tackle) continue; g.beginPath(); g.arc(...at(x, zs), R * 0.42, 0, 7); g.fill(); if (side === 'NSW') g.stroke() }
+  }
+  g.fillStyle = side === 'QLD' ? MAROON : PALE; g.strokeStyle = NAVY; g.lineWidth = 2; g.beginPath(); g.arc(c, d, R, 0, 7); g.fill(); if (side === 'NSW') g.stroke()
+  g.fillStyle = side === 'QLD' ? '#fff' : NAVY; g.font = `600 ${R * 1.35}px ${FACE}`; g.fillText(live.tackle, c, d + R * 0.07)
+}
+
+/** One word, painted on the grass, only when it's earned. */
+function drawWord(t) {
+  if (!paintWord) return
+  const { big, small, x, col, wide, t0 } = paintWord, k = still ? 1 : clamp((t - t0) / 240, 0, 1), e = 1 - (1 - k) ** 3
+  const [cx, cy] = at(x, 0), room = G.up ? G.w * 0.86 : wide ? G.w * 0.93 : G.w * 0.52
+  g.save(); g.globalAlpha = e
+  g.font = `600 100px ${FACE}`; const fit = (s, cap) => Math.min(cap, (room / g.measureText(s).width) * 100)
+  if (big) { const f = fit(big, G.up ? G.w * 0.85 : G.h * 0.6), y = G.up ? cy : G.h * 0.6; g.fillStyle = LINE; g.textBaseline = 'alphabetic'; g.font = `600 ${f}px ${FACE}`; g.fillText(big, cx, y + (1 - e) * 14)
+    g.font = `600 100px ${FACE}`; const n = fit(small, G.up ? G.w * 0.22 : G.h * 0.175); g.font = `600 ${n}px ${FACE}`; g.fillStyle = MAROON; g.fillText(small, cx, y + n * 1.02 + (1 - e) * 14) }
+  else if (G.up) { // an upright field is narrow, so the cry takes two lines, on the half with fewer men in it
+    const f = fit('LANDER!', 999), [, y] = at(match.live && match.live.field > 50 ? -27 : 29, 0); g.font = `600 ${f}px ${FACE}`; g.fillStyle = col; g.fillText('QUEENS', cx, y - f * 0.42 + (1 - e) * 14); g.fillText('LANDER!', cx, y + f * 0.48 + (1 - e) * 14)
+  } else { const f = fit(small, 999); g.font = `600 ${f}px ${FACE}`; g.fillStyle = col; g.fillText(small, cx, cy + (1 - e) * 14) }
+  g.restore()
+}
+/** The shield, painted right across halfway for the side that won it. */
+function drawShield(t) {
+  if (!shield) return
+  const k = still ? 1 : clamp((t - shield) / 520, 0, 1), e = 1 - (1 - k) ** 3
+  const [cx, cy] = at(0, 3), S = (G.up ? G.w * 0.44 : G.h * 0.45) * (0.9 + e * 0.1)
+  const shape = (s) => { g.beginPath(); g.moveTo(cx - s * 0.82, cy - s * 0.92); g.quadraticCurveTo(cx - s * 0.4, cy - s * 0.78, cx, cy - s * 0.98); g.quadraticCurveTo(cx + s * 0.4, cy - s * 0.78, cx + s * 0.82, cy - s * 0.92); g.bezierCurveTo(cx + s * 0.94, cy - s * 0.1, cx + s * 0.7, cy + s * 0.62, cx, cy + s); g.bezierCurveTo(cx - s * 0.7, cy + s * 0.62, cx - s * 0.94, cy - s * 0.1, cx - s * 0.82, cy - s * 0.92); g.closePath() }
+  g.save(); g.globalAlpha = e
+  shape(S); g.fillStyle = MAROON; g.fill(); shape(S * 0.93); g.fillStyle = LINE; g.fill()
+  g.fillStyle = MAROON; g.font = `600 ${S * 0.215}px ${FACE}`; g.fillText('Queensland', cx, cy - S * 0.6); g.font = `600 ${S * 0.24}px ${FACE}`; g.fillText(`${match.info.series.qld + 1}\u2013${match.info.series.nsw}`, cx, cy + S * 0.62)
+  g.restore()
+}
+let shield = 0
+
+/* ================= The kick ================= */
+let shot = null // { k, name, spot, z, aim, struck, made, t }
+const tc = $('tune').getContext('2d')
+function measureTune() { const c = $('tune'); if (c.hidden) return; c.width = c.clientWidth * dpr; c.height = c.clientHeight * dpr }
+function drawTune() {
+  const c = $('tune'); if (c.hidden || !shot) return
+  if (c.width !== Math.round(c.clientWidth * dpr)) measureTune()
+  const W = c.clientWidth, H = c.clientHeight, { k } = shot, X = (v) => 4 + ((v + k.swing) / (k.swing * 2)) * (W - 8), ink = getComputedStyle(document.body).getPropertyValue('--ink')
+  tc.setTransform(dpr, 0, 0, dpr, 0, 0); tc.clearRect(0, 0, W, H)
+  const base = H - 12, a = X(k.posts - k.half), b = X(k.posts + k.half), pw = (k.paint / (k.swing * 2)) * (W - 8)
+  tc.fillStyle = '#f7f8f5'; tc.fillRect(a, 6, b - a, base - 6)
+  // The paint: half of these go in.
+  tc.save(); tc.beginPath(); tc.rect(a - pw, 6, pw, base - 6); tc.rect(b, 6, pw, base - 6); tc.clip(); tc.strokeStyle = '#4f534e'; tc.lineWidth = 1; tc.beginPath(); for (let x = a - pw - H; x < b + pw + H; x += 5) { tc.moveTo(x, base); tc.lineTo(x + H, base - H) } tc.stroke(); tc.restore()
+  tc.fillStyle = ink; for (const x of [a, b]) tc.fillRect(x - 2, 0, 4, base); tc.fillRect(a, base - H * 0.3, b - a, 3)
+  for (let i = 0; i <= 52; i++) { const x = X(-k.swing + i * 4), l = i % 13 === 0 ? 11 : 6; tc.fillRect(x - 0.75, base, 1.5, l) }
+  const x = X(clamp(shot.struck ? shot.aim : shot.aim, -k.swing, k.swing))
+  tc.fillStyle = MAROON; tc.fillRect(x - 2, 0, 4, H)
+  if (shot.struck) { const e = clamp((performance.now() - shot.t) / 950, 0, 1); tc.fillStyle = '#fff'; tc.strokeStyle = '#20241f'; tc.lineWidth = 2; tc.beginPath(); tc.ellipse(x, base - 6 - e * (H * 0.62), 8 + e * 3, 11 + e * 4, 0, 0, 7); tc.fill(); tc.stroke() }
+}
+/** The line of the kick across the grass, in true metres where it crosses between the posts. */
+function drawAim() {
+  if (!shot) return
+  const off = ((shot.aim - shot.k.posts) / shot.k.half) * 2.75, [a, b] = at(shot.spot, shot.z), z = shot.z + (off - shot.z) * ((57 - shot.spot) / (50 - shot.spot)), [c, d] = at(57, clamp(z, -34, 34))
+  g.strokeStyle = MAROON; g.lineWidth = 2; g.lineCap = 'butt'; g.setLineDash(shot.struck ? [] : [7, 6]); g.beginPath(); g.moveTo(a, b); g.lineTo(c, d); g.stroke(); g.setLineDash([])
+}
+function strike(leave) {
+  if (!shot || shot.struck) return
+  const r = shot.k.strike(leave ? null : shot.aim)
+  Object.assign(shot, { struck: true, made: r.made, aim: r.aim, t: performance.now() })
+  $('main').classList.add('down'); $('leave').disabled = true
+  const mine = shot
+  setTimeout(() => { mine.home = true; $('loud').textContent = r.made ? 'Good.' : 'Missed.'; $('loud').className = ''; say(r.made ? 'Good.' : 'Missed.'); if (r.made) { wantQ = roar = 0.95 } else wantQ = 0.12 }, 950)
+  setTimeout(() => { landed = mine.k.seq; mine.k.land() }, still ? 1500 : 1650)
+}
+let landed = -1
+
+/* ================= One frame ================= */
+let was = 0, lastBall = [0, 0], flightFrom = null, ovr = new Map(), ringed = null, first = true
+function draw(t) {
+  const dt = clamp((t - was) / 1000, 0, 0.05); was = t
+  const f = match.frame(t), U = G.U, tm = t / 1000, ev = f.event
+  g.setTransform(1, 0, 0, 1, 0, 0); g.drawImage(turf, 0, 0); g.setTransform(dpr, 0, 0, dpr, 0, 0)
+  g.textAlign = 'center'; g.textBaseline = 'middle'
+  if (shot && !shot.struck) shot.aim = shot.k.at(t)
+  // The kicker walks to his mark, and everybody else gives him room.
+  const men = f.men.map((m, i) => {
+    let x = m.x, z = m.z, pose = m.pose, heading = m.heading, hasBall = m.hasBall
+    if (shot) {
+      const boot = m.side === 'QLD' && m.name === shot.name
+      const tx = boot ? shot.spot - (shot.struck ? 0.4 : 2.6) : m.side === 'QLD' ? shot.spot - 9 - (m.slot % 5) * 2.4 : 53, tz = boot ? shot.z - (shot.struck ? 0.3 : 1.2) : m.side === 'QLD' ? m.z : (m.slot - 6) * 3.6
+      const o = ovr.get(i) || { x, z }; const k = still ? 1 : 1 - Math.exp(-dt * 6); const sx = (tx - o.x) * k; o.x += sx; o.z += (tz - o.z) * k; ovr.set(i, o)
+      x = o.x; z = o.z; heading = boot ? Math.atan2(-shot.z, 50 - shot.spot) : m.side === 'QLD' ? 0 : Math.PI; pose = boot && shot.struck ? 'kick' : Math.abs(sx) > 0.09 ? 'run' : 'stand'; hasBall = false
+    } else if (ovr.size) { const o = ovr.get(i); if (o) { const k = still ? 1 : 1 - Math.exp(-dt * 7); o.x += (x - o.x) * k; o.z += (z - o.z) * k; x = o.x; z = o.z; if (Math.hypot(o.x - m.x, o.z - m.z) < 0.3) ovr.delete(i) } }
+    const n = { ...m, x, z, pose, heading, hasBall }; move(rigs[i], n, dt, tm); return n
+  })
+  if (ev.type === 'TRY') { const d = ev.side === 'QLD' ? 1 : -1, k = clamp(f.age / 0.7, 0, 1) * 5.5; men.forEach((m) => { if (m.side !== ev.side) m.x -= d * k }) }
+  if (match.done) men.forEach((m) => { if (m.side === (match.score.qld >= match.score.nsw ? 'NSW' : 'QLD')) m.x = (m.side === 'NSW' ? 1 : -1) * (33 + (Math.abs(m.x) - 9) * 0.92); else { m.x *= 2.5; m.z = 4 + (m.z - 4) * 2.5 } })
+  const fixed = new Set(men.flatMap((m, i) => (m.hasBall || (shot && m.name === shot.name) || (f.duel && ((m.side === f.duel.runner.side && m.slot === f.duel.runner.slot) || (m.side === f.duel.last.side && m.slot === f.duel.last.slot))) ? [i] : [])))
+  spread(men, first ? 9 : dt, fixed)
+  tags = []; spots = men.map((m) => [...at(m.x, m.z), m.surname])
+  let bx = f.ball.x, bz = f.ball.z, bh = f.ball.height, fly = f.ball.inFlight
+  if (shot) {
+    bx = shot.spot; bz = shot.z; bh = 0; fly = false
+    if (shot.struck) { const k = clamp((t - shot.t) / 950, 0, 1), off = ((shot.aim - shot.k.posts) / shot.k.half) * 2.75, end = shot.z + (off - shot.z) * ((57 - shot.spot) / (50 - shot.spot)); bx += (57 - shot.spot) * k; bz += (clamp(end, -34, 34) - shot.z) * k; bh = Math.sin(Math.PI * k) * 11; fly = k < 1 }
+  } else if (ev.seq === lastLanded) { bx = 57; bh = 0; fly = false }
+  const side = match.live ? (ev.type === 'TRY' ? ev.side : match.live.possession) : 'QLD'
+  if (!match.done && !match.halfTime && !shot && !paintWord?.big) drawNeedle(bx, first ? 1 : dt, side)
+  first = false
+  drawShield(t); drawWord(t); drawAim()
+  if (fly) { flightFrom ||= [bx, bz] } else flightFrom = null
+  const [px, py] = at(bx, bz); lastBall = [px, py]
+  if (flightFrom) { g.strokeStyle = 'rgba(29,31,30,.5)'; g.lineWidth = 1.5; g.setLineDash([2, 5]); g.beginPath(); g.moveTo(...at(...flightFrom)); g.lineTo(px, py); g.stroke(); g.setLineDash([]) }
+  posts()
+  const order = men.map((m, i) => i).sort((a, b) => rank(men[a]) - rank(men[b]) || men[a].z - men[b].z)
+  const holder = men.find((m) => m.hasBall)
+  const rings = f.duel ? [f.duel.runner, f.duel.last].map((d) => men.find((m) => m.side === d.side && m.slot === d.slot)) : []
+  if (ringed) { const m = men.find((v) => v.side === 'QLD' && v.name === ringed); if (m) rings.push(m) }
+  for (const m of rings) { const [x, y] = at(m.x, m.z); g.strokeStyle = '#fff'; g.lineWidth = 2.5; g.beginPath(); g.arc(x, y, U * 0.98, 0, 7); g.stroke() }
+  let hand = null
+  const loose = !holder || fly || Math.hypot(holder.x - bx, holder.z - bz) > 2.2
+  for (const i of order) {
+    const m = men[i], [x, y] = at(m.x, m.z), a = turn(m.heading); drawMan(m, i, x, y, a, U)
+    if (m.hasBall && !loose) { const p = rigs[i].p, long = m.pose === 'down' || m.pose === 'dive', fx = long ? p[5] + 0.06 : 0.26, fr = long ? (p[4] + p[6]) / 2 + 0.05 : 0.34; hand = [x + (Math.cos(a) * fx - Math.sin(a) * fr) * U, y + (Math.sin(a) * fx + Math.cos(a) * fr) * U, a + (long ? 1.2 : 0.35), U, 0] }
+  }
+  if (hand) drawBall(...hand)
+  if (loose && !(ev.type === 'FULL_TIME')) {
+    // The one shadow on the screen. The further it falls from the ball, the higher the kick.
+    if (bh > 1.2) { const o = bh * G.s * 0.16 + bh * 0.5; g.fillStyle = 'rgba(29,31,30,.42)'; g.beginPath(); g.ellipse(px + o, py + o, U * 0.3, U * 0.2, 0.4, 0, 7); g.fill() }
+    drawBall(px, py, fly ? tm * 9 : 0.4, U, bh)
+  }
+  if (rings.length > 1 && f.duel) { const [r, l] = rings; tag(r.surname, r.side, ...at(r.x, r.z), U * 1.15); tag(l.surname, l.side, ...at(l.x, l.z), U * 1.15) }
+  else if (holder && !shot && !paintWord) tag(holder.surname, holder.side, ...at(holder.x, holder.z), U)
+  else if (holder && ev.type === 'TRY') tag(holder.surname, holder.side, ...at(holder.x, holder.z), U * 1.3, 1.25)
+  if (ringed && !f.duel) { const m = rings.at(-1); if (m && !m.hasBall) tag(m.surname, 'QLD', ...at(m.x, m.z), U) }
+  if (shot) { const m = men.find((v) => v.side === 'QLD' && v.name === shot.name); for (let a = 0; a < 12; a++) spots.push([...at(shot.spot + a * 2, shot.z * (1 - (a * 2) / (50 - shot.spot))), '']); if (m) tag(m.surname, 'QLD', ...at(m.x, m.z), U) }
+  drawHall(t, lastBall); drawTune()
+}
+const rank = (m) => (m.hasBall ? 3 : m.pose === 'down' ? 0 : m.pose === 'tackle' ? 2 : 1)
+let lastLanded = -1
+function loop(t) { draw(t); requestAnimationFrame(loop) }
+
+/* ================= What the box shows ================= */
+const QUIET = new Set(['TACKLE', 'HIT_UP', 'MISSED_TACKLE', 'HALF_BREAK', 'OFFLOAD', 'KICK', 'TURNOVER_DOWNTOWN', 'KICKOFF', 'REPEAT_SET', 'HIA_PASS'])
+let seen = -1, mode = '', open = null, tab = 'plan', off = null, loudE = null, verdictOff = false
+const say = (s) => { $('say').textContent = s }
+const ICON = { pause: '<svg viewBox="0 0 22 22" aria-hidden="true"><rect x="4" y="2" width="5" height="18"/><rect x="13" y="2" width="5" height="18"/></svg>', play: '<svg viewBox="0 0 22 22" aria-hidden="true"><path d="M4 2 20 11 4 20z"/></svg>', ball: '<svg viewBox="0 0 22 22" aria-hidden="true"><ellipse cx="11" cy="11" rx="10" ry="6.4" transform="rotate(-38 11 11)"/></svg>', back: '<svg viewBox="0 0 22 22" aria-hidden="true"><path d="M2 9h11V3l8 8-8 8v-6H2z"/></svg>' }
+
+function render() {
+  const e = match.event, live = match.live, asking = match.asking, kick = match.kick, half = match.halfTime, wrap = match.wrap
+  const now = asking ? 'call' : kick ? 'kick' : half ? 'half' : wrap ? 'full' : 'play'
+  if (e.seq !== seen) arrive(e)
+  if (now !== mode) enter(now, mode)
+  // Readings.
+  bump($('q'), match.score.qld); bump($('n'), match.score.nsw)
+  $('min').textContent = match.minute
+  const n = live ? clamp(live.tackle, 0, 6) : 0
+  $('tk').textContent = n; document.querySelectorAll('.dots i').forEach((d, i) => d.classList.toggle('f', i < n))
+  document.querySelector('.q').classList.toggle('on', live?.possession === 'QLD'); document.querySelector('.n').classList.toggle('on', live?.possession === 'NSW')
+  document.querySelector('.tackle').style.visibility = now === 'half' || now === 'full' ? 'hidden' : ''
+  const mo = clamp((live?.momentum ?? 0) / 100, -1, 1), sc = $('scale')
+  sc.querySelector('i').style.left = 50 + mo * 50 + '%'
+  Object.assign(sc.querySelector('em').style, { left: 50 + Math.min(0, mo) * 50 + '%', width: Math.abs(mo) * 50 + '%', background: mo < 0 ? 'var(--theirs)' : 'var(--mine)' })
+  $('mom').setAttribute('aria-label', mo > 0.05 ? `Momentum with Queensland, ${Math.round(mo * 100)} of 100` : mo < -0.05 ? `Momentum with New South Wales, ${Math.round(-mo * 100)} of 100` : 'Momentum even')
+  readSet()
+  // Keys at rest.
+  const ral = match.rally, cry = $('cry'); cry.disabled = ral.sent || match.done
+  cry.classList.toggle('go', ral.wall && !ral.sent); cry.querySelector('small').textContent = ral.sent ? (ral.calledAt === null ? 'Sent' : `${ral.calledAt} min`) : ral.wall ? 'Backs to the wall' : 'Once a match'
+  cry.setAttribute('aria-label', 'QUEENSLANDER! ' + cry.querySelector('small').textContent)
+  $('speed').style.setProperty('--at', [1, 2, 4].indexOf(match.speed)); $('speed').querySelectorAll('button').forEach((b) => { const on = +b.dataset.s === match.speed; b.setAttribute('aria-checked', on); b.tabIndex = on ? 0 : -1 })
+  const M = $('main'); let html, go = false
+  if (now === 'kick') { html = ICON.ball + '<span>Strike it</span>'; go = true }
+  else if (now === 'half') { html = ICON.back + '<span>Back out</span>'; go = true }
+  else if (now === 'full') { html = ICON.play + '<span>Play again</span>'; go = true }
+  else if (match.paused) { html = ICON.play + '<span>Play</span>'; go = true }
+  else html = ICON.pause + '<span>Pause</span>'
+  if (M.innerHTML !== html && M.dataset.h !== html) { M.innerHTML = html; M.dataset.h = html } M.classList.toggle('go', go)
+  words(e, now, asking, kick, half)
+  if (open) fill()
+  field.setAttribute('aria-label', `The field from above. ${live?.possession === 'NSW' ? 'New South Wales' : 'Queensland'} have the ball, ${live ? Math.round(live.possession === 'QLD' ? 100 - live.field : live.field) : 50} metres from the line they're running at.`)
+  fit()
+}
+function bump(el, v) { if (el.textContent === String(v)) return; el.textContent = v; if (!still && seen > 0) el.animate([{ transform: 'translateY(-.16em)', opacity: 0.2 }, { transform: 'none', opacity: 1 }], { duration: 220, easing: 'cubic-bezier(.2,0,0,1)' }) }
+
+function words(e, now, asking, kick, half) {
+  const cap = $('capt'), loud = $('loud'), quiet = $('quiet'), v = match.verdict
+  $('tune').hidden = now !== 'kick'; $('earlier').hidden = now === 'call' || now === 'kick' || now === 'full' || now === 'half'
+  if (now === 'call') {
+    const d = asking.decision; cap.innerHTML = `<b>${esc(d.title)}</b> ${esc(d.situation)}`; loud.innerHTML = clue(d.read || ''); loud.className = ''; quiet.textContent = ''
+  } else if (now === 'kick') {
+    if (shot?.home) return
+    const d = match.event.decision; cap.innerHTML = `<b>${esc(d.title)}</b> ${esc(d.situation)} ${esc(d.shot.kicker.split(' ').at(-1))} lands ${Math.round(d.shot.odds * 100)}%.`; loud.textContent = ''; quiet.textContent = ''
+  } else {
+    const isQuiet = QUIET.has(e.type) || e.type === 'DECISION'
+    if (!isQuiet) loudE = e
+    if (v) cap.innerHTML = `<b>${esc(v.line)}</b> ${v.tally.right} from ${v.tally.total}.`
+    else cap.textContent = now === 'half' ? 'Half time' : now === 'full' ? result() : match.paused ? `Paused at ${match.minute} minutes` : loudE ? (loudE.type === 'COLOR' ? `${loudE.minute} min, ${loudE.persona}` : `${loudE.minute} min`) : `${match.info.game}, ${match.info.stakes.toLowerCase()}. ${match.info.venue}.${match.info.wet ? ' Wet.' : ''}`
+    loud.textContent = loudE ? loudE.commentary : isQuiet && e.type === 'KICKOFF' ? e.commentary : ''; loud.className = isQuiet && loudE ? 'old' : ''
+    quiet.textContent = isQuiet && e.type !== 'DECISION' && e.type !== 'KICKOFF' ? e.commentary : ''
+  }
+}
+const result = () => { const { series } = match.info, d = match.score.qld - match.score.nsw; return d > 0 ? `Queensland win the series, ${series.qld + 1} to ${series.nsw}` : d < 0 ? `New South Wales win the series, ${series.nsw + 1} to ${series.qld}` : 'Full time, drawn' }
+/** When the clue names a man, give his number too, so you can find him on the grass. */
+function clue(s) {
+  let out = esc(s)
+  for (const m of match.frame(performance.now()).men) { const last = m.name.split(/\s+/).at(-1); if (new RegExp(`\\b${last}\\b`).test(s)) { out = out.replace(esc(last), `<span class="nw">${esc(last)} <i class="no ${m.side === 'QLD' ? 'q' : ''}"><span class="vh">number </span>${m.number}</i></span>`); break } }
+  return out
+}
+/** The whole line always shows. If both won't fit, the older one gives way. */
+function fit() {
+  const L = $('line'), K = $('keys'), loud = $('loud'), quiet = $('quiet'), lay = G.lay
+  loud.hidden = !loud.textContent; quiet.hidden = !quiet.textContent; loud.style.fontSize = ''
+  const beside = lay === 'side' && mode === 'call', foot = () => (lay === 'land' ? box.clientHeight - 16 : parseFloat(getComputedStyle(box).gridTemplateRows.split(' ').at(-1))) - K.offsetHeight - 6
+  const room = lay === 'wide' ? L.clientHeight : beside ? $('plate').clientHeight - ($('mom').getBoundingClientRect().bottom - $('plate').getBoundingClientRect().top) - 8 : foot()
+  const tall = () => (beside ? loud.offsetHeight : [...L.children].reduce((n, c) => n + (c.hidden ? 0 : c.offsetHeight + parseFloat(getComputedStyle(c).marginTop)), 0))
+  if (tall() > room && !quiet.hidden && !loud.hidden) loud.hidden = true
+  let fs = parseFloat(getComputedStyle(loud.hidden ? quiet : loud).fontSize), el = loud.hidden ? quiet : loud
+  quiet.style.fontSize = ''
+  while (tall() > room && fs > 14) { fs -= 0.5; el.style.fontSize = fs + 'px' }
+  const P = $('panel'); if (!P.hidden) P.style.height = lay === 'wide' ? '' : foot() - 2 + 'px'
+  L.style.visibility = open && lay !== 'wide' ? 'hidden' : ''
+}
+
+/** Something just happened. */
+function arrive(e) {
+  const jumped = Math.abs(e.seq - seen) > 1; seen = e.seq
+  if (jumped) loudE = match.shown.findLast((v) => !QUIET.has(v.type) && v.type !== 'DECISION') || null
+  if (lastLanded !== -1 && e.seq !== lastLanded) lastLanded = -1
+  if (landed >= 0) { lastLanded = e.seq; landed = -1 }
+  const ours = e.side === 'QLD', live = match.live, late = e.minute >= 70 ? 0.08 : 0
+  paintWord = null
+  if (e.type !== 'TRY' && !match.done) shutHouse()
+  // How loud: a hum, up for the last tackle, up near their line. Suncorp never lifts for the Blues.
+  let q = 0.2 + late, n = 0.2
+  if (live) { const goal = live.possession === 'QLD' ? live.field : 100 - live.field; if (live.possession === 'QLD') { q += clamp((goal - 60) / 40, 0, 1) * 0.28 + (live.tackle >= 5 ? 0.12 : 0) } else { n += clamp((goal - 60) / 40, 0, 1) * 0.3; q -= 0.05 } }
+  if (e.type === 'LINE_BREAK' || e.type === 'HALF_BREAK') { if (ours) q += 0.35; else { q = 0.08; n += 0.4 } }
+  if (e.type === 'TRY') { if (ours) { q = 1; n = 0.04; openHouse(54, scz(e)); paintWord = { big: String(numberOf(e)), small: nice(e.attacker), x: G.up ? -17 : -14, t0: performance.now() } } else { q = 0; n = 1; roar = 0.05 } }
+  if (e.type === 'RALLY') { q = 1; const t = performance.now(); if (!still) waves = [t, t + 420, t + 840]; paintWord = { small: 'QUEENSLANDER!', col: LINE, x: 0, wide: true, t0: t } }
+  if (match.isGood(e)) { if (ours) q = 0.85; else { q = 0.04; n = 0.8 } }
+  if (e.type === 'FULL_TIME') { const w = e.score.qld - e.score.nsw; if (w > 0) { q = 1; n = 0.02; shield = performance.now(); openHouse(0, 0) } else { shield = 0; q = w ? 0 : 0.3; n = w ? 1 : 0.3; shutHouse() } } else shield = 0
+  wantQ = q; wantN = n; if (still) { roar = q; blueRoar = n }
+  if (!QUIET.has(e.type) && e.type !== 'DECISION') say(e.commentary)
+}
+const scz = (e) => (match.frame(performance.now()).ball.z || 0)
+const numberOf = (e) => match.frame(performance.now()).men.find((m) => m.side === e.side && m.name === e.attacker.name)?.number ?? people.get(e.attacker.id)?.number ?? ''
+
+/** From one state of the box to another. The key you press is always in the same place. */
+function enter(now, from) {
+  mode = now; box.dataset.mode = now; box.classList.toggle('playing', now === 'play')
+  const M = $('main'), S = $('split'), held = document.activeElement
+  const old = !M.hidden && M.getClientRects().length ? M.getBoundingClientRect() : pressed
+  if (open === 'desk' || now !== 'play') close(true)
+  $('rest').hidden = now !== 'play'; M.hidden = now === 'call'; S.hidden = now !== 'call'; $('leave').hidden = now !== 'kick'; $('leave').disabled = false; M.classList.remove('down')
+  if (now === 'call') {
+    const d = match.asking.decision
+    S.dataset.n = d.options.length; S.setAttribute('aria-label', d.title); S.innerHTML = d.options.map((o, i) => `<button class="key go opt" data-id="${esc(o.id)}"><span><i>${i + 1}</i></span><span>${esc(o.label)}${o.odds !== undefined ? ` <em>${Math.round(o.odds)}%</em>` : ''}</span><small>${esc(o.detail)}</small></button>`).join('')
+    asked = performance.now(); fit(); divide([...S.children], old); S.focus({ preventScroll: true })
+    say(`${d.title}. ${d.situation} ${d.read || ''} ${d.options.map((o, i) => `${i + 1}, ${o.label}.`).join(' ')}`)
+  } else if (from === 'call') { if (pressed) join(M, pressed); if (S.contains(held) || held === document.body) M.focus({ preventScroll: true }) }
+  if (now === 'kick') {
+    const k = match.kick, d = match.event.decision, b = match.frame(performance.now()).ball
+    shot = { k, name: k.shot.kicker, spot: k.shot.kind === 'CONVERSION' ? 26 : clamp(50 - k.shot.metresOut, -20, 46), z: clamp(b.z, -31, 31), aim: 0 }
+    // From the left means the posts are away to his right.
+    if (k.shot.from === 'LEFT') shot.z = -Math.max(12, Math.abs(shot.z)); if (k.shot.from === 'RIGHT') shot.z = Math.max(12, Math.abs(shot.z)); if (k.shot.from === 'MIDDLE') shot.z = clamp(shot.z, -8, 8)
+    ovr = new Map(match.frame(performance.now()).men.map((m, i) => [i, { x: m.x, z: m.z }]))
+    $('leave').textContent = `Leave it to ${k.shot.kicker.split(' ').at(-1)}`
+    M.focus({ preventScroll: true }); say(`${d.title}. ${d.situation} Press Space to strike it, or leave it to the kicker.`)
+  } else if (from === 'kick') shot = null
+  if (now === 'half' || now === 'full') { open = 'desk'; $('panel').hidden = false; fill(); M.focus({ preventScroll: true }) }
+}
+let asked = 0, pressed = null, cameFrom = null
+/** The one key divides into as many as there are choices. */
+function divide(keys, r) {
+  if (still || !r) return
+  const n = keys.length
+  keys.forEach((k, i) => {
+    const b = k.getBoundingClientRect(), w = r.width / n
+    k.animate([{ transform: `translate(${r.left + i * w - b.left}px,${r.top - b.top}px) scale(${w / b.width},${r.height / b.height})` }, { transform: 'none' }], { duration: 230, easing: 'cubic-bezier(.2,.7,.1,1)' })
+    for (const c of k.children) c.animate([{ opacity: 0 }, { opacity: 0, offset: 0.45 }, { opacity: 1 }], { duration: 230 })
+  })
+}
+function join(M, r) {
+  if (still) return
+  const b = M.getBoundingClientRect()
+  M.animate([{ transform: `translate(${r.left - b.left}px,${r.top - b.top}px) scale(${r.width / b.width},${r.height / b.height})`, background: MAROON }, { transform: 'none' }], { duration: 200, easing: 'cubic-bezier(.2,.7,.1,1)' })
+}
+
+/* ================= The box itself ================= */
+const COVER = (v) => (v >= 3 ? 'loaded up' : v >= 1.2 ? 'watching' : v <= -1 ? 'open' : 'even')
+function toggle(what) { if (mode !== 'play') return; if (open === what) return close(); cameFrom = document.activeElement; open = what; off = null; $('panel').hidden = false; $('panel').scrollTop = 0; $('rest').hidden = true; box.classList.remove('playing'); render(); $('panel').focus({ preventScroll: true }) }
+function close(quietly) { const had = open; open = null; ringed = null; off = null; $('panel').hidden = true; $('panel').dataset.k = ''; if (mode === 'play') { $('rest').hidden = false; box.classList.add('playing') } if (!quietly) { render(); if (had) (cameFrom?.id === 'boxkey' || cameFrom?.id === 'earlier' ? cameFrom : $('main')).focus({ preventScroll: true }) } }
+const slide = (key, list, val, label) => `<div class="slide" role="radiogroup" aria-label="${label}" style="--n:${list.length};--at:${list.findIndex((o) => o[0] === val)}">${list.map((o) => `<button role="radio" data-set="${key}" data-v="${o[0]}" aria-checked="${o[0] === val}" tabindex="${o[0] === val ? 0 : -1}">${o[1]}</button>`).join('')}</div>`
+const log = () => `<ol class="log">${match.shown.filter((e) => e.type !== 'DECISION').slice(0, -1).reverse().slice(0, 120).map((e) => `<li class="${QUIET.has(e.type) ? '' : 'l'}"><span>${e.minute}</span><span>${esc(e.commentary)}</span></li>`).join('')}</ol>`
+function fill() {
+  const P = $('panel'), W = match.planWords, pl = match.plan, b = match.bench
+  let html = ''
+  if (open === 'box') {
+    const tight = G.lay !== 'wide' && !document.body.classList.contains('roomy'), cover = `<div class="cover"><span>Blues are</span><b>${COVER(b.bluesCover.LEFT)}</b><b>${COVER(b.bluesCover.MIDDLE)}</b><b>${COVER(b.bluesCover.RIGHT)}</b></div>`
+    if (!tight && (tab === 'focus' || tab === 'style' || tab === 'defence')) tab = 'plan'
+    const words = (k) => W[k].find((o) => o[0] === pl[k])[2]
+    html = `<div class="pair top">${slide('tab', [['plan', 'Plan'], ['bench', 'Bench']], tab, 'The box')}<button class="key" data-close>Close</button></div>`
+    if (tight) {
+      if (tab === 'plan') tab = 'focus'
+      html = `<div class="pair top">${slide('tab', [['focus', 'Attack'], ['style', 'Style'], ['defence', 'Defend'], ['bench', 'Bench']], tab, 'The box')}<button class="key" data-close>Close</button></div>`
+      if (tab !== 'bench') html += `<h3>${{ focus: 'Attack', style: 'With the ball', defence: 'Without it' }[tab]}</h3>${slide(tab, W[tab], pl[tab], tab)}${tab === 'focus' ? cover : `<p class="hint">${words(tab)}</p>`}`
+    } else if (tab !== 'bench') html += `<h3>Attack</h3>${slide('focus', W.focus, pl.focus, 'Attack')}${cover}
+      <h3>With the ball</h3>${slide('style', W.style, pl.style, 'With the ball')}<p class="hint">${words('style')}</p><h3>Without it</h3>${slide('defence', W.defence, pl.defence, 'Without it')}<p class="hint">${words('defence')}</p>`
+    if (tab === 'bench') {
+      const man = (p, attrs) => `<button class="key man" ${attrs} aria-label="${people.get(p.id)?.number ?? ''} ${esc(nice(p))}, ${Math.round(p.energy)}% left" style="--e:${Math.max(2, p.energy)}%"><i>${people.get(p.id)?.number ?? ''}</i><span>${esc(nice(p))}</span><s></s></button>`
+      html += `<div class="who"><h3>${tight ? `${b.interchangesLeft} left. Run by` : `${b.interchangesLeft} interchanges left. Bench run by`}</h3>${slide('who', [['me', 'You'], ['them', tight ? 'Assistant' : 'The assistant']], match.assistantBench ? 'them' : 'me', 'Who runs the bench')}</div>`
+      const on = [...b.onField].sort((x, y) => x.energy - y.energy), spare = b.bench.filter((p) => p.usable)
+      if (off && !on.some((p) => p.id === off)) off = null
+      if (off) html += `<h3>${esc(nice(on.find((p) => p.id === off)))} comes off. Who goes on?</h3><div class="men">${spare.map((p) => man(p, `data-on="${p.id}"`)).join('')}<button class="key man" data-undo style="grid-template-columns:1fr">Leave him on</button></div>`
+      else html += `<h3>${b.interchangesLeft ? 'Who comes off? Most tired first.' : 'No interchanges left.'}</h3><div class="men">${on.map((p) => man(p, `data-off="${p.id}" ${b.interchangesLeft ? '' : 'disabled'}`)).join('')}</div>`
+    }
+  } else if (open === 'log') {
+    html = `<div class="pair" style="grid-template-columns:1fr auto;align-items:center"><h2>Earlier lines</h2><button class="key" data-close>Close</button></div>${log()}`
+  } else if (open === 'desk') {
+    const t = match.tally, w = match.wrap, lines = w ? w.desk : match.halfTime || []
+    const best = w ? `<h2>${esc(nice(w.best))}, ${w.best.side === 'QLD' ? 'Queensland' : 'New South Wales'}</h2><p>Player of the match. ${w.best.line.runMetres} metres, ${w.best.line.tackles} tackles${w.best.line.tries ? `, ${w.best.line.tries} ${w.best.line.tries > 1 ? 'tries' : 'try'}` : ''}.</p>` : ''
+    const row = (l, k) => `<tr><th scope="row">${l}</th><td>${t.QLD[k]}</td><td>${t.NSW[k]}</td></tr>`
+    const table = `<table class="tally"><tr><td></td><th style="text-align:right">QLD</th><th style="text-align:right">NSW</th></tr>${row('Metres', 'metres')}${row('Line breaks', 'breaks')}${row('Tackles', 'tackles')}${row('Errors', 'errors')}${row('Penalties', 'penalties')}</table>`
+    const desk = `<div class="desk">${lines.map((l) => `<p><span>${esc(l.persona)}</span>${esc(l.line)}</p>`).join('')}</div>`, early = `<h3>Earlier lines</h3>${log()}`
+    html = G.lay === 'wide' ? `${best}${table}<h3>The desk</h3>${desk}${early}` : `<h2>${w ? result() : 'Half time'}</h2>${w ? best : ''}${desk}<h3>The count</h3>${table}${early}`
+  }
+  if (P.dataset.k === html) return
+  const f = P.contains(document.activeElement) ? document.activeElement : null, key = f && ['set', 'v', 'off', 'on'].map((k) => (f.dataset[k] ? `[data-${k}="${f.dataset[k]}"]` : '')).join('')
+  P.dataset.k = html; const top = P.scrollTop; P.innerHTML = html; P.scrollTop = top
+  if (key) P.querySelector(key)?.focus({ preventScroll: true })
+}
+
+/* ================= Hands ================= */
+$('panel').addEventListener('click', (ev) => {
+  const b = ev.target.closest('button'); if (!b) return; const d = b.dataset
+  if ('close' in d) return close()
+  if ('undo' in d) { off = null; ringed = null; return fill() }
+  if (d.set === 'tab') { tab = d.v; off = null; ringed = null; fill(); return fit() }
+  if (d.set === 'who') return match.setAssistantBench(d.v === 'them')
+  if (d.set) return match.setPlan({ ...match.plan, [d.set]: d.v })
+  if (d.off) { off = d.off; ringed = people.get(d.off)?.name; fill(); return $('panel').querySelector('[data-on]')?.focus({ preventScroll: true }) }
+  if (d.on) { const o = off; off = null; ringed = null; match.sub(o, d.on) }
+})
+document.addEventListener('keydown', (ev) => { // slides move with the arrows
+  const g2 = ev.target.closest?.('[role=radiogroup]'); if (!g2 || !/^Arrow/.test(ev.key)) return
+  const all = [...g2.children], i = all.indexOf(document.activeElement), n = all[(i + (/Right|Down/.test(ev.key) ? 1 : all.length - 1)) % all.length]; ev.preventDefault(); n.focus(); n.click(); [...(document.activeElement?.closest('[role=radiogroup]') || g2).children].find((c) => c.getAttribute('aria-checked') === 'true')?.focus()
+})
+const answer = (b) => { if (!b || !match.asking || performance.now() - asked < 180) return; pressed = b.getBoundingClientRect(); match.answer(b.dataset.id); pressed = null }
+$('split').addEventListener('click', (ev) => answer(ev.target.closest('.opt')))
+// The boot goes when the finger lands, not when it lifts.
+$('main').addEventListener('pointerdown', (ev) => { if (mode === 'kick') { ev.preventDefault(); strike(false) } })
+$('main').addEventListener('click', () => { if (mode === 'kick') strike(false); else press() })
+function press() {
+  if (mode === 'half') { loudE = null; match.backOut() } else if (mode === 'full') { shutHouse(); loudE = null; seen = -1; match.restart() } else if (mode === 'play') match.paused ? match.play() : match.pause()
+}
+$('leave').addEventListener('click', () => strike(true))
+$('cry').addEventListener('click', () => match.cry())
+$('boxkey').addEventListener('click', () => toggle('box'))
+$('earlier').addEventListener('click', () => toggle('log'))
+$('next').addEventListener('click', () => match.jump())
+$('full').addEventListener('click', () => match.toEnd())
+$('speed').addEventListener('click', (ev) => { const b = ev.target.closest('button'); if (b) match.setSpeed(+b.dataset.s) })
+document.addEventListener('keydown', (ev) => {
+  if (ev.ctrlKey || ev.metaKey || ev.altKey || ev.repeat) return
+  const k = ev.key.toLowerCase(), on = document.activeElement
+  if (k === ' ') {
+    if (mode === 'kick' && on !== $('leave')) { ev.preventDefault(); return strike(false) }
+    if (on && on.tagName === 'BUTTON' && on !== $('main') && on.matches(':focus-visible')) return
+    ev.preventDefault(); if (mode !== 'call') press(); return
+  }
+  if (mode === 'call' && /^[1-9]$/.test(k)) return answer($('split').children[k - 1])
+  if (k === 'escape' && open && open !== 'desk') return close()
+  if (mode !== 'play') return
+  if (k === 'q' && !match.rally.sent) match.cry(); else if (k === 'b') toggle('box'); else if (k === 'l') toggle('log'); else if (k === 'n') match.jump(); else if (k === 'f') match.toEnd(); else if (k === 's') match.setSpeed({ 1: 2, 2: 4, 4: 1 }[match.speed])
+})
+
+addEventListener('resize', layout)
+box.dataset.mode = 'play'
+layout()
+match.subscribe(render)
+match.begin()
+document.fonts?.ready.then(() => { paintTurf(); fit() })
+document.fonts?.load(`600 20px ${FACE}`).then(() => { paintTurf(); fit() })
+requestAnimationFrame(loop)
+</script>
+</body>
+</html>

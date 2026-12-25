@@ -41,7 +41,7 @@ export function DailySelectionScreen({ challenge, wet = false, summary, onKickOf
   return (
     <TeamSheet
       title={title}
-      place={`${twist.label} · ${venue.stadium}`}
+      place={`${twist.label}, ${venue.stadium}`}
       venue={venue}
       wet={wet}
       opening={winLine ? `To beat it: ${winLine}` : mark || twist.blurb}
@@ -74,7 +74,7 @@ export function DailySelectionScreen({ challenge, wet = false, summary, onKickOf
       squad={QLD_SQUAD}
       opponent={opponent}
       ruledOutIds={ruledOutIds}
-      lockLabel={mode === 'gauntlet' ? (duel?.theirs ? 'LOCK IN · ANSWER IT' : 'LOCK IN · SET THE MARK') : mode === 'scenario' ? 'LOCK IN · RUN IT' : 'LOCK IN · PLAY THE DAILY'}
+      lockLabel={mode === 'gauntlet' ? (duel?.theirs ? 'Lock in and answer it' : 'Lock in and set the mark') : mode === 'scenario' ? 'Lock in and run it' : 'Lock in and play it'}
       backLabel="Back"
       onBack={onBack}
       onKickOff={onKickOff}

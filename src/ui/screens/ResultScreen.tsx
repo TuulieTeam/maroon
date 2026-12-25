@@ -25,16 +25,16 @@ interface ResultScreenProps extends PlayedMatch {
 }
 
 function verdict(result: MatchResult, gameLabel: string): { mood: 'win' | 'loss' | 'draw'; verdict: string; flavour: string } {
-  if (result.winner === 'QLD') return { mood: 'win', verdict: `QUEENSLAND WIN ${gameLabel.toUpperCase()}`, flavour: 'The whole state erupts. Your 19 got the job done.' }
+  if (result.winner === 'QLD') return { mood: 'win', verdict: `Queensland win ${gameLabel}`, flavour: 'The whole state erupts. Your 19 got the job done.' }
   if (result.winner === 'NSW') return { mood: 'loss', verdict: `The Blues take ${gameLabel}`, flavour: 'A long trip home for the Maroons. Where did it slip away?' }
-  return { mood: 'draw', verdict: 'A STALEMATE', flavour: 'Eighty minutes, nothing in it. Origin at its tightest.' }
+  return { mood: 'draw', verdict: 'Honours even', flavour: 'Eighty minutes, nothing in it. Origin at its tightest.' }
 }
 
 /** What the single continue button says, given how this game changed the series. */
 function continueLabel(state: SeriesState): string {
   if (state.status === 'complete') return 'To the series wrap'
-  if (state.seriesWinner != null) return 'Shield decided — to the series hub'
-  return 'To the series hub'
+  if (state.seriesWinner != null) return 'To the series'
+  return 'To the series'
 }
 
 export function ResultScreen({ gameLabel, seriesState, backPage, pressConference = [], coachSurname, onContinue, ...match }: ResultScreenProps) {
@@ -49,7 +49,7 @@ export function ResultScreen({ gameLabel, seriesState, backPage, pressConference
           <PressConferencePanel exchanges={pressConference} coachSurname={coachSurname} />
         </>
       }
-      actions={<button type="button" className="btn-primary" onClick={onContinue}>{continueLabel(seriesState)}</button>}
+      actions={<button type="button" className="btn go" onClick={onContinue}>{continueLabel(seriesState)}</button>}
     />
   )
 }

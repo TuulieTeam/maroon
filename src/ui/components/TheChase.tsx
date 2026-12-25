@@ -26,11 +26,11 @@ export function TheChase({ ledger }: { ledger: FeatsLedger }) {
           const approach = ledger.approaches?.[f.id]
           return (
             <li key={f.id} className="chase-row">
-              <span className="chase-name">{approach ? `🏅 ${f.name}` : '🔒 ?????'}</span>
+              {approach && <span className="chase-name">{f.name}</span>}
               <span className="chase-hint">{f.hint}</span>
               {approach && (
                 <span className="chase-closest">
-                  Closest: {approach.line} · {approach.date}
+                  Closest: {approach.line} ({approach.date})
                 </span>
               )}
             </li>

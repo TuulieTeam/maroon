@@ -24,11 +24,11 @@ export function DynastyTimeline({ dynasty, eras, currentCoachName, currentEraShi
             className={`year-chip ${y.seriesWinner === 'QLD' ? 'win' : 'loss'}`}
             title={`${y.year}: ${y.seriesScore.qld}–${y.seriesScore.nsw}${y.retained ? ' (retained)' : ''}`}
           >
-            ’{String(y.year).slice(2)} {y.seriesWinner === 'QLD' ? '🛡' : '·'}
+            ’{String(y.year).slice(2)} {y.seriesWinner === 'QLD' ? 'won' : 'lost'}
           </span>
         ))}
         <span className="year-now">
-          {dynasty.currentYear} · season {dynasty.currentYear - dynasty.startYear + 1}
+          {dynasty.currentYear}, season {dynasty.currentYear - dynasty.startYear + 1}
         </span>
       </div>
 
@@ -38,14 +38,14 @@ export function DynastyTimeline({ dynasty, eras, currentCoachName, currentEraShi
             <div key={`${e.coachId}-${e.toYear}`} className="era-row closed">
               <span className="era-name">{e.coachName}</span>
               <span className="era-span">
-                {e.fromYear}–{e.toYear} · {e.seasons} {e.seasons === 1 ? 'season' : 'seasons'} · {e.shields} 🛡
+                {e.fromYear}–{e.toYear}, {e.seasons} {e.seasons === 1 ? 'season' : 'seasons'}, {e.shields} {e.shields === 1 ? 'shield' : 'shields'}
               </span>
             </div>
           ))}
           <div className="era-row current">
             <span className="era-name">{currentCoachName}</span>
             <span className="era-span">
-              the current era · {currentEraShields} 🛡
+              this era, {currentEraShields} {currentEraShields === 1 ? 'shield' : 'shields'}
             </span>
           </div>
         </div>

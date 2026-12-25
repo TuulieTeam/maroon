@@ -1,19 +1,11 @@
 .broadcast-panel {
-  background: var(--surface);
-  border: 1px solid var(--surface-line);
-  border-radius: var(--radius);
   overflow: hidden;
 }
 
 .broadcast-title {
-  padding: 10px 16px;
-  background: var(--surface-2);
-  border-bottom: 1px solid var(--surface-line);
-  text-transform: uppercase;
-  letter-spacing: var(--track-2);
   font-size: var(--fs-label);
   font-weight: 800;
-  color: var(--gold);
+  color: var(--accent);
 }
 
 .broadcast-rows {
@@ -49,30 +41,27 @@
 
 .broadcast-role {
   font-size: var(--fs-label);
-  text-transform: uppercase;
-  letter-spacing: var(--track-1);
   font-weight: 700;
   padding: 2px 7px;
-  border-radius: 999px;
   background: var(--bar-track);
   color: var(--text-dim);
 }
 
 .broadcast-role.role-host {
-  background: rgba(244, 196, 48, 0.16);
-  color: var(--gold);
+  background: var(--tint);
+  color: var(--accent);
 }
 .broadcast-role.role-analyst {
-  background: rgba(125, 155, 224, 0.16);
-  color: var(--bar-hands);
+  background: var(--tint);
+  color: var(--blue-text);
 }
 .broadcast-role.role-sideline {
-  background: rgba(67, 176, 160, 0.16);
-  color: var(--bar-defence);
+  background: var(--tint);
+  color: var(--blue-text);
 }
 .broadcast-role.role-caller {
-  background: rgba(192, 123, 214, 0.16);
-  color: var(--bar-composure);
+  background: var(--tint);
+  color: var(--good);
 }
 
 .broadcast-line {

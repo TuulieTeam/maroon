@@ -27,7 +27,7 @@
 }
 
 .era-row.current .era-name {
-  color: var(--gold);
+  color: var(--accent);
 }
 
 .era-span {

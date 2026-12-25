@@ -25,12 +25,12 @@ export function farewellLine(name: string, age: number, pos: string, rng: Rng): 
   return line.replaceAll('{name}', name).replaceAll('{age}', String(age)).replaceAll('{pos}', pos)
 }
 
-/** "Year N of the dynasty · M shields" — the arc, in one line. */
+/** "Year N of the dynasty, M shields" — the arc, in one line. */
 export function eraLine(nextYear: number, startYear: number, shields: number, straight: number): string {
   const yearNo = nextYear - startYear + 1
   const shieldPart = shields === 0 ? 'the cabinet still bare' : `${shields} shield${shields === 1 ? '' : 's'}`
-  const straightPart = straight >= 2 ? ` · ${straight} straight — the streak is alive` : ''
-  return `Year ${yearNo} of the dynasty · ${shieldPart}${straightPart}`
+  const straightPart = straight >= 2 ? `, ${straight} straight — the streak is alive` : ''
+  return `Year ${yearNo} of the dynasty, ${shieldPart}${straightPart}`
 }
 
 /**

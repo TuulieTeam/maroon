@@ -1,0 +1,1368 @@
+<!doctype html>
+<!--
+Maroon, flat field. Concept: favourite 1.
+
+Idea: Otl Aicher's Munich 1972 sign system, applied so every man, option and event on the field is a sign cut from one 45 degree grid, so a coach reads the play and the clue off the grass before reading a word.
+
+Voice: a touch judge with thirty seasons on the line: says what happened, where, and nothing else.
+  Label: "Back out there"
+  Success: "Good read. 3 of 4 read right"
+  Failure: "Off the post"
+  Refuses: "epic", "clutch", "oops", "unlock", and every exclamation mark but one.
+
+Style: Ulm School (HfG Ulm, 1953 to 1968) and Aicher's system for the Munich Olympics, 1972. Held against Aicher's pictograms and posters, Lance Wyman's Mexico 1968 and Gerhard Joksch's figure drawing.
+  Principles as applied: one skeleton on a 45/90 grid draws all 26 men, the options, the events and the crowd, and each pose is a different sign; flat unmixed colour does the grouping (solid maroon men, two-part blue men), with yellow kept for the ball and the one thing you can do; everything hangs from the field's own lines, so the score sits over the in-goals, the minute on halfway and a call on the empty half from the ten-metre lines.
+  Press: the sign turns negative, figure and ground swapped, flat. No depth.
+  Load: nothing spins. The six squares fill, one a tackle.
+  Fail: the sign gets a bar across it on the diagonal, as a prohibition sign does.
+  Where it bends: Aicher's Munich palette left out red and gold. This is Queensland, so maroon and gold are the point, and they take the two jobs his system gave its accents.
+
+Type: Archivo, one family (Omnibus-Type, SIL Open Font Licence 1.1, from Google Fonts), standing in for Aicher's Univers. 500 for reading, 700 for names and labels, 800 for scores and the painted moments.
+-->
+<html lang="en-AU">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Maroon: Origin III, the decider</title>
+<link rel="icon" href="data:,">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;700;800&display=swap">
+<style>
+:root{--maroon:#6A0F2C;--maroon2:#8C2144;--sky:#8FD3F4;--yellow:#FFCB05;--ink:#15201B;--soft:#4C5953;--silver:#E3E9E9;--silver2:#CBD5D5;--white:#fff}
+*{box-sizing:border-box;margin:0}
+html,body{height:100%;overflow:hidden;overscroll-behavior:none}
+body{background:var(--white);color:var(--ink);font:500 16px/1.4 Archivo,"Helvetica Neue",Arial,sans-serif;font-variant-numeric:tabular-nums;-webkit-text-size-adjust:100%}
+button{font:inherit;color:inherit;border:0;border-radius:0;background:var(--silver);cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+button:focus-visible,[tabindex]:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
+h2:focus,p:focus,h2:focus-visible,p:focus-visible{outline:0!important}
+button:disabled{cursor:default}
+ul,ol{list-style:none;padding:0}
+small{font-size:inherit}
+b,h1,h2,h3,legend{font-weight:700}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+[hidden]{display:none!important}
+#app{position:fixed;inset:0;display:grid;background:var(--white)}
+
+/* The sign, in the page */
+.sign{display:block;fill:none;stroke:currentColor;stroke-linecap:round;stroke-linejoin:round}
+.sign circle,.fillbar{fill:currentColor;stroke:none}
+.sign .cut{stroke:var(--ground)}
+.sign .bar{stroke-width:1.5;stroke-linecap:butt;stroke-linejoin:miter}
+.sign .ball,.ball{fill:var(--yellow);stroke:none}
+[data-side=QLD]{--ground:var(--maroon);background:var(--maroon);color:var(--white)}
+[data-side=NSW]{--ground:var(--sky);background:var(--sky);color:var(--ink)}
+[data-side=""]{--ground:var(--ink);background:var(--ink);color:var(--white)}
+
+/* Top: hung from the field. Score over the in-goals, names from the try lines, the minute on halfway. */
+#top{grid-area:top;display:grid;grid-template-columns:calc(8*var(--k)) 1fr auto 1fr calc(8*var(--k));padding:0 var(--x0);height:84px}
+.score{display:grid;place-items:center;font-size:52px;font-weight:800;line-height:1;letter-spacing:-.02em}
+.score.flip{animation:flip .28s steps(1)}
+@keyframes flip{0%{filter:invert(1)}50%{filter:none}75%{filter:invert(1)}}
+.team{display:grid;align-content:center;gap:7px;padding:0 14px}
+.team h2{font-size:21px;line-height:1.1;display:flex;align-items:center;gap:9px;white-space:nowrap}
+.team h2 .short{display:none}
+.team.right{justify-items:end;text-align:right}.team.right h2{flex-direction:row-reverse}
+.team .has-ball{width:22px;height:22px}
+.count{display:flex;align-items:center;gap:12px;height:26px;font-weight:700;font-size:16px}
+.right .count{flex-direction:row-reverse}
+.six{display:flex;gap:4px}
+.six i{font-style:normal;font-size:14px;width:26px;height:26px;display:grid;place-items:center;background:var(--silver);color:var(--soft)}
+.six i.on{background:var(--maroon);color:var(--white)}
+.right .six i.on{background:var(--sky);color:var(--ink)}
+.clock{display:grid;align-content:center;justify-items:center;text-align:center;line-height:1}
+.clock .min{font-size:46px;font-weight:800;letter-spacing:-.02em}
+.clock .min small{font-size:17px;font-weight:700;letter-spacing:0}
+.clock h1{font-size:14px;font-weight:500;margin-top:6px;color:var(--soft);white-space:nowrap}
+
+/* Momentum: a hundred metres of it, on the field's own ruler. */
+#momrow{grid-area:mom;display:grid;grid-template-columns:calc(8*var(--k)) 1fr calc(8*var(--k));padding:0 var(--x0);align-items:center;height:22px;font-size:14px;color:var(--soft)}
+#momrow>span:first-child{justify-self:end;white-space:nowrap;padding-right:6px}
+#mom{height:12px;background:var(--sky);position:relative;overflow:hidden}
+#mom::before{content:"";position:absolute;inset:0;background:var(--maroon);transform-origin:left;clip-path:inset(0 calc(100% - var(--m,50%)) 0 0);transition:clip-path .28s cubic-bezier(.2,.8,.2,1)}
+#mom::after{content:"";position:absolute;left:calc(50% - 1px);top:0;bottom:0;width:2px;background:var(--white)}
+
+#stage{grid-area:stage;position:relative;overflow:hidden;min-width:0;min-height:0;background:var(--white)}
+#stage canvas{display:block;position:absolute;left:0;top:0}
+#verdict{position:absolute;left:0;bottom:0;display:flex;align-items:center;gap:10px;background:var(--white);padding:0 16px 0 0;height:44px;font-size:17px;white-space:nowrap;max-width:100%}
+#verdict .mark{--ground:var(--ink);width:44px;height:44px;padding:7px;background:var(--ink);color:var(--white)}
+#verdict .mark .bar{stroke-width:2.4}
+
+/* Bottom: the line, and your hands. */
+#foot{grid-area:foot;display:grid;grid-template-columns:calc(8*var(--k)) minmax(0,1fr) calc(43*var(--k));padding:0 var(--x0) 8px;height:104px}
+#tile{align-self:stretch;padding:8px;display:grid;place-items:center;border:0}
+#tile .sign{width:100%;max-width:76px;aspect-ratio:1}
+#tile:hover{box-shadow:inset 0 0 0 3px var(--ink)}
+#line{align-self:center;padding:0 22px 0 14px;font-size:clamp(16px,calc(var(--k)*2.2),21px);line-height:1.25;text-wrap:pretty}
+#keys{display:grid;grid-template-columns:repeat(6,1fr);grid-template-rows:1fr 1fr;gap:4px}
+#keys button{display:grid;place-items:center;font-weight:700;font-size:16px;min-width:0;padding:0}
+#keys svg{width:18px;height:18px;fill:currentColor}
+button:hover:not(:disabled){background:var(--silver2)}
+button:active:not(:disabled),button[aria-pressed=true],#openbox[aria-expanded=true]{background:var(--ink);color:var(--white)}
+#keys button:disabled{color:#5E6A65;background:var(--silver)}
+#cry{grid-column:span 4;background:var(--maroon)!important;color:var(--white)!important;grid-template-columns:auto auto;gap:12px;align-content:center;justify-content:center}
+#cry span{font-weight:800;letter-spacing:.01em}#cry small{font-weight:500;font-size:14px}
+#cry.wall{background:var(--yellow)!important;color:var(--ink)!important}
+#cry:hover:not(:disabled){box-shadow:inset 0 0 0 3px var(--ink)}
+#cry:active:not(:disabled){background:var(--white)!important;color:var(--maroon)!important}
+#cry.wall{gap:8px}
+#cry.sent,#keys:not(.wait) #cry:disabled{background:var(--silver)!important;color:var(--ink)!important}
+#openbox{grid-column:span 2}
+
+/* A panel is a board stood on the empty half. */
+.panel{position:absolute;z-index:2;background:var(--white);--ground:var(--white);padding:20px;overflow:auto;overscroll-behavior:contain;display:flex;flex-direction:column}
+.panel h2{font-size:18px;line-height:1.2}
+.sit{color:var(--soft);font-size:16px;margin-top:2px}
+.clue{font-size:26px;line-height:1.18;font-weight:500;margin-top:14px;text-wrap:balance;letter-spacing:-.01em}
+.opts{margin:18px -20px -20px;display:grid;gap:3px;background:var(--white)}
+.opts button{width:100%;display:grid;grid-template-columns:44px 84px 1fr auto;align-items:center;text-align:left;padding:0 14px 0 0;min-height:84px}
+.opts .key{align-self:stretch;display:grid;place-items:center;background:var(--yellow);color:var(--ink);font-size:20px;font-weight:800}
+.opts .sign{--ground:var(--maroon);width:100%;height:84px;padding:7px;background:var(--maroon);color:var(--white);align-self:center}
+.opts .what{padding:8px 0 8px 12px;line-height:1.3}.opts .what b{display:block;font-size:19px;line-height:1.2}.opts .what span{text-wrap:pretty;font-size:15px;display:block;margin-top:2px}
+.opts .odds{font-size:28px;font-weight:800;padding-left:10px}.opts .odds small{font-size:16px}
+.opts button:hover{background:var(--silver2)}
+.opts button:active{background:var(--ink);color:var(--white)}.opts button:active .sign{--ground:var(--white);background:var(--white);color:var(--maroon)}
+.opts button:focus-visible{outline-offset:-3px}
+
+.posts{margin:16px 0 14px;background:var(--silver)}
+.posts svg{display:block;width:100%}
+.posts .uprights{fill:var(--ink)}.posts .gap{fill:var(--white)}.posts .ground{stroke:var(--ink);stroke-width:2}
+.posts .aimline{stroke:var(--ink);stroke-width:2;stroke-dasharray:7 4}
+.posts .gone .aimline{display:none}
+.posts .ball{fill:var(--yellow);stroke:var(--ink);stroke-width:2;transform-box:fill-box;transform-origin:center}
+.kickgo{display:grid;gap:4px;min-height:116px}
+.go{background:var(--yellow);font-weight:800;font-size:21px;min-height:62px;padding:0 20px}
+.go:hover:not(:disabled){background:var(--yellow);box-shadow:inset 0 0 0 3px var(--ink)}
+.go:disabled{background:var(--silver)}
+#leave{min-height:50px;font-size:17px;font-weight:700}#leave b{margin-left:12px}
+.call{display:grid;place-items:center;font-size:44px;font-weight:800;line-height:1;height:116px}
+.call.good{background:var(--maroon);color:var(--white)}
+.call.bad{background:linear-gradient(to top right,transparent calc(50% - 2px),var(--silver2) calc(50% - 2px),var(--silver2) calc(50% + 2px),transparent calc(50% + 2px)) var(--silver)}
+
+.big{font-size:84px;font-weight:800;line-height:1;letter-spacing:-.03em;margin:8px 0 14px}
+#full .big{display:grid;grid-template-columns:1fr 1fr;margin:14px -20px 10px;text-align:center;font-size:92px}
+#full .big span{padding:16px 0 12px}
+#full h2:first-child{font-size:30px;line-height:1.08;letter-spacing:-.01em;text-wrap:balance}
+.desk{display:grid;gap:14px;font-size:17px;line-height:1.38}.desk b{display:block}
+.desk:focus-visible{outline-offset:4px}
+.lead{font-size:30px!important;margin-bottom:12px}
+#half{overflow:hidden}#half .desk{overflow:auto;min-height:0}
+#half .go,#full .go{margin-top:20px;flex:none}
+.best{margin:16px 0 0;padding:14px 16px}.best>b{display:block;font-size:24px;line-height:1.15;margin:2px 0}
+.best p{font-size:15px}.best ul{display:flex;flex-wrap:wrap;gap:4px 16px;margin-top:10px;font-size:15px}.best li b{font-size:20px;margin-right:4px}
+#fullb h2{margin-bottom:12px}
+
+/* The box */
+#box{grid-area:box;background:var(--white);display:flex;flex-direction:column;min-height:0;min-width:0}
+.tabs{display:grid;grid-template-columns:1fr 1fr 1.4fr 52px;gap:4px;flex:none}
+.tabs button{min-height:48px;font-weight:700;font-size:16px}
+.tabs svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2.4;display:block;margin:auto}
+#boxbody{overflow:auto;overscroll-behavior:contain;flex:1;min-height:0;padding:16px 4px 16px}
+fieldset{border:0;padding:0;margin:0 0 18px;min-width:0}legend{font-size:17px;padding:0;margin-bottom:6px}
+fieldset p,.note{font-size:15px;color:var(--soft);margin-top:8px}
+.choices{display:grid;gap:4px;grid-template-columns:repeat(3,1fr)}.choices.c4{grid-template-columns:repeat(4,1fr)}
+.choices button{min-height:52px;padding:8px 4px;display:grid;justify-items:center;align-content:center;gap:5px;font-size:15px;line-height:1.15}
+.choices span{font-size:14px}
+.lanes{width:40px;height:19px}.lanes path{fill:none;stroke:currentColor;stroke-width:1.1}.lanes .on{fill:currentColor}
+.who{display:grid;grid-template-columns:1fr 1fr;gap:4px}.who button{min-height:48px;font-weight:700;font-size:15px}
+#prompt{font-size:17px;color:var(--ink);font-weight:700;margin-top:14px}
+.cols{display:flex;justify-content:flex-end;font-size:14px;color:var(--soft);padding-right:8px;margin-top:2px}
+.men{display:grid;gap:2px;margin-top:6px}
+.men li>button,.men.rest li{width:100%;display:grid;grid-template-columns:34px 1fr 92px 34px;align-items:center;min-height:40px;padding:0 8px 0 0;text-align:left;font-size:16px}
+.men.rest li{background:none;box-shadow:inset 0 0 0 1px var(--silver)}
+.men .no{font-weight:800;text-align:center;align-self:stretch;display:grid;place-items:center;background:var(--maroon);color:var(--white)}
+.men .nm{padding-left:10px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.men .num{text-align:right;font-weight:700}
+.energy{height:10px;background:var(--silver2);display:block}.men.rest .energy{background:var(--silver)}
+.energy i{display:block;height:100%;width:calc(var(--e)*1%);background:var(--ink)}
+button:active .energy i{background:var(--white)}
+.men button:disabled{color:var(--soft);background:linear-gradient(to top right,transparent calc(50% - 1px),var(--silver2) calc(50% - 1px),var(--silver2) calc(50% + 1px),transparent calc(50% + 1px)) var(--silver)}
+.men .keep{display:block!important;text-align:center!important;font-weight:700;min-height:48px!important;background:none;box-shadow:inset 0 0 0 2px var(--ink)}
+#boxbody h3+.note{margin-top:4px}
+#box h3{font-size:17px;margin-top:18px}
+table{width:100%;border-collapse:collapse;font-size:17px;margin-bottom:18px}
+td,th{padding:5px 8px;text-align:center;font-weight:500;border-bottom:1px solid var(--silver)}td{font-weight:800;font-size:19px;width:26%}thead th{font-weight:700}tbody th{color:var(--soft);font-size:16px}
+.run li{display:grid;grid-template-columns:30px 44px 1fr;gap:10px;align-items:start;padding:7px 0;font-size:16px;line-height:1.35}
+.run .when{font-weight:800;text-align:right;padding-top:9px}.run .chip{width:44px;height:44px;padding:4px}
+
+/* Wide */
+#app[data-mode=wide]{grid-template:"top top" auto "mom mom" auto "stage stage" minmax(0,1fr) "foot foot" auto/minmax(0,1fr) 0}
+#app[data-mode=wide][data-box=open]{grid-template:"top box" auto "mom box" auto "stage box" minmax(0,1fr) "foot box" auto/minmax(0,1fr) 432px}
+[data-mode=wide] #box{padding:16px 24px 0 20px}
+[data-mode=wide][data-box=open] #foot{grid-template-columns:calc(8*var(--k)) minmax(0,1fr) 268px}
+[data-mode=wide][data-box=open] #momrow>span:first-child{margin-left:-20px}
+[data-mode=wide][data-box=open] #line{font-size:16px}
+[data-mode=wide][data-box=open] .team h2 .long,[data-mode=wide][data-box=open] #cry small{display:none}
+[data-mode=wide][data-box=open] .team h2 .short{display:inline}
+[data-mode=wide][data-box=open] #cry{grid-template-columns:auto}
+
+/* Tall: Queensland attack up the page */
+#app[data-mode=tall]{grid-template:"top" auto "mom" auto "stage" minmax(0,1fr) "foot" auto/minmax(0,1fr)}
+[data-mode=tall] #top,[data-mode=land] #top{height:56px;padding:0;grid-template-columns:56px auto minmax(0,1fr) auto 56px}
+[data-mode=tall] .team.right,[data-mode=land] .team.right{min-width:110px}
+[data-mode=tall] .has-ball[hidden],[data-mode=land] .has-ball[hidden]{display:block!important;visibility:hidden}
+[data-mode=tall] .clock .min,[data-mode=land] .clock .min{display:grid;justify-items:center}[data-mode=tall] .clock .min small,[data-mode=land] .clock .min small{font-size:14px;line-height:1}
+[data-mode=tall] .score,[data-mode=land] .score{font-size:34px}
+[data-mode=tall] .team,[data-mode=land] .team{padding:0 8px;gap:5px}
+[data-mode=tall] .team h2,[data-mode=land] .team h2{font-size:15.5px;gap:4px}
+[data-mode=tall] .has-ball,[data-mode=land] .has-ball{width:16px;height:16px}
+[data-mode=tall] .team.right .long,[data-mode=land] .team.right .long{display:none}[data-mode=tall] .team.right .short,[data-mode=land] .team.right .short{display:inline}
+[data-mode=tall] .count,[data-mode=land] .count{height:14px}
+[data-mode=tall] .six,[data-mode=land] .six{gap:3px}[data-mode=tall] .six i,[data-mode=land] .six i{width:13px;height:13px;font-size:0}
+[data-mode=tall] .count b,[data-mode=land] .count b{display:none}
+[data-mode=tall] .clock .min,[data-mode=land] .clock .min{font-size:30px}
+[data-mode=tall] .clock h1,[data-mode=land] .clock h1{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+[data-mode=tall] #momrow,[data-mode=land] #momrow{grid-template-columns:auto 1fr;gap:10px;padding:0 8px;height:20px}
+[data-mode=tall] #momrow>span:first-child,[data-mode=land] #momrow>span:first-child{padding:0}
+[data-mode=tall] #momrow span:last-child,[data-mode=land] #momrow span:last-child{display:none}
+[data-mode=tall] #mom,[data-mode=land] #mom{height:10px}
+[data-mode=tall] #foot{grid-template:"tile line" minmax(92px,auto) "keys keys" auto/56px minmax(0,1fr);height:auto;padding:0 0 max(6px,env(safe-area-inset-bottom))}
+[data-mode=tall] #tile{grid-area:tile;padding:4px}[data-mode=tall] #line{grid-area:line;font-size:17px;line-height:1.25;padding:4px 8px 4px 10px}
+[data-mode=tall] #keys{grid-area:keys;padding:0 6px;grid-template-rows:44px 44px}
+[data-mode=tall] #cry{grid-template-columns:auto;gap:1px;line-height:1.05}
+[data-mode=tall] .panel{padding:14px 14px}
+[data-mode=tall] .opts{margin:12px -14px -14px}
+[data-mode=tall] .clue{font-size:20px;margin-top:8px}
+[data-mode=tall] .opts button{min-height:64px;grid-template-columns:38px 64px 1fr auto;padding-right:8px}
+[data-mode=tall] .opts .sign{height:100%;min-height:64px;padding:5px}
+[data-mode=tall] .opts .what{padding:5px 0 5px 9px}[data-mode=tall] .opts .what b{font-size:17px}[data-mode=tall] .opts .what span{font-size:14.5px;line-height:1.25;margin-top:1px}
+[data-mode=tall] #verdict,[data-mode=land] #verdict{font-size:15px;height:40px;gap:8px}[data-mode=tall] #verdict .mark,[data-mode=land] #verdict .mark{width:40px;height:40px}
+[data-mode=tall][data-box=open] #verdict{display:grid;grid-template-columns:40px 1fr;column-gap:8px;font-size:14px;line-height:18px;align-content:center}[data-mode=tall][data-box=open] #verdict .mark{grid-row:span 2}
+[data-mode=tall] .big{font-size:52px;margin:4px 0 8px}[data-mode=tall] #full .big{font-size:52px;margin:10px -14px 8px}[data-mode=tall] #full .big span{padding:8px 0 6px}
+[data-mode=tall] #full h2:first-child{font-size:23px}
+[data-mode=tall] #full .go,[data-mode=land] #full .go{position:sticky;bottom:0;z-index:1;box-shadow:0 0 0 14px var(--white)}
+[data-mode=tall] .desk{font-size:16px;gap:10px}
+[data-mode=tall] #full #fullb,[data-mode=land] #full #fullb{margin-top:16px;display:block}
+[data-mode=tall] .posts{margin:10px 0}[data-mode=tall] .kickgo{min-height:108px}[data-mode=tall] .call{height:108px}
+#app[data-mode=tall][data-box=open]{grid-template:"top top" auto "mom mom" auto "stage foot" minmax(0,1fr) "box box" 54%/minmax(0,1.25fr) minmax(0,1fr)}
+[data-mode=tall][data-box=open] #foot{display:block;padding:6px 8px 0 0;overflow:auto}
+[data-mode=tall][data-box=open] #keys{display:none}[data-mode=tall][data-box=open] #tile{width:52px;height:52px}
+[data-mode=tall][data-box=open] #line{padding:6px 0;font-size:15px}
+[data-mode=tall] #box{padding:6px 8px 0}
+
+[data-mode=tall] .panel.split{padding:0;background:none;overflow:visible;justify-content:space-between;pointer-events:none}
+[data-mode=tall] .split .head{background:var(--white);padding:12px 14px;pointer-events:auto}
+[data-mode=tall] .split .opts{margin:0;min-height:var(--foot);pointer-events:auto}[data-mode=tall] .split .opts button{height:100%}
+
+/* Land: a phone on its side */
+#app[data-mode=land]{grid-template:"top foot" auto "mom foot" auto "stage foot" minmax(0,1fr)/minmax(0,1fr) 292px}
+#app[data-mode=land][data-box=open]{grid-template:"top box" auto "mom box" auto "stage box" minmax(0,1fr) "foot box" auto/minmax(0,1fr) 330px}
+[data-mode=land] #top{height:46px}[data-mode=land] .score{font-size:28px}[data-mode=land] .clock .min{font-size:26px}
+[data-mode=land] #foot{grid-template:"tile" 64px "line" minmax(0,1fr) "keys" auto/minmax(0,1fr);height:auto;padding:0 8px 8px 10px;gap:8px}
+[data-mode=land] #tile{width:64px;padding:4px}[data-mode=land] #line{align-self:start;padding:0;font-size:17px;line-height:1.28}
+[data-mode=land] #keys{grid-template-rows:44px 44px}[data-mode=land] #cry small{display:none}[data-mode=land] #cry{grid-template-columns:auto}
+[data-mode=land][data-box=open] #foot{display:block;padding:4px 8px}
+[data-mode=land][data-box=open] #keys,[data-mode=land][data-box=open] #tile{display:none}[data-mode=land][data-box=open] #line{font-size:14px}
+[data-mode=land] #box{padding:6px 8px 0}
+[data-mode=land] .panel{padding:10px 12px;border-left:3px solid var(--ink)}
+[data-mode=land] .panel h2{font-size:16px}[data-mode=land] .sit{font-size:14px}
+[data-mode=land] .clue{font-size:17px;margin-top:5px}
+[data-mode=land] .opts{margin:8px -12px 0}
+[data-mode=land] .opts button{min-height:58px;grid-template-columns:32px 50px 1fr auto;padding-right:6px}
+[data-mode=land] .opts .sign{height:100%;padding:4px}
+[data-mode=land] .opts .what{padding:3px 0 3px 7px}[data-mode=land] .opts .what b{font-size:15px}[data-mode=land] .opts .what span{font-size:14px;line-height:1.18;margin:0}
+[data-mode=land] .opts.n4:has(.odds) button{grid-template-columns:32px 1fr auto;min-height:44px}[data-mode=land] .opts.n4:has(.odds) .sign{display:none}
+[data-mode=land] .big,[data-mode=land] #full .big{font-size:40px;margin:4px 0 8px}
+[data-mode=land] .desk{font-size:15px;gap:9px}[data-mode=land] #full h2:first-child{font-size:20px}
+[data-mode=land] .posts{margin:8px 0}[data-mode=land] .kickgo{min-height:104px}[data-mode=land] .call{height:104px}[data-mode=land] .go{min-height:52px;font-size:18px}
+
+/* The smallest phones */
+@media (max-width:360px){
+  [data-mode=tall] #top{height:46px;grid-template-columns:44px auto minmax(0,1fr) auto 44px}[data-mode=tall] .team.right{min-width:82px}[data-mode=tall] .has-ball{width:13px;height:13px}[data-mode=tall] .score{font-size:26px}[data-mode=tall] .clock .min{font-size:24px}
+  [data-mode=tall] .team{padding:0 5px;gap:3px}[data-mode=tall] .team h2{font-size:14px}[data-mode=tall] .six i{width:10px;height:10px}[data-mode=tall] .six{gap:2px}
+  [data-mode=tall] #foot{grid-template:"line line" minmax(72px,auto) "keys keys" auto/44px minmax(0,1fr)}
+  [data-mode=tall] #line{font-size:15px;line-height:1.22}
+  [data-mode=tall] #tile{position:absolute;left:0;bottom:0;display:none}
+  [data-mode=tall] #keys{grid-template-rows:40px 40px;gap:3px}[data-mode=tall] #cry small{display:none}[data-mode=tall] #cry{grid-template-columns:auto}
+  [data-mode=tall] .panel{padding:8px 10px}[data-mode=tall] .panel h2{font-size:16px}[data-mode=tall] .sit{font-size:14px;margin:0}
+  [data-mode=tall] #ask h2,[data-mode=tall] #ask .sit{display:inline;margin-right:7px}
+  [data-mode=tall] .split .head{padding:7px 10px}
+  [data-mode=tall] .clue{font-size:16px;margin-top:3px}
+  [data-mode=tall] .opts{margin:7px -10px -8px;gap:2px}
+  [data-mode=tall] .opts button{min-height:46px;grid-template-columns:28px 1fr auto}[data-mode=tall] .opts .sign{display:none}
+  [data-mode=tall] .opts .what{padding:3px 0 4px 8px}[data-mode=tall] .opts .what b{font-size:15px}[data-mode=tall] .opts .what span{font-size:14px;line-height:1.15;margin:0}
+  [data-mode=tall] .opts .odds{font-size:20px}
+  [data-mode=tall] .posts{margin:6px 0}[data-mode=tall] .kickgo{min-height:94px}[data-mode=tall] .call{height:94px;font-size:34px}[data-mode=tall] .go{min-height:46px;font-size:18px}#leave{min-height:44px}
+}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div id="app" data-mode="wide" data-box="shut">
+  <header id="top">
+    <div class="score" data-side="QLD"><span id="sq" aria-label="Queensland score">0</span></div>
+    <div class="team"><h2><span>Queensland</span><svg id="pq" class="sign has-ball" viewBox="-8 -8 16 16" aria-hidden="true"><ellipse class="ball" rx="7.6" ry="4.7" transform="rotate(-45)"/></svg></h2><div class="count" aria-hidden="true"><span class="six" id="cq"></span><b id="cqt"></b></div></div>
+    <div class="clock"><span class="min"><span id="minute">0</span><small> min</small></span><h1 id="title">Origin III, the decider. Series 1–1</h1></div>
+    <div class="team right"><h2><span class="long">New South Wales</span><span class="short">NSW</span><svg id="pn" class="sign has-ball" viewBox="-8 -8 16 16" aria-hidden="true"><ellipse class="ball" rx="7.6" ry="4.7" transform="rotate(-45)"/></svg></h2><div class="count" aria-hidden="true"><span class="six" id="cn"></span><b id="cnt"></b></div></div>
+    <div class="score" data-side="NSW"><span id="sn" aria-label="New South Wales score">0</span></div>
+    <p class="sr" id="hasball"></p>
+  </header>
+  <div id="momrow"><span>Momentum</span><div id="mom" role="meter" aria-label="Momentum" aria-valuemin="-100" aria-valuemax="100" aria-valuenow="0"></div><span></span></div>
+  <main id="stage">
+    <canvas id="field" role="img" aria-label="The whole field from above. Queensland, in maroon, attack the New South Wales line."></canvas>
+    <p id="verdict" role="status" hidden></p>
+  </main>
+  <footer id="foot">
+    <button type="button" id="tile" data-side="QLD" aria-label="Run of play" title="Run of play"><span id="tilesign" style="display:contents"></span></button>
+    <p id="line"></p>
+    <div id="keys" role="group" aria-label="Match controls">
+      <button type="button" id="cry" title="Q"></button>
+      <button type="button" id="openbox" aria-expanded="false" title="B">The box</button>
+      <button type="button" id="pause" aria-label="Pause"></button>
+      <button type="button" data-speed="1" aria-label="Normal speed">1×</button>
+      <button type="button" data-speed="2" aria-label="Double speed">2×</button>
+      <button type="button" data-speed="4" aria-label="Four times speed">4×</button>
+      <button type="button" id="next" aria-label="Next big moment" title="Next big moment (N)"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M1 2v12l6-6zM7.5 2v12l6-6zM13.4 2H16v12h-2.6z"/></svg></button>
+      <button type="button" id="end" aria-label="Full time" title="Full time"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 2h12v12H2z"/></svg></button>
+    </div>
+  </footer>
+  <aside id="box" aria-label="The coach's box" hidden>
+    <div class="tabs"><button type="button" data-tab="plan">Plan</button><button type="button" data-tab="bench">Bench</button><button type="button" data-tab="run">Run of play</button><button type="button" id="shut" aria-label="Close the box"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2.5 2.5l11 11M13.5 2.5l-11 11"/></svg></button></div>
+    <div id="boxbody"></div>
+  </aside>
+  <section class="panel" id="ask" data-end="auto" role="group" aria-label="Your call" hidden></section>
+  <section class="panel" id="kick" data-end="home" role="group" aria-label="Shot at goal" hidden></section>
+  <section class="panel" id="half" data-end="away" aria-label="Half time" hidden></section>
+  <section class="panel" id="full" data-end="home" data-narrow="1" aria-label="Full time" hidden></section>
+  <section class="panel" id="fullb" data-end="away" data-narrow="1" aria-label="The desk" hidden></section>
+  <p class="sr" id="polite" aria-live="polite"></p>
+</div>
+<script src="kit/match.js"></script>
+<script>
+// ---------------------------------------------------------------------------------------------------
+// The signs. Every man, option and event is drawn from one skeleton: a disc for the head, bars for the
+// body, and limbs that only ever lie on the 45 degree grid. y runs down. A standing man is 12 units tall
+// and the origin is his hip.
+// ---------------------------------------------------------------------------------------------------
+const R2 = Math.SQRT1_2
+const DIR = [[1, 0], [R2, -R2], [0, -1], [-R2, -R2], [-1, 0], [-R2, R2], [0, 1], [R2, R2]] // E NE N NW W SW S SE
+const limb = (x, y, ...steps) => { const p = [[x, y]]; for (let i = 0; i < steps.length; i += 2) { const [dx, dy] = DIR[steps[i]]; const l = steps[i + 1]; const q = p[p.length - 1]; p.push([q[0] + dx * l, q[1] + dy * l]) } return p }
+const TORSO = 2.3, LEG = 1.4, ARM = 1.15, HEAD = 1.3
+const body = (...p) => ({ w: TORSO, p, torso: true })
+const leg = (...a) => ({ w: LEG, p: limb(...a) })
+const arm = (...a) => ({ w: ARM, p: limb(...a) })
+
+const FIG = {
+  // Flat out: the body leans on the diagonal. Three signs a step.
+  sprint: [
+    { s: [body([0, 0], [1.9, -1.9]), leg(-.1, .4, 0, 2.3, 6, 2.5), leg(-.3, .4, 5, 2.6, 5, 2.4), arm(2.5, -2.3, 7, 1.7, 1, 1.9), arm(1.9, -2.6, 4, 2, 5, 1.8)], h: [3.75, -3.75], b: [2.6, -.7] },
+    { s: [body([0, 0], [1.9, -1.9]), leg(-.1, .4, 7, 2.3, 7, 2.3), leg(-.3, .4, 5, 2.2, 4, 2.4), arm(2.5, -2.3, 6, 1.7, 0, 1.8), arm(1.9, -2.6, 5, 1.8, 5, 1.6)], h: [3.75, -3.75], b: [2.7, -.6] },
+    { s: [body([0, 0], [1.9, -1.9]), leg(.1, .4, 0, 2, 5, 2.4), leg(-.3, .4, 6, 2.4, 5, 2.5), arm(2.5, -2.3, 6, 1.6, 7, 1.7), arm(1.9, -2.6, 5, 1.7, 6, 1.6)], h: [3.75, -3.75], b: [2.7, -.6] },
+  ],
+  // Getting back into the line: upright.
+  jog: [
+    { s: [body([0, 0], [.1, -2.7]), leg(0, .4, 7, 2.3, 6, 2.4), leg(0, .4, 6, 2.3, 5, 2.5), arm(.2, -3, 7, 1.8, 1, 1.6), arm(0, -3, 5, 1.9, 7, 1.4)], h: [.55, -5.15], b: [1.6, -1.3] },
+    { s: [body([0, 0], [.1, -2.7]), leg(0, .4, 6, 2.4, 6, 2.4), leg(0, .4, 7, 1.9, 5, 2.4), arm(.2, -3, 6, 1.9, 0, 1.6), arm(0, -3, 6, 1.9, 0, 1.2)], h: [.55, -5.15], b: [1.6, -1.3] },
+  ],
+  // Up or down the page: the same man from the front.
+  front: [
+    { s: [body([0, 0], [0, -2.6]), leg(-.55, .4, 6, 4.8), leg(.65, .4, 7, 1.7, 5, 2), arm(-1.3, -2.9, 5, 1.6, 6, 1.4), arm(1.3, -2.9, 7, 1.5, 1, 1.4)], h: [0, -5.15], b: [1.7, -1.4] },
+    { s: [body([0, 0], [0, -2.6]), leg(.55, .4, 6, 4.8), leg(-.65, .4, 5, 1.7, 7, 2), arm(1.3, -2.9, 7, 1.6, 6, 1.4), arm(-1.3, -2.9, 5, 1.5, 3, 1.4)], h: [0, -5.15], b: [1.7, -1.4] },
+  ],
+  // On his toes in the line.
+  ready: [{ s: [body([0, 0], [.7, -2.4]), leg(.2, .4, 7, 1.8, 6, 3.4), leg(-.3, .4, 5, 1.9, 6, 3.3), arm(.9, -2.6, 7, 1.6, 1, 1.7), arm(.4, -2.7, 5, 1.7, 7, 1.5)], h: [1.35, -4.9], b: [2.2, -1.2] }],
+  stand: [{ s: [body([0, 0], [0, -2.6]), leg(-.85, .4, 6, 5), leg(.85, .4, 6, 5), arm(-1.35, -2.9, 5, .8, 6, 2.9), arm(1.35, -2.9, 7, .8, 6, 2.9)], h: [0, -5.15], b: [1.8, -1] }],
+  // Low, arms round him.
+  tackle: [{ s: [body([-.4, .9], [1.7, -1.2]), leg(-.7, 1.3, 7, 1.9, 6, 1.8), leg(-.8, 1.2, 5, 2.4, 5, 2.4), arm(2.2, -1.5, 0, 2.9), arm(1.9, -.9, 7, 1.6, 0, 1.6)], h: [3.1, -3.3], b: [3, 0] }],
+  // On the deck with it.
+  down: [{ s: [body([-.2, 2.9], [2.5, 2.9]), leg(-.6, 2.9, 3, 1.9, 5, 2.4), leg(-.6, 3.1, 4, 4.8), arm(2.6, 3, 7, 1.2, 0, 1.4)], h: [4.9, 2.2], b: [3.6, 4.2] }],
+  dive: [{ s: [body([-.6, .2], [2.1, .2]), leg(-1, .2, 5, 0, 4, 2.4, 3, 2.2), leg(-1, .4, 4, 4.8), arm(2.3, 0, 7, 1.8, 0, 2.6), arm(2.2, .6, 7, 1.9, 0, 1.1)], h: [4.3, -1.5], b: [7.2, 1.3] }],
+  joy: [
+    { s: [body([0, 0], [0, -2.6]), leg(-.55, .4, 5, 1.7, 6, 3.4), leg(.55, .4, 7, 1.7, 6, 3.4), arm(-1.2, -3, 3, 1.9, 2, 1.9), arm(1.2, -3, 1, 1.9, 2, 1.9)], h: [0, -5.15], b: null },
+    { s: [body([0, -.6], [0, -3.2]), leg(-.55, -.2, 5, 1.8, 7, 2.2), leg(.55, -.2, 7, 1.8, 5, 2.2), arm(-1.2, -3.6, 3, 2.1, 3, 1.7), arm(1.2, -3.6, 1, 2.1, 1, 1.7)], h: [0, -5.75], b: null },
+  ],
+  // Hands on hips.
+  gutted: [{ s: [body([0, 0], [0, -2.5]), leg(-.85, .4, 6, 5), leg(.85, .4, 6, 5), arm(-1.2, -2.8, 5, 2, 7, 1.8), arm(1.2, -2.8, 7, 2, 5, 1.8)], h: [.5, -4.8], b: null }],
+  knees: [{ s: [body([-.8, 0], [1.2, -2]), leg(-.9, .4, 7, 2, 5, 1.4, 6, 1.6), leg(-1.1, .4, 6, 5), arm(1.6, -2, 6, 3.4), arm(1.2, -1.6, 6, 3)], h: [3.1, -3.2], b: null }],
+  wipe: [{ s: [body([0, 0], [0, -2.6]), leg(-.85, .4, 6, 5), leg(.85, .4, 6, 5), arm(-1.2, -2.9, 5, 1.6, 0, 2.6), arm(1.2, -2.9, 7, 1.6, 4, 2.6)], h: [.5, -5], b: null }],
+  // One arm straight up: over here.
+  hail: [{ s: [body([0, 0], [0, -2.6]), leg(-.85, .4, 6, 5), leg(.85, .4, 6, 5), arm(-1.35, -2.9, 5, .8, 6, 2.9), arm(1.2, -2.9, 1, .9, 2, 3.9)], h: [-.2, -5.15], b: null }],
+  argue: [{ s: [body([0, 0], [0, -2.6]), leg(-.6, .4, 6, 5), leg(.6, .4, 7, 1.6, 6, 3.6), arm(.4, -2.9, 0, 3.4), arm(-.9, -2.9, 5, 1.7, 7, 1.7)], h: [.4, -5.15], b: null }],
+  kick: [{ s: [body([-.4, 0], [-1.3, -2.5]), leg(-.5, .4, 6, 4.9), leg(-.1, .3, 0, 2.3, 1, 2.6), arm(-1.1, -2.9, 1, 1.8, 0, 1.4), arm(-1.7, -2.8, 4, 2.4, 5, 1.2)], h: [-1.9, -5], b: null }],
+  // The referee's own signs, and a few for the box.
+  penalty: [{ s: [body([0, 0], [0, -2.6]), leg(-.85, .4, 6, 5), leg(.85, .4, 6, 5), arm(-1.35, -2.9, 5, .8, 6, 2.9), arm(1, -2.9, 1, 4.6)], h: [-.3, -5.15], b: null }],
+  point: [{ s: [body([0, 0], [0, -2.6]), leg(-.85, .4, 6, 5), leg(.85, .4, 6, 5), arm(-1.35, -2.9, 5, .8, 6, 2.9), arm(1, -2.8, 7, 4.8)], h: [.2, -5.15], b: null }],
+  off: [{ s: [body([0, 0], [0, -2.6]), leg(-.85, .4, 6, 5), leg(.85, .4, 6, 5), arm(-1.35, -2.9, 5, .8, 6, 2.9), arm(1, -2.8, 0, 4.4)], h: [-.1, -5.15], b: null }],
+  calm: [{ s: [body([0, 0], [0, -2.6]), leg(-.85, .4, 6, 5), leg(.85, .4, 6, 5), arm(-1.2, -2.8, 5, 1.7, 4, 1.8), arm(1.2, -2.8, 7, 1.7, 0, 1.8)], h: [0, -5.15], b: null }],
+  link: [{ s: [body([0, 0], [0, -2.6]), leg(-.85, .4, 6, 5), leg(.85, .4, 6, 5), arm(-1, -2.8, 4, 3.6), arm(1, -2.8, 0, 3.6)], h: [0, -5.15], b: null }],
+  head: [{ s: [body([0, 0], [0, -2.6]), leg(-.85, .4, 6, 5), leg(.85, .4, 6, 5), arm(-1.35, -2.9, 5, .8, 6, 2.9), arm(1.1, -2.9, 0, 1.4, 2, 1.6, 3, 1.1)], h: [-.2, -5.15], b: null }],
+  pass: [{ s: [body([0, 0], [.6, -2.6]), leg(-.1, .4, 7, 2.3, 6, 2.6), leg(-.3, .4, 5, 2.4, 5, 2.3), arm(.9, -2.7, 7, 1.2, 0, 2.4), arm(.7, -2.1, 7, 1.2, 0, 2)], h: [1.2, -5], b: null }],
+}
+
+// ---------------------------------------------------------------------------------------------------
+// The field. Flat, from above, all 116 metres of it. Three sheets: the crowd, where only the people who move are
+// redrawn; the turf, lines and paint, drawn once; and the men on top.
+// ---------------------------------------------------------------------------------------------------
+const C = {
+  turfA: '#3B9544', turfB: '#449F4B', goal: '#379041', paint: '#69BC68', line: '#FFFFFF', deep: '#24672F', ring: '#7CC973',
+  maroon: '#6A0F2C', maroon2: '#8C2144', sky: '#8FD3F4', sky2: '#2C93D1', pale: '#EAF7FD', bluesBody: '#1F86C6',
+  yellow: '#FFCB05', ink: '#15201B', silver: '#E3E9E9', seat: '#D3DBDB', white: '#FFFFFF', mud: '#58883F',
+}
+const still = matchMedia('(prefers-reduced-motion: reduce)').matches
+const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v))
+const ease = (t) => 1 - Math.pow(1 - clamp(t, 0, 1), 3)
+const FACE = 'Archivo, "Helvetica Neue", Arial, sans-serif'
+
+const cv = document.getElementById('field'), g = cv.getContext('2d')
+const turf = document.createElement('canvas'), stands = document.createElement('canvas')
+for (const c of [stands, turf]) { c.setAttribute('aria-hidden', 'true'); cv.before(c) }
+/** Where the field sits. `k` is pixels a metre, `tall` means Queensland attack up the page. */
+const F = { k: 10, cx: 0, cy: 0, w: 0, h: 0, tall: false, dpr: 1, man: 44 }
+const at = (x, z) => (F.tall ? [F.cx + z * F.k, F.cy - x * F.k] : [F.cx + x * F.k, F.cy + z * F.k])
+const back = (px, py) => (F.tall ? [(F.cy - py) / F.k, (px - F.cx) / F.k] : [(px - F.cx) / F.k, (py - F.cy) / F.k])
+
+function layField(w, h, tall, wet) {
+  const pad = Math.min(w, h) < 420 ? 9 : 44
+  const [L, W] = tall ? [h - (h > 700 ? 28 : 9), w - pad] : [w - pad * 2, h - pad]
+  F.tall = tall; F.w = w; F.h = h; F.dpr = Math.min(3, devicePixelRatio || 1)
+  F.k = Math.min(L / 116, W / 68)
+  F.cx = Math.round(w / 2); F.cy = Math.round(h / 2)
+  F.man = clamp(F.k * 4.7, 15, 74)
+  for (const c of [cv, turf, stands]) { c.width = Math.round(w * F.dpr); c.height = Math.round(h * F.dpr); c.style.width = w + 'px'; c.style.height = h + 'px' }
+  paintTurf(wet); seatCrowd()
+}
+
+const box = (c, x0, z0, x1, z1) => { const [ax, ay] = at(x0, z0), [bx, by] = at(x1, z1); c.fillRect(Math.min(ax, bx), Math.min(ay, by), Math.abs(bx - ax), Math.abs(by - ay)) }
+const line = (c, x0, z0, x1, z1) => { c.beginPath(); c.moveTo(...at(x0, z0)); c.lineTo(...at(x1, z1)); c.stroke() }
+function octagon(c, x, y, r) { const a = r * Math.tan(Math.PI / 8); c.moveTo(x - a, y - r); c.lineTo(x + a, y - r); c.lineTo(x + r, y - a); c.lineTo(x + r, y + a); c.lineTo(x + a, y + r); c.lineTo(x - a, y + r); c.lineTo(x - r, y + a); c.lineTo(x - r, y - a); c.closePath() }
+
+const stripe = (x) => (Math.abs(x) > 50 ? C.goal : Math.floor((x + 50) / 10) % 2 ? C.turfB : C.turfA)
+function paintTurf(wet) {
+  const c = turf.getContext('2d', { willReadFrequently: true }), k = F.k // drawn once, so keep it in ordinary memory where it can't be dropped
+  c.setTransform(F.dpr, 0, 0, F.dpr, 0, 0); c.clearRect(0, 0, F.w, F.h)
+  c.fillStyle = C.goal; box(c, -58, -34, 58, 34)
+  for (let x = -50; x < 50; x += 10) { c.fillStyle = stripe(x + 1); box(c, x, -34, x + 10, 34) }
+  if (wet) { c.fillStyle = C.mud; for (const [x, z, r] of [[-6, 3, 5], [9, -4, 6], [-22, -2, 4], [27, 5, 5], [41, -3, 4], [-40, 4, 4.5], [2, 14, 3], [16, 10, 3.4], [-14, -13, 3]]) { c.beginPath(); octagon(c, ...at(x, z), r * k); c.fill() } }
+  // Paint on the grass: the distance out, straddling its own line, and whose line it is.
+  c.fillStyle = C.paint; c.textAlign = 'center'; c.textBaseline = 'middle'
+  c.font = `700 ${4.6 * k}px ${FACE}`
+  for (let x = -40; x <= 40; x += 10) {
+    const n = String(50 - Math.abs(x))
+    for (const z of [-27.5, 27.5]) {
+      const [px, py] = at(x, z)
+      if (F.tall) c.fillText(n, px, py - 2.7 * k)
+      else { c.textAlign = 'right'; c.fillText(n[0], px - .55 * k, py); c.textAlign = 'left'; c.fillText(n[1], px + .55 * k, py); c.textAlign = 'center' }
+    }
+  }
+  const goalText = (t, x) => { const [px, py] = at(x, 0); c.save(); c.translate(px, py); if (!F.tall) c.rotate(x < 0 ? -Math.PI / 2 : Math.PI / 2); c.font = `700 ${4.4 * k}px ${FACE}`; c.fillText(t, 0, .2 * k); c.restore() }
+  goalText('Queensland', -54); goalText('New South Wales', 54)
+  c.strokeStyle = C.line; c.lineCap = 'butt'
+  const thin = Math.max(1, k * .14)
+  c.lineWidth = thin
+  for (let x = -40; x <= 40; x += 10) line(c, x, -34, x, 34)
+  c.lineWidth = Math.max(2, k * .34); for (const x of [-50, 0, 50]) line(c, x, -34, x, 34)
+  c.lineWidth = Math.max(1.5, k * .24)
+  c.strokeRect(...(() => { const [ax, ay] = at(-58, -34), [bx, by] = at(58, 34); return [Math.min(ax, bx), Math.min(ay, by), Math.abs(bx - ax), Math.abs(by - ay)] })())
+  c.lineWidth = thin
+  for (let x = -40; x <= 40; x += 10) for (const z of [-24, -14, 14, 24]) line(c, x - 1.1, z, x + 1.1, z)
+  // Posts, from above: two pads and the bar.
+  for (const x of [-50, 50]) { c.lineWidth = Math.max(2, k * .5); c.strokeStyle = C.white; line(c, x, -2.75, x, 2.75); c.fillStyle = C.white; for (const z of [-2.75, 2.75]) { c.beginPath(); octagon(c, ...at(x, z), Math.max(2.5, k * .62)); c.fill() } }
+}
+
+// ---- The crowd: everyone a sign, one in five in blue, and most of those behind the line the Blues run at. ----
+let seats = [], crowdKey = ''
+const hash = (n) => { let t = (n * 2654435761) >>> 0; t ^= t >>> 15; t = Math.imul(t, 2246822519) >>> 0; t ^= t >>> 13; return (t >>> 0) / 4294967296 }
+function seatCrowd() {
+  seats = []; crowdKey = ''
+  const p = F.k > 6 ? 12 : 9
+  const [ax, ay] = at(-58, -34), [bx, by] = at(58, 34)
+  const x0 = Math.min(ax, bx), x1 = Math.max(ax, bx), y0 = Math.min(ay, by), y1 = Math.max(ay, by)
+  let n = 0
+  const cols = Math.ceil((x1 - x0) / p), gap = p * .75
+  const put = (x, y) => {
+    const ox = Math.max(x0 - x, x - x1, 0), oy = Math.max(y0 - y, y - y1, 0)
+    if (ox > 0 && oy > 0 && Math.abs(ox - oy) < p * .8) return // aisles on the diagonal
+    const [wx] = back(x, y)
+    seats.push({ x, y, wx, r: hash(++n), q: hash(n + 9999), end: ox > 0 || F.tall ? wx : 0 })
+  }
+  const grid = (sx, ex, sy, ey) => { for (let y = sy; y < ey; y += p) for (let x = sx; x < ex; x += p) put(x, y) }
+  const lx = Math.floor((x0 - gap) / p), rx = Math.floor((F.w - x1 - gap) / p), ty = Math.floor((y0 - gap * .6) / p), dy = Math.floor((F.h - y1 - gap) / p)
+  const rowsY = []; for (let i = Math.max(ty, 0); i > 0; i--) rowsY.push(y0 - gap - (i - .55) * p); for (let y = y0 + p * .6; y < y1; y += p) rowsY.push(y); for (let i = 0; i < Math.max(dy, 0); i++) rowsY.push(y1 + gap + (i + .55) * p)
+  const colsX = []; for (let i = lx; i > 0; i--) colsX.push(x0 - gap - (i - .5) * p); for (let i = 0; i < cols; i++) colsX.push(x0 + (i + .5) * (x1 - x0) / cols); for (let i = 0; i < rx; i++) colsX.push(x1 + gap + (i + .5) * p)
+  for (const y of rowsY) for (const x of colsX) if (x < x0 || x > x1 || y < y0 || y > y1) put(x, y)
+  // A fifth of the house, seated together behind Queensland's line, with a brave few elsewhere.
+  const order = [...seats].sort((a, b) => (F.tall ? a.wx - b.wx : (a.x < x0 ? 0 : 1) - (b.x < x0 ? 0 : 1) || (a.x < x0 ? b.y - a.y || a.x - b.x : Math.hypot(a.x - x0, a.y - y1) - Math.hypot(b.x - x0, b.y - y1))))
+  const want = Math.round(seats.length * .2)
+  order.forEach((s, i) => { s.blue = i < want * .94 })
+  let odd = Math.round(want * .06); for (const s of [...seats].sort((a, b) => a.q - b.q)) { if (!odd) break; if (!s.blue) { s.blue = true; odd-- } }
+  F.seat = p
+}
+/** `loud` 0 to 1 for the Maroons, `blue` for the visitors, `gone` the share of the visitors who've left. */
+function paintCrowd(t, loud, blue, gone, from) {
+  const beat = still ? 0 : Math.floor(t / 140)
+  const key = [beat % 997 && (loud > .02 || blue > .02 || !still) ? beat : 0, loud.toFixed(2), blue.toFixed(2), gone.toFixed(3), F.w, F.h].join()
+  if (key === crowdKey) return
+  crowdKey = key
+  const c = stands.getContext('2d'), p = F.seat
+  c.setTransform(F.dpr, 0, 0, F.dpr, 0, 0)
+  const bins = new Map()
+  for (const s of seats) {
+    const left = s.blue && s.q < gone
+    let up = false
+    if (!left) {
+      const level = s.blue ? blue : loud
+      // Between plays a few of them are always up and down.
+      const hum = still ? 0 : hash(((s.r * 1e6) | 0) + Math.floor(beat / 9 + s.q * 40)) < (s.blue ? .012 : .03)
+      const wave = from ? Math.hypot(s.x - from.x, s.y - from.y) < from.r : true
+      up = (wave && s.r < level && (still || level < .95 || (beat + ((s.q * 6) | 0)) % 5 !== 0)) || hum
+    }
+    const id = left ? 'x' : (s.blue ? 'b' : 'm') + (s.q > .62 ? 2 : 1) + (up ? 'u' : '')
+    if (s.id === id) continue
+    if (s.id) c.clearRect(s.x - p * .58, s.y - p * .57, p * 1.16, p * 1.03)
+    s.id = id
+    if (!bins.has(id)) bins.set(id, []); bins.get(id).push(s)
+  }
+  const COL = { m1: C.maroon, m2: C.maroon2, b1: C.sky2, b2: '#63B9E6', x: C.seat }
+  for (const [id, list] of bins) {
+    c.fillStyle = c.strokeStyle = COL[id.slice(0, 2)] ?? COL.x
+    const up = id.endsWith('u')
+    c.beginPath()
+    for (const s of list) {
+      const y = s.y - (up ? p * .14 : 0)
+      if (id === 'x') { c.rect(s.x - p * .3, s.y + p * .1, p * .6, p * .28); continue }
+      c.moveTo(s.x + p * .2, y - p * .2); c.arc(s.x, y - p * .2, p * .2, 0, 7)
+      c.moveTo(s.x + p * .38, y + p * .44); c.arc(s.x, y + p * .44, p * .38, 0, Math.PI, true); c.closePath()
+    }
+    c.fill()
+    if (up) { c.lineWidth = p * .17; c.lineCap = 'round'; c.beginPath(); for (const s of list) { const y = s.y - p * .14; c.moveTo(s.x - p * .26, y + p * .2); c.lineTo(s.x - p * .48, y - p * .34); c.moveTo(s.x + p * .26, y + p * .2); c.lineTo(s.x + p * .48, y - p * .34) } c.stroke() }
+  }
+}
+
+// ---- Men. ----
+/** Draw one sign. Every bar is cut out of what's behind it, so overlapping limbs and men stay separate. */
+function drawFigure(c, fig, x, y, u, flip, limbs, trunk, cut, ball) {
+  c.save(); c.translate(x, y); c.scale(flip ? -u : u, u); c.lineCap = 'round'; c.lineJoin = 'round'
+  const stroke = (s, w, col) => { c.strokeStyle = col; c.lineWidth = w; c.beginPath(); s.p.forEach((q, i) => (i ? c.lineTo(q[0], q[1]) : c.moveTo(q[0], q[1]))); c.stroke() }
+  const [h0, h1] = fig.h
+  if (cut) {
+    for (const s of fig.s) stroke(s, s.w + .9, cut)
+    c.fillStyle = cut; c.beginPath(); c.arc(h0, h1, HEAD + .45, 0, 7); c.fill()
+  }
+  // Far limbs, the body, near limbs.
+  const near = fig.s.filter((s) => !s.torso)
+  const order = [near[near.length - 1], near[1], fig.s[0], near[0], near[2]].filter(Boolean)
+  order.forEach((s, i) => { if (cut && i > 2) stroke(s, s.w + .55, cut); stroke(s, s.w, s.torso ? trunk : limbs); if (cut && i > 2 && s === near[0]) { c.fillStyle = trunk; c.beginPath(); const q = fig.s[0].p[0]; c.arc(q[0], q[1], TORSO / 2 - .12, 0, 7); c.fill() } })
+  c.fillStyle = limbs; c.beginPath(); c.arc(h0, h1, HEAD, 0, 7); c.fill()
+  if (ball && fig.b) drawBall(c, fig.b[0], fig.b[1], 1.75, cut)
+  c.restore()
+}
+function drawBall(c, x, y, r, edge) {
+  c.save(); c.translate(x, y); c.rotate(-Math.PI / 4)
+  if (edge) { c.fillStyle = edge; c.beginPath(); c.ellipse(0, 0, r + r * .28, r * .62 + r * .28, 0, 0, 7); c.fill() }
+  c.fillStyle = C.yellow; c.beginPath(); c.ellipse(0, 0, r, r * .62, 0, 0, 7); c.fill()
+  c.restore()
+}
+const kit = (side) => (side === 'QLD' ? [C.maroon, C.maroon] : [C.pale, C.bluesBody])
+
+/** What each man is showing: his sign, which way round, and how far through his stride. */
+const shows = Array.from({ length: 26 }, (_, i) => ({ px: 0, py: 0, ox: 0, oz: 0, flip: i > 12, front: false, phase: 0, pose: 'ready', scale: 1, fig: FIG.ready[0] }))
+
+function signFor(m, s, dt, f, over) {
+  const sx = F.tall ? Math.sin(m.heading) : Math.cos(m.heading)
+  s.phase += Math.min(m.speed, 9.5) * dt
+  let pose = m.pose
+  if (over?.pose) pose = over.pose
+  else if (pose === 'run') {
+    if (m.speed > 1.2) {
+      s.front = Math.abs(sx) < (s.front ? .62 : .42)
+      pose = s.front ? 'front' : m.speed > 5.2 ? 'sprint' : 'jog'
+    } else pose = 'sprint'
+  } else if (pose === 'stand') pose = Math.hypot(m.x - f.ball.x, m.z - f.ball.z) < 34 ? 'ready' : 'stand'
+  // Face the way he's going; on the turned field, square up to the other side.
+  if (over?.face !== undefined) s.flip = over.face < 0
+  else if (m.speed > 1.2 ? Math.abs(sx) > .3 : !F.tall && Math.abs(sx) > .3) s.flip = sx < 0
+  else if (F.tall && m.speed <= 1.2) s.flip = m.side === 'NSW'
+  const frames = FIG[pose] ?? FIG.stand
+  s.pose = pose
+  const joyBeat = pose === 'joy' ? (still ? 0 : Math.floor(performance.now() / 190 + m.slot * .7)) : pose === 'sprint' && m.speed <= 1.2 ? 1 : Math.floor(s.phase / (pose === 'sprint' ? .85 : .7))
+  s.fig = frames[joyBeat % frames.length]
+}
+
+/** Men in a tackle stand on the same blade of grass. Ease them apart so each sign stays whole. */
+function spread(list, fixed) {
+  const rx = F.man * .5, ry = F.man * .46
+  for (let n = 0; n < 4; n++) for (let i = 0; i < list.length; i++) for (let j = i + 1; j < list.length; j++) {
+    const a = list[i], b = list[j]
+    let dx = (b.px - a.px) / rx, dy = (b.py - a.py) / ry
+    let d = Math.hypot(dx, dy)
+    if (d >= 1) continue
+    if (d < .02) { dx = (i % 2 ? 1 : -1) * .02; dy = .01 * ((j % 3) - 1); d = Math.hypot(dx, dy) }
+    const push = (1 - d) * .5, wa = fixed.has(a) ? 0 : fixed.has(b) ? 2 : 1, wb = fixed.has(b) ? 0 : fixed.has(a) ? 2 : 1
+    a.px -= (dx / d) * push * rx * wa; a.py -= (dy / d) * push * ry * wa
+    b.px += (dx / d) * push * rx * wb; b.py += (dy / d) * push * ry * wb
+  }
+}
+
+let plates = []
+/** A flat label. With `polite`, it stands aside for any label that got there first. */
+function plate(c, text, x, y, bg, fg, size = 14, polite = false) {
+  c.font = `700 ${size}px ${FACE}`
+  const w = Math.ceil(c.measureText(text).width) + size * .8, h = Math.round(size * 1.42)
+  x = clamp(x, w / 2 + 3, F.w - w / 2 - 3); y = clamp(y, h / 2 + 2, F.h - h / 2 - 2)
+  if (polite && plates.some((p) => Math.abs(p.x - x) < (p.w + w) / 2 - 3 && Math.abs(p.y - y) < (p.h + h) / 2 - 3)) return
+  plates.push({ x, y, w, h })
+  c.fillStyle = bg; c.fillRect(Math.round(x - w / 2), Math.round(y - h / 2), Math.round(w), h)
+  c.fillStyle = fg; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(text, x, y + size * .06)
+}
+
+// ---------------------------------------------------------------------------------------------------
+// The clue, on the grass. `read` is the only thing consulted, so the field says what the words say and
+// nothing more. Anything it doesn't recognise leaves the men exactly where the kit put them.
+// ---------------------------------------------------------------------------------------------------
+/** A shot at goal is taken from where the kit will show it, with everybody back behind the ball. */
+const spotFor = (e, ball) => ({ x: e.decision.shot.kind === 'CONVERSION' ? 26 : ball.x, z: ball.z })
+function shotLayout(e, men, ball, struck) {
+  const out = new Map(), s = spotFor(e, ball)
+  for (const m of men) {
+    if (m.side === 'NSW') out.set(m.side + m.slot, { x: 52.5, z: (m.slot - 6) * (F.tall ? 2.7 : 4.7), pose: 'stand' })
+    else if (m.name === e.decision.shot.kicker) out.set(m.side + m.slot, struck ? { x: s.x - .8, z: s.z, pose: 'kick', face: 1 } : { x: s.x - 3.4, z: s.z - 1.6, pose: 'stand', face: 1, tag: true })
+    else out.set(m.side + m.slot, { x: s.x - 11 - (m.slot % 5) * 2.6 })
+  }
+  return out
+}
+function clueLayout(e, men, ball) {
+  const out = new Map(), d = e.decision
+  if (!d?.read || !(d.kind === 'LAST_TACKLE' || d.kind === 'PENALTY')) return out
+  const read = d.read, blues = men.filter((m) => m.side === 'NSW'), ours = men.filter((m) => m.side === 'QLD')
+  const bx = ball.x, bz = ball.z
+  const named = blues.find((m) => read.includes(m.surname) || read.includes(m.name.split(' ').at(-1)))
+  const line = blues.filter((m) => m.slot !== 0 && m !== named).sort((a, b) => Math.abs(a.z - bz) - Math.abs(b.z - bz))
+  const put = (m, v) => m && out.set(m.side + m.slot, { ...out.get(m.side + m.slot), ...v })
+  const deep = Math.min(bx + 22, 55), wide = bz > 0 ? -27 : 27
+  if (named) put(named, { tag: true })
+  const fb = (v) => put(named, v)
+  if (/crept up into the line/.test(read)) fb({ x: bx + 8, z: clamp(bz * .5, -8, 8) + 2.5 })
+  else if (/flying up/.test(read)) for (const m of blues) m.slot !== 0 && put(m, { x: bx + 4 + (m.slot % 2) * .9, pose: 'sprint', face: -1 })
+  else if (/wrong side of the field/.test(read)) fb({ x: deep, z: wide })
+  else if (/come in off his wing/.test(read)) {
+    fb({ x: bx + 8, z: wide * .45 })
+    const w = ours.filter((m) => m.slot === 1 || m.slot === 4).sort((a, b) => Math.abs(a.z - wide) - Math.abs(b.z - wide))[0]
+    put(w, { x: bx - 1, z: wide * 1.08, pose: 'hail' })
+  } else if (/head in height/.test(read)) {
+    fb({ x: bx + 7, z: wide, scale: .72 })
+    const w = ours.filter((m) => m.slot === 1 || m.slot === 4).sort((a, b) => Math.abs(a.z - wide) - Math.abs(b.z - wide))[0]
+    put(w, { x: bx + 2.5, z: wide, scale: 1.12 })
+  } else if (/packed the middle/.test(read)) {
+    for (const m of blues) if (m.slot !== 0 && m !== named) put(m, { z: m.z * .52, x: bx + 8 })
+    fb({ x: bx + 9, z: wide })
+  } else if (/hands on his knees/.test(read)) fb({ x: deep, z: bz * .4, pose: 'knees', face: -1 })
+  else if (/wiping his hands/.test(read)) fb({ x: deep, z: bz * .4, pose: 'wipe' })
+  else if (/looking at them, not the ball/.test(read)) {
+    fb({ x: deep, z: bz * .4 })
+    ours.filter((m) => m.slot !== 8 && m.slot !== 0).sort((a, b) => Math.abs(a.z - bz) - Math.abs(b.z - bz)).slice(0, 5).forEach((m, i) => put(m, { x: bx - 1.2, z: bz + (i - 2) * 6 + (i >= 2 ? 3 : -3), pose: 'sprint', face: 1 }))
+  } else if (/markers are still getting up/.test(read)) line.slice(0, 2).forEach((m, i) => put(m, { x: bx + 3 + i * 2.4, z: bz + (i ? 3 : -3), pose: 'down', face: -1 }))
+  else if (/dropped three men back/.test(read)) line.slice(1, 6).filter((_, i) => i % 2 === 0).forEach((m, i) => put(m, { x: deep - (i % 2) * 3, z: clamp(bz * .4 + (i - 1) * 15, -29, 29) }))
+  else if (/arguing about who/.test(read)) {
+    line.forEach((m, i) => i > 1 && put(m, { x: bx + 8 + [0, 3, -1.5, 2, 4, -2][i % 6] }))
+    put(line[0], { x: bx + 8, z: bz - 2.6, pose: 'argue', face: F.tall ? 1 : 1 }); put(line[1], { x: bx + 8, z: bz + 2.6, pose: 'argue', face: -1 })
+    if (!F.tall) { put(line[0], { x: bx + 6, z: bz }); put(line[1], { x: bx + 11, z: bz }) }
+  } else if (/backs turned/.test(read)) for (const m of blues) m.slot % 2 && put(m, { pose: 'jog', face: F.tall ? -1 : 1, x: m.x + 2 })
+  return out
+}
+
+// ---- The options, as routes. Same weight for every one of them; none is brighter than the rest. ----
+function routesFor(e, f, men) {
+  const d = e.decision
+  if (!d) return []
+  const a = { x: f.ball.x, z: f.ball.z }, side = a.z > 0 ? 1 : -1
+  /** Diagonal then straight, or straight then diagonal: only ever along the grid. */
+  const metro = (p, q, straightFirst) => {
+    const dx = q.x - p.x, dz = q.z - p.z, m = Math.min(Math.abs(dx), Math.abs(dz)), sx = Math.sign(dx), sz = Math.sign(dz)
+    return [p, straightFirst ? { x: q.x - sx * m, z: q.z - sz * m } : { x: p.x + sx * m, z: p.z + sz * m }, q]
+  }
+  const run = f.duel?.runner, last = f.duel?.last
+  const way = {
+    GRUBBER: () => ({ p: [a, { x: 55, z: a.z }], how: 'roll' }),
+    RUN: () => ({ p: metro(a, { x: Math.min(a.x + 13, 51), z: a.z - side * 5 }), how: 'run' }),
+    BOMB: () => ({ p: metro(a, { x: Math.min(a.x + 30, 53), z: clamp(a.z * .5 + (a.z > 6 ? -7 : 9), -24, 24) }), how: 'air' }),
+    CROSS_FIELD: () => ({ p: metro(a, { x: F.tall ? 56.5 : 53.5, z: -side * 28 }, true), how: 'air' }),
+    CLEARING: () => ({ p: metro(a, { x: Math.min(a.x + 45, 55), z: side * 26 }), how: 'air' }),
+    FIELD_GOAL: () => ({ p: metro(a, { x: 50, z: 0 }), how: 'air' }),
+    GOAL: () => ({ p: metro(a, { x: 50, z: 0 }), how: 'air' }),
+    TOUCH: () => ({ p: metro(a, { x: Math.min(a.x + 22, 47), z: side * 32.6 }), how: 'air' }),
+    TAP: () => ({ p: [a, { x: a.x + 13, z: a.z - side * .01 }], how: 'run' }),
+    BACK: () => run && ({ p: metro(run, { x: Math.min(Math.max(last.x + 5, run.x + 10), 52), z: clamp(run.z + side * 5, -32, 32) }), how: 'run' }),
+    PASS: () => { const mate = run && men.filter((m) => m.side === run.side && m !== run && m.z * side < run.z * side - 1).sort((p, q) => Math.hypot(p.x - run.x, p.z - run.z) - Math.hypot(q.x - run.x, q.z - run.z))[0]; return mate && { p: metro(run, { x: mate.x, z: mate.z }), how: 'air' } },
+    CHIP: () => run && ({ p: [{ x: run.x, z: run.z }, { x: Math.min(Math.max(last.x + 7, run.x + 12), 55.5), z: run.z }], how: 'air' }),
+    RUSH: () => last && ({ p: metro(last, { x: run.x - 2.6, z: run.z }), how: 'run' }),
+    SIDELINE: () => last && ({ p: metro(last, { x: run.x - 1, z: run.z - side * 8 }), how: 'run' }),
+    STALL: () => last && ({ p: [last, { x: Math.max(last.x - 8, -57), z: last.z }], how: 'run' }),
+  }
+  return d.options.map((o, i) => { const r = way[o.id]?.(); return r && { ...r, n: i + 1, id: o.id } }).filter(Boolean)
+}
+
+// ---------------------------------------------------------------------------------------------------
+// The match
+// ---------------------------------------------------------------------------------------------------
+const $ = (id) => document.getElementById(id)
+const match = Maroon.fromUrl()
+const app = $('app')
+let tab = null            // which part of the box is open: plan, bench, run
+let offId = null          // the man picked to come off
+let trail = [], trailKey = ''
+let pointed = null        // the option under the pointer or the keyboard
+let struck = null         // a kick on its way
+let doneAt = 0
+let landed = -1, landedNext = false // the kick has been watched once already: don't show it flying twice
+let routes = [], tokens = []
+let clue = new Map(), clueFor = -1
+const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]))
+const other = (s) => (s === 'QLD' ? 'NSW' : 'QLD')
+const SIDE = { QLD: 'Queensland', NSW: 'New South Wales' }
+
+/** The caller needs no introduction. The experts do. */
+const said = (v) => (v.persona && v.type === 'COLOR' ? `<b>${esc(v.persona)}.</b> ` : '') + esc(v.commentary.replace('!.', '!'))
+
+// ---- Signs in the page: the same figures, as SVG. ----
+const path = (p) => 'M' + p.map((q) => q.map((v) => +v.toFixed(2)).join(' ')).join('L')
+function figSvg(fig, { x = 0, y = 0, u = 1, flip = false, ball = false } = {}) {
+  const [arms, rest] = [fig.s.slice(3), fig.s.slice(0, 3)]
+  const one = (s) => `<path class="cut" stroke-width="${s.w + .6}" d="${path(s.p)}"/><path stroke-width="${s.w}" d="${path(s.p)}"/>`
+  return `<g transform="translate(${x} ${y}) scale(${flip ? -u : u} ${u})">${[arms[1], rest[2], rest[0], rest[1], arms[0]].filter(Boolean).map(one).join('')}<circle cx="${fig.h[0]}" cy="${fig.h[1]}" r="${HEAD}"/>${ball && fig.b ? ballSvg(fig.b[0], fig.b[1]) : ''}</g>`
+}
+const ballSvg = (x, y, r = 1.7) => `<ellipse class="ball" cx="${x}" cy="${y}" rx="${r}" ry="${r * .62}" transform="rotate(-45 ${x} ${y})"/>`
+const bar = (...p) => `<path class="bar" d="${path(p)}"/>`
+const arrow = (x, y, d, l) => { const [dx, dy] = DIR[d], ex = x + dx * l, ey = y + dy * l, a = DIR[(d + 3) % 8], b = DIR[(d + 5) % 8]; return bar([x, y], [ex, ey]) + bar([ex + a[0] * 2.2, ey + a[1] * 2.2], [ex, ey], [ex + b[0] * 2.2, ey + b[1] * 2.2]) }
+const posts = (x = 0) => bar([x - 3, -6.5], [x - 3, 6]) + bar([x + 3, -6.5], [x + 3, 6]) + bar([x - 3, .5], [x + 3, .5])
+const F1 = FIG
+const SIGN = {
+  carry: () => figSvg(F1.sprint[0], { x: -.6, y: .5, ball: true }),
+  tackle: () => figSvg(F1.jog[0], { x: 2.9, y: 0, u: .88, flip: true, ball: true }) + figSvg(F1.tackle[0], { x: -3, y: .9, u: .92 }),
+  through: () => bar([1, -7], [1, -5.6]) + bar([1, 5.6], [1, 7]) + bar([4.5, -7], [4.5, -3.4]) + bar([4.5, 3.6], [4.5, 7]) + figSvg(F1.sprint[0], { x: -1.4, y: .5, u: .95, ball: true }),
+  pass: () => figSvg(F1.pass[0], { x: -2.8, y: 0, u: .92 }) + ballSvg(5.4, -2),
+  drop: () => figSvg(F1.gutted[0], { x: -2.6, y: 0, u: .92 }) + ballSvg(4.6, 4.8) + arrow(4.6, -3, 6, 4),
+  penalty: () => figSvg(F1.penalty[0], { x: -1.4 }),
+  kick: () => figSvg(F1.kick[0], { x: -1.4 }) + ballSvg(5.8, -4),
+  bomb: () => figSvg(F1.kick[0], { x: -2.4, u: .92 }) + arrow(4.9, -1.2, 2, 5.2) ,
+  grubber: () => figSvg(F1.kick[0], { x: -2.6, y: -.8, u: .85 }) + ballSvg(4, 4.4, 1.5) + bar([-6.8, 6.7], [6.8, 6.7]),
+  corner: () => figSvg(F1.kick[0], { x: -2.6, y: 1.2, u: .8 }) + bar([-3, -6.7], [6.6, -6.7], [6.6, 6.6]) + ballSvg(4, -4.2, 1.5),
+  long: () => figSvg(F1.kick[0], { x: -3.4, u: .8, y: .8 }) + arrow(2.6, -3.4, 0, 4.2) + arrow(2.6, 1.6, 0, 4.2),
+  touch: () => figSvg(F1.kick[0], { x: -2.4, y: .9, u: .85 }) + bar([-6.8, -6.7], [6.8, -6.7]) + arrow(3.6, -1, 1, 3.4),
+  goal: () => posts() + ballSvg(0, -3.6),
+  miss: () => posts(-2) + ballSvg(5, -3.6),
+  try: () => figSvg(F1.dive[0], { x: -1, y: -.8, u: .98, ball: true }) + bar([-7, 6], [7, 6]),
+  turnover: () => arrow(-5.5, -3, 0, 11) + arrow(5.5, 3, 4, 11),
+  repeat: () => bar([3.2, 5.4], [-3.2, 5.4], [-5.6, 3], [-5.6, -3], [-3.2, -5.4], [3.2, -5.4], [5.6, -3], [5.6, .4]) + bar([3.2, -1.6], [5.6, .8], [7.6, -1.2]),
+  swap: () => arrow(-5.4, 5, 2, 10) + figSvg(F1.stand[0], { u: .82 }) + arrow(5.4, -5, 6, 10),
+  head: () => figSvg(F1.head[0]),
+  off: () => figSvg(F1.off[0], { x: -1.6 }),
+  half: () => bar([-5.5, -5.5], [5.5, -5.5], [5.5, 5.5], [-5.5, 5.5], [-5.5, -5.5]) + '<path class="fillbar" d="M-5.5 -5.5H0V5.5H-5.5Z"/>',
+  full: () => '<path class="fillbar" d="M-6 -6H6V6H-6Z"/>',
+  desk: () => figSvg(F1.stand[0], { x: -2.8, y: 1.4, u: .85 }) + bar([1.4, -6], [6.6, -6], [6.6, -2], [3.4, -2], [1.4, .2], [1.4, -6]),
+  plan: () => bar([-6, 5], [-1, 5], [4, 0], [4, -5.5]) + bar([1.4, -3], [4, -5.6], [6.6, -3]) + bar([-6, -5.6], [-3, -2.6]) + bar([-3, -5.6], [-6, -2.6]),
+  rally: () => figSvg(F1.joy[0]),
+  fire: () => figSvg(F1.joy[1], { y: .6 }),
+  calm: () => figSvg(F1.calm[0]),
+  link: () => figSvg(F1.link[0], { x: -3.1, y: 1, u: .74 }) + figSvg(F1.link[0], { x: 3.1, y: 1, u: .74 }),
+  screen: () => bar([-6.4, -5], [6.4, -5], [6.4, 3], [-6.4, 3], [-6.4, -5]) + bar([-3, 6], [3, 6]) + ballSvg(0, -1, 2),
+  cop: () => figSvg(F1.gutted[0]),
+  whistle: () => figSvg(F1.kick[0], { x: -1.6 }) + ballSvg(5.6, 4.4),
+  call: () => figSvg(F1.hail[0]),
+  drawpass: () => figSvg(F1.sprint[0], { x: -2.9, y: -1, u: .72, ball: false }) + figSvg(F1.sprint[1], { x: 2.6, y: 2.6, u: .72, ball: true }),
+  chip: () => figSvg(F1.sprint[0], { x: -2.6, y: 1.4, u: .85 }) + ballSvg(4.8, -4.6),
+  rush: () => arrow(-7, -5.6, 0, 4) + figSvg(F1.sprint[0], { x: .8, y: .8, u: .92 }),
+  outside: () => bar([6.4, -6.8], [6.4, 6.8]) + figSvg(F1.ready[0], { x: -3, u: .9 }) + arrow(-.4, 0, 0, 4.4),
+  stall: () => figSvg(F1.ready[0], { x: 2.4, u: .95 }) + arrow(-.8, 0, 4, 5.6),
+  yes: () => bar([-5, .5], [-1.6, 4], [5.4, -3.6]),
+  no: () => bar([-5, 5], [5, -5]),
+  ball: () => ballSvg(0, 0, 5.5),
+}
+const OPTION = { GRUBBER: 'grubber', CROSS_FIELD: 'corner', BOMB: 'bomb', RUN: 'carry', FIELD_GOAL: 'goal', CLEARING: 'long', GOAL: 'goal', TOUCH: 'touch', TAP: 'carry', BACK: 'carry', PASS: 'drawpass', CHIP: 'chip', RUSH: 'rush', SIDELINE: 'outside', STALL: 'stall', CHALLENGE: 'screen', ACCEPT: 'cop', FIRE_UP: 'fire', CALM: 'calm', TIGHTEN: 'link' }
+const EVENT = {
+  KICKOFF: 'whistle', HIT_UP: 'carry', TACKLE: 'tackle', MISSED_TACKLE: 'through', HALF_BREAK: 'through', LINE_BREAK: 'through', OFFLOAD: 'pass', ERROR: 'drop', PENALTY: 'penalty',
+  TRY: 'try', CONVERSION: 'goal', PENALTY_GOAL: 'goal', PENALTY_GOAL_MISS: 'miss', FIELD_GOAL: 'goal', TURNOVER_DOWNTOWN: 'turnover', DROP_OUT: 'long', FORTY_TWENTY: 'touch', REPEAT_SET: 'repeat',
+  INTERCHANGE: 'swap', HEAD_KNOCK: 'head', HIA_PASS: 'swap', HIA_FAIL: 'off', FOUL_PLAY: 'penalty', SIN_BIN: 'off', SIN_BIN_RETURN: 'swap', SEND_OFF: 'off', INJURY_REPLACEMENT: 'swap', RESERVE_ACTIVATED: 'swap',
+  HALF_TIME: 'half', FULL_TIME: 'full', DECISION: 'call', CHALLENGE_WON: 'screen', CHALLENGE_LOST: 'screen', TACTICS: 'plan', RALLY: 'rally', GOLDEN_POINT: 'goal', COLOR: 'desk',
+}
+const KICKS = { GRUBBER: 'grubber', BOMB: 'bomb', CROSS_FIELD: 'corner', CLEARING: 'long', TOUCH: 'touch', FORTY_TWENTY: 'touch', FIELD_GOAL: 'goal' }
+const signName = (e) => (e.type === 'KICK' ? KICKS[e.kickType] ?? 'kick' : e.type === 'CONVERSION' && !match.isGood(e) ? 'miss' : EVENT[e.type] ?? 'call')
+const sign = (name) => `<svg class="sign" viewBox="-8 -8 16 16" aria-hidden="true">${(SIGN[name] ?? SIGN.call)()}</svg>`
+const NEUTRAL = new Set(['COLOR', 'HALF_TIME', 'FULL_TIME', 'GOLDEN_POINT'])
+const sideOf = (e) => (NEUTRAL.has(e.type) ? '' : e.type === 'KICKOFF' ? 'NSW' : e.side)
+
+// ---------------------------------------------------------------------------------------------------
+// Where things go. The field is measured first; everything else hangs from its lines.
+// ---------------------------------------------------------------------------------------------------
+let mode = 'wide'
+function layout() {
+  const W = innerWidth, H = innerHeight
+  mode = H < 520 && W > H ? 'land' : W < 900 && H > W ? 'tall' : 'wide'
+  app.dataset.mode = mode
+  app.dataset.box = tab ? 'open' : 'shut'
+  const r = $('stage').getBoundingClientRect()
+  layField(Math.round(r.width), Math.round(r.height), mode === 'tall', match.info.wet)
+  app.style.setProperty('--k', F.k + 'px')
+  app.style.setProperty('--x0', (mode === 'wide' ? r.left + F.cx - 58 * F.k : 0) + 'px')
+  hang()
+}
+/** Put the open panel on the half of the field nobody is using. */
+function hang() {
+  const r = $('stage').getBoundingClientRect(), pad = 8
+  const e = match.event, bx = (e.live?.field ?? 50) - 50
+  for (const p of document.querySelectorAll('.panel')) {
+    const end = p.id === 'half' && mode === 'tall' ? 'home' : p.dataset.end === 'auto' ? (bx >= 0 || (e.decision?.kind === 'STRIKE') ? 'home' : 'away') : p.dataset.end
+    const [x, y] = [r.left + F.cx, r.top + F.cy], k = F.k
+    let l, t, w, h
+    const split = p.id === 'ask' && mode === 'tall' && end === 'away'
+    p.classList.toggle('split', split)
+    if (split) {
+      // The play's at the foot of the page, so the words go to the far end and the options take the controls' place.
+      p.style.setProperty('--foot', innerHeight - r.bottom + 'px')
+      Object.assign(p.style, { left: 0, width: '100%', top: r.top + 'px', bottom: 0, height: '', maxHeight: '' }); continue
+    }
+    if (mode === 'wide') {
+      const reach = p.dataset.narrow ? [50, 15] : [50, 4]
+      w = (reach[0] - reach[1]) * k; l = end === 'home' ? x - reach[0] * k : x + reach[1] * k; t = y - 33 * k; h = 66 * k
+      if (w < 320) { w = Math.min(320, F.w / 2 - 20); l = end === 'home' ? r.left + 16 : r.right - w - 16 }
+    } else if (mode === 'land') { l = r.right + 0; t = 0; w = innerWidth - r.right; h = innerHeight } else {
+      l = 0; w = innerWidth
+      if (end === 'home') { t = y + (p.id === 'full' ? 15 : innerWidth < 360 ? -4 : 2) * k; if (p.id === 'ask') t = Math.min(t, y - (bx - 13) * k); h = innerHeight - t } else { t = r.top + pad; h = y - 2 * k - t }
+    }
+    Object.assign(p.style, { left: l + 'px', width: w + 'px', maxHeight: h + 'px', top: mode === 'tall' && end === 'home' ? 'auto' : t + 'px', bottom: mode === 'tall' && end === 'home' ? '0px' : 'auto' })
+    if (mode === 'land') p.style.height = h + 'px'; else p.style.height = ''
+  }
+}
+
+// ---------------------------------------------------------------------------------------------------
+// Words and numbers
+// ---------------------------------------------------------------------------------------------------
+const seen = {}
+/** Only touch the page when something's different, so nothing flickers and the keyboard keeps its place. */
+const put = (id, html) => { if (seen[id] === html) return false; seen[id] = html; $(id).innerHTML = html; return true }
+const text = (id, v) => { v = String(v); if (seen[id] === v) return false; seen[id] = v; $(id).textContent = v; return true }
+const energyBar = (v) => `<span class="energy" style="--e:${Math.round(v)}"><i></i></span><span class="num">${Math.round(v)}</span>`
+
+function render() {
+  const e = match.event, live = match.live, s = match.score
+  const has = live?.possession ?? 'QLD', n = clamp(live?.tackle ?? 1, 1, 6)
+  // Score.
+  for (const [id, v] of [['sq', s.qld], ['sn', s.nsw]]) {
+    const before = seen[id]
+    if (text(id, v) && before !== undefined && !still) { const t = $(id).parentElement; t.classList.remove('flip'); void t.offsetWidth; t.classList.add('flip') }
+  }
+  text('minute', match.minute)
+  // The count sits with the side that has the ball.
+  const inSet = !match.kick && !['KICKOFF', 'HALF_TIME', 'FULL_TIME', 'GOLDEN_POINT', 'TRY', 'CONVERSION'].includes(e.type)
+  for (const [side, id] of [['QLD', 'cq'], ['NSW', 'cn']]) {
+    const mine = side === has && inSet
+    put(id, mine ? Array.from({ length: 6 }, (_, i) => `<i class="${i < n ? 'on' : ''}">${i + 1}</i>`).join('') : '')
+    text(id + 't', mine ? (n === 6 ? 'Last tackle' : `Tackle ${n}`) : '')
+    $(id).parentElement.classList.toggle('has', side === has && e.type !== 'FULL_TIME' && e.type !== 'HALF_TIME')
+  }
+  const held = !['HALF_TIME', 'FULL_TIME'].includes(e.type)
+  $('pq').toggleAttribute('hidden', has !== 'QLD' || !held); $('pn').toggleAttribute('hidden', has !== 'NSW' || !held)
+  const sr = match.info.series, w = match.done ? Math.sign(s.qld - s.nsw) : 0
+  text('title', `Origin III, the decider. Series ${sr.qld + (w > 0)}–${sr.nsw + (w < 0)}`)
+  text('hasball', `${SIDE[has]} have the ball${inSet ? `, ${n === 6 ? 'last tackle' : 'tackle ' + n}` : ''}.`)
+  const m = clamp(live?.momentum ?? 0, -100, 100)
+  $('mom').style.setProperty('--m', (50 + m / 2) + '%')
+  $('mom').setAttribute('aria-valuenow', Math.round(m)); $('mom').setAttribute('aria-valuetext', m > 4 ? `Towards Queensland, ${Math.round(m)} of 100` : m < -4 ? `Towards New South Wales, ${Math.round(-m)} of 100` : 'Level')
+  // The line.
+  if (put('line', said(e))) $('tile').dataset.side = sideOf(e), put('tilesign', sign(signName(e)))
+  if (/^(TRY|CONVERSION|PENALTY_GOAL|PENALTY_GOAL_MISS|FIELD_GOAL|LINE_BREAK|PENALTY|HALF_TIME|FULL_TIME|SIN_BIN|SEND_OFF|TACTICS|RALLY|CHALLENGE_WON|CHALLENGE_LOST|GOLDEN_POINT|FORTY_TWENTY)$/.test(e.type)) text('polite', e.commentary)
+
+  // Controls.
+  const over = match.done, stop = !!(match.asking || match.kick || match.halfTime)
+  put('pause', match.paused && !match.halfTime ? '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 1.5v13L14 8z"/></svg>' : '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 2h3.6v12H3zM9.4 2H13v12H9.4z"/></svg>')
+  $('pause').setAttribute('aria-label', match.paused && !match.halfTime ? 'Play' : 'Pause')
+  $('pause').title = match.paused ? 'Play (P)' : 'Pause (P)'
+  for (const b of document.querySelectorAll('[data-speed]')) b.setAttribute('aria-pressed', String(+b.dataset.speed === match.speed))
+  for (const id of ['pause', 'next', 'end']) $(id).disabled = over || stop
+  const r = match.rally, cry = $('cry')
+  cry.disabled = r.sent || over || stop
+  cry.classList.toggle('wall', r.wall && !r.sent); cry.classList.toggle('sent', r.sent)
+  $('keys').classList.toggle('wait', stop)
+  put('cry', r.sent ? `<span>QUEENSLANDER!</span><small>${r.calledAt !== null ? `Called, ${r.calledAt} min` : 'On its way out'}</small>` : `<span>QUEENSLANDER!</span><small>${r.wall ? 'Backs to the wall' : 'Once a match'}</small>`)
+  $('openbox').setAttribute('aria-expanded', String(!!tab)); $('tile').setAttribute('aria-expanded', String(tab === 'run'))
+
+  panels(e)
+  if (tab) renderBox()
+}
+
+let openKey = '', tabWas = null
+function panels(e) {
+  const ask = match.asking, kick = match.kick, half = match.halfTime, wrap = match.wrap, v = match.verdict
+  const key = ask ? 'ask' + ask.seq : kick ? 'kick' + kick.seq : half ? 'half' : wrap ? 'full' : ''
+  put('verdict', v ? `<span class="mark ${v.right ? 'yes' : 'no'}">${sign(v.right ? 'yes' : 'no')}</span><b>${esc(v.line)}</b><span>${v.tally.right} of ${v.tally.total} read right</span>` : '')
+  $('verdict').hidden = !v
+  if (key === openKey) return
+  openKey = key
+  // A call takes the box's place, and the box comes back after it.
+  if (key && tab) { tabWas = wrap ? null : tab; tab = null; $('box').hidden = true; layout() }
+  else if (!key && tabWas) { tab = tabWas; tabWas = null; $('box').hidden = false; layout() }
+  for (const id of ['ask', 'kick', 'half', 'full', 'fullb']) $(id).hidden = true
+  pointed = null; struck = null; if (!wrap) doneAt = 0
+  if (ask) {
+    const d = ask.decision
+    put('ask', `<div class="head"><h2 tabindex="-1">${esc(d.title)}</h2><p class="sit">${esc(d.situation)}</p>${d.read ? `<p class="clue">${esc(d.read)}</p>` : ''}</div>
+      <ol class="opts n${d.options.length}">${d.options.map((o, i) => `<li><button type="button" data-id="${esc(o.id)}"><span class="key">${i + 1}</span>${sign(OPTION[o.id])}<span class="what"><b>${esc(o.label)}</b><span>${esc(o.detail)}</span></span>${o.odds != null ? `<span class="odds">${o.odds}<small>%</small></span>` : ''}</button></li>`).join('')}</ol>`)
+    show('ask')
+  } else if (kick) {
+    const sh = kick.shot, d = match.event.decision, pc = Math.round(sh.odds * 100)
+    seen.kick = null // the last shot's verdict replaced its buttons, so always draw this one afresh
+    put('kick', `<h2 tabindex="-1">${esc(d.title)}</h2><p class="sit">${esc(d.situation)}</p>
+      <div class="posts">${kickSvg(kick)}</div>
+      <div class="kickgo"><button type="button" id="strike" class="go">Strike it</button><button type="button" id="leave">Leave it to ${esc(sh.kicker.split(' ').at(-1))}<b>${pc}%</b></button></div>`)
+    show('kick', 'strike')
+  } else if (half) {
+    put('half', `<h2 tabindex="-1" class="lead">Half time</h2><div class="desk">${desk(half)}</div><button type="button" id="backout" class="go">Back out there</button>`)
+    show('half')
+  } else if (wrap) {
+    const { qld, nsw } = match.score, won = qld > nsw, lost = nsw > qld, b = wrap.best, l = b.line, sr = match.info.series
+    const bits = [[l.tries, l.tries === 1 ? 'try' : 'tries'], [l.runMetres, 'metres'], [l.tackles, 'tackles'], [l.lineBreaks, l.lineBreaks === 1 ? 'line break' : 'line breaks']].filter(([n]) => n)
+    put('full', `<h2 tabindex="-1">${won ? 'Queensland win the shield' : lost ? 'New South Wales win the shield' : 'Level at full time'}</h2>
+      <p class="big"><span data-side="QLD">${qld}</span><span data-side="NSW">${nsw}</span></p>
+      <p class="sit">Series ${sr.qld + (won ? 1 : 0)}–${sr.nsw + (lost ? 1 : 0)}</p>
+      <div class="best" data-side="${b.side}"><p>Player of the match</p><b>${esc(b.name)}</b><p>${SIDE[b.side]}</p><ul>${bits.map(([n, w]) => `<li><b>${n}</b>${w}</li>`).join('')}</ul></div>
+      <button type="button" id="again" class="go">Play again</button>`)
+    put('fullb', `<h2>The desk</h2><div class="desk" tabindex="0" aria-label="What the desk said">${desk(wrap.desk)}</div>`)
+    if (mode === 'tall' || mode === 'land') { $('full').append($('fullb')); $('fullb').classList.remove('panel') } else { $('app').append($('fullb')); $('fullb').classList.add('panel'); $('fullb').hidden = false }
+    $('fullb').hidden = false
+    doneAt = performance.now()
+    show('full')
+  }
+}
+const desk = (list) => list.map((s) => `<p><b>${esc(s.persona)}</b>${esc(s.line)}</p>`).join('')
+function show(id, focus) { $(id).hidden = false; hang(); const h = $(id).querySelector(focus ? '#' + focus : 'h2'); h?.focus({ preventScroll: true }) }
+
+// ---- The posts, front on. The uprights are drawn exactly as wide as the paint is. ----
+function kickSvg(k) {
+  const { posts: p, half: h, paint: w, swing } = k, W = swing + 14
+  return `<svg viewBox="${-W} 0 ${W * 2} 128" role="img" aria-label="The posts, with your aim swinging across them">
+    <rect class="gap" x="${p - h}" y="2" width="${h * 2}" height="72"/>
+    <path class="uprights" d="M${p - h - w} 2h${w}v112h${-w}zM${p + h} 2h${w}v112h${-w}zM${p - h} 74h${h * 2}v6h${-h * 2}z"/>
+    <path class="ground" d="M${-W} 114H${W}"/>
+    <g id="aim"><path class="aimline" d="M0 6V108"/><g transform="translate(0 106)"><ellipse class="ball" rx="10" ry="6.2" transform="rotate(-45)"/></g></g></svg>`
+}
+function strikeIt(x) {
+  const k = match.kick
+  if (!k || struck) return
+  const r = k.strike(x)
+  struck = { ...r, t: performance.now(), k, told: false }
+  $('kick').querySelectorAll('button').forEach((b) => (b.disabled = true))
+}
+
+// ---- The box. ----
+const COVER = (v) => (v >= 3 ? 'loaded up' : v >= 1.2 ? 'watching' : v <= -1 ? 'open' : 'even')
+function setTab(next) {
+  const was = tab
+  tab = next; offId = null
+  $('box').hidden = !tab
+  if (!!was !== !!tab) layout()
+  render()
+  if (tab && !was) $('box').querySelector('[aria-pressed=true]')?.focus({ preventScroll: true })
+  if (!tab && was) $('openbox').focus({ preventScroll: true })
+}
+function renderBox() {
+  for (const b of document.querySelectorAll('[data-tab]')) b.setAttribute('aria-pressed', String(b.dataset.tab === tab))
+  const b = match.bench, plan = match.plan, over = match.done
+  let html = ''
+  if (tab === 'plan') {
+    const group = (name, title, list) => {
+      const now = list.find(([id]) => id === plan[name])
+      return `<fieldset ${over ? 'disabled' : ''}><legend>${title}</legend><div class="choices c${list.length}">${list.map(([id, label]) => {
+        const c = name === 'focus' && id !== 'BALANCED' ? COVER(b.bluesCover[id]) : null
+        return `<button type="button" data-plan="${name}" data-v="${id}" aria-pressed="${plan[name] === id}"><b>${label}</b>${name === 'focus' ? lanes(id) : ''}${c ? `<span>${c}</span>` : name === 'focus' ? '<span>all three</span>' : ''}</button>`
+      }).join('')}</div>${now?.[2] ? `<p>${esc(now[2])}</p>` : name === 'focus' ? '<p>Under each edge is how hard the Blues are covering it.</p>' : ''}</fieldset>`
+    }
+    const w = match.planWords
+    html = group('focus', 'Attack', w.focus) + group('style', 'With the ball', w.style) + group('defence', 'Without it', w.defence) + `<p class="note">${b.challengeLeft ? 'Captain’s challenge in hand.' : 'Captain’s challenge gone.'}</p><h3>The scouts</h3><p class="note">${esc(match.info.scouting)}</p>`
+  } else if (tab === 'bench') {
+    const off = b.onField.find((p) => p.id === offId), can = b.interchangesLeft > 0 && !over
+    const num = (id) => match.info.squads.QLD.find((p) => p.id === id)?.number ?? ''
+    const row = (p, act, dis) => `<li><button type="button" data-${act}="${p.id}" ${dis ? 'disabled' : ''}><span class="no">${num(p.id)}</span><span class="nm">${esc(p.name)}</span>${energyBar(p.energy)}</button></li>`
+    html = `<div class="who" role="group" aria-label="Who runs the bench"><button type="button" data-auto="1" aria-pressed="${match.assistantBench}">Assistant runs it</button><button type="button" data-auto="0" aria-pressed="${!match.assistantBench}">You run it</button></div>
+      <p class="note" tabindex="-1" id="prompt">${!can ? 'No interchanges left.' : off ? `Who’s on for ${esc(off.name)}?` : `Pick the man coming off. ${b.interchangesLeft} ${b.interchangesLeft === 1 ? 'interchange' : 'interchanges'} left.`}</p>
+      <p class="cols"><span>Energy</span></p>
+      <ul class="men">${off ? b.bench.map((p) => row(p, 'on', !p.usable)).join('') + '<li><button type="button" data-off="" class="keep">Leave him out there</button></li>' : b.onField.map((p) => row(p, 'off', !can)).join('')}</ul>
+      ${off ? '' : `<h3>On the bench</h3><ul class="men rest">${b.bench.map((p) => `<li><span class="no">${num(p.id)}</span><span class="nm">${esc(p.name)}</span>${energyBar(p.energy)}</li>`).join('')}</ul>`}`
+  } else {
+    const t = match.tally, rows = [['tries', 'Tries'], ['metres', 'Metres'], ['breaks', 'Line breaks'], ['errors', 'Errors'], ['penalties', 'Penalties'], ['tackles', 'Tackles']]
+    html = `<table><thead><tr><th scope="col">Qld</th><td></td><th scope="col">NSW</th></tr></thead><tbody>${rows.map(([k, l]) => `<tr><td>${t.QLD[k]}</td><th scope="row">${l}</th><td>${t.NSW[k]}</td></tr>`).join('')}</tbody></table>
+      <ol class="run">${match.shown.filter((e) => e.type !== 'DECISION' || e.decision.kind !== 'STRIKE').slice(-60).reverse().map((e) => `<li><span class="when">${e.minute}</span><span class="chip" data-side="${sideOf(e)}">${sign(signName(e))}</span><span>${said(e)}</span></li>`).join('')}</ol>`
+  }
+  const body = $('boxbody'), top = body.scrollTop
+  const was = document.activeElement, sel = was && body.contains(was) ? [...was.attributes].filter((a) => a.name.startsWith('data-')).map((a) => `[${a.name}="${a.value}"]`).join('') : ''
+  if (put('boxbody', html)) { body.scrollTop = top; if (sel) (body.querySelector(sel) ?? $('prompt'))?.focus({ preventScroll: true }) }
+}
+/** Three lanes up the field, the ones you're sending it down filled in. */
+const lanes = (id) => `<svg class="lanes" viewBox="0 0 34 16" aria-hidden="true">${['LEFT', 'MIDDLE', 'RIGHT'].map((l, i) => { const on = id === l || id === 'BALANCED'; return `<path class="${on ? 'on' : ''}" d="M${3 + i * 12} 15V6.5h-2L${5 + i * 12} 1l4 5.5h-2V15z"/>` }).join('')}</svg>`
+
+// ---------------------------------------------------------------------------------------------------
+// Every frame
+// ---------------------------------------------------------------------------------------------------
+let lastT = performance.now(), lastSeq = -1, tryFrom = null
+const WITH = new Set(['DECISION', 'COLOR', 'TACTICS', 'RALLY', 'INTERCHANGE', 'HEAD_KNOCK', 'HIA_PASS', 'HIA_FAIL', 'SIN_BIN_RETURN', 'INJURY_REPLACEMENT', 'RESERVE_ACTIVATED', 'CHALLENGE_WON', 'REPEAT_SET', 'TURNOVER_DOWNTOWN'])
+let askFor = -1, askAt = 0, askSet = false
+const nudge = shows.map(() => ({ x: 0, z: 0, s: 1 }))
+function draw(t) {
+  const dt = Math.min(.05, (t - lastT) / 1000); lastT = t
+  const f = match.frame(t), e = f.event, ask = match.asking, kick = match.kick
+  g.setTransform(F.dpr, 0, 0, F.dpr, 0, 0)
+
+  if (e.seq !== lastSeq) { newEvent(e, f); lastSeq = e.seq }
+  const k = F.k, H = F.man, u = H / 12
+  // ---- The house.
+  const mom = (match.live?.momentum ?? 0) / 100
+  let loud = clamp(mom * .4, 0, .4), blue = 0, from = null
+  const qTry = e.type === 'TRY' && e.side === 'QLD', nTry = e.type === 'TRY' && e.side === 'NSW'
+  const [spotX, spotY] = at(tryFrom?.x ?? 0, tryFrom?.z ?? 0)
+  if (qTry) { loud = 1; from = f.age > 1.6 ? null : { x: spotX, y: spotY, r: Math.max(0, f.age - .25) * Math.hypot(F.w, F.h) * 1.1 } }
+  else if (nTry) { loud = 0; blue = .55 }
+  else if (e.type === 'RALLY') loud = 1
+  else if (e.type === 'LINE_BREAK' && e.side === 'QLD') loud = Math.max(loud, .6)
+  else if (e.type === 'FULL_TIME') loud = match.score.qld > match.score.nsw ? .9 : 0
+  else if ((e.type === 'CONVERSION' || e.type === 'PENALTY_GOAL' || e.type === 'FIELD_GOAL') && e.side === 'QLD' && match.isGood(e) && f.age > .9) loud = Math.max(loud, .5)
+  // The visitors beat the traffic once it's gone.
+  const lead = match.score.qld - match.score.nsw
+  const gone = match.done && lead > 0 ? clamp((t - doneAt) / 9000, 0, .94) : match.minute >= 75 && lead > 12 ? clamp((match.minute - 74) * .12, 0, .6) : 0
+  paintCrowd(t, loud, blue, gone, from)
+
+  g.clearRect(0, 0, F.w, F.h)
+  if (qTry) rings(spotX, spotY, still ? 9 : f.age)
+  if (match.done && match.score.qld > match.score.nsw) { const c = shieldAt(); rings(c[0], c[1], still ? 9 : (t - doneAt) / 1000, C.paint) }
+  if (match.info.wet) rain(t)
+  if (tab === 'plan') coverOnGrass()
+
+  // ---- Where everyone is, as drawn.
+  if (ask) {
+    if (askFor !== ask.seq) { askFor = ask.seq; askAt = t; askSet = false }
+    if (!askSet && (still || t - askAt > 2200 || (t - askAt > 120 && !f.ball.inFlight && f.men.every((m) => m.speed < 1.5)))) { askSet = true; clue = clueLayout(ask, f.men, f.ball); clueFor = ask.seq; layRoutes() }
+  } else if (askFor !== -1) { askFor = -1; askSet = false; layRoutes() }
+  if (kick) { clue = shotLayout(e, f.men, f.ball, struck); clueFor = -2 }
+  if (!ask && !kick && clueFor !== -1) { clue = new Map(); clueFor = -1 }
+  const pull = still ? 1 : 1 - Math.exp(-dt * 9)
+  f.men.forEach((m, i) => {
+    const s = shows[i], c = clue.get(m.side + m.slot), n = nudge[i]
+    n.x += ((c?.x !== undefined ? c.x - m.x : 0) - n.x) * pull; n.z += ((c?.z !== undefined ? c.z - m.z : 0) - n.z) * pull; n.s += ((c?.scale ?? 1) - n.s) * pull
+    s.x = clamp(m.x + n.x, -56, 56); s.z = clamp(m.z + n.z, -32.5, 32.5);[s.px, s.py] = at(s.x, s.z)
+    s.m = m; s.tag = c?.tag
+    signFor(m, s, dt, f, c)
+  })
+  let carrier = shows.find((s) => s.m.hasBall)
+  if (!carrier && !kick && !f.ball.inFlight && WITH.has(e.type)) {
+    // Between plays the ball's at the ruck, and the man standing over it has it.
+    const near = shows.filter((s) => s.m.side === e.live?.possession).sort((a, b) => Math.hypot(a.x - f.ball.x, a.z - f.ball.z) - Math.hypot(b.x - f.ball.x, b.z - f.ball.z))[0]
+    if (near && Math.hypot(near.x - f.ball.x, near.z - f.ball.z) < 3.5) carrier = near
+  }
+  const fixed = new Set(shows.filter((s) => s === carrier || s.m === f.duel?.last))
+  spread(shows, fixed)
+  const edge = [at(-56.4, -32), at(56.4, 32)]
+  for (const s of shows) { s.px = clamp(s.px, Math.min(edge[0][0], edge[1][0]), Math.max(edge[0][0], edge[1][0])); s.py = clamp(s.py, Math.min(edge[0][1], edge[1][1]), Math.max(edge[0][1], edge[1][1])) }
+
+  // ---- The set so far, left on the grass.
+  keepTrail(e, f)
+  drawTrail(f)
+
+  // ---- Routes, under the men.
+  if (ask) drawRoutes()
+  if (kick) aimOnGrass(kick, t, spotFor(e, f.ball))
+  if (carrier && /BREAK/.test(e.type) && carrier.m.speed > 2 && !still) wake(carrier)
+
+  // ---- The men, furthest up the page first, the man with the ball last.
+  const free = f.ball.inFlight || !carrier || (carrier.m.hasBall && Math.hypot(f.ball.x - carrier.m.x, f.ball.z - carrier.m.z) > .9)
+  const order = [...shows].sort((a, b) => (a === carrier) - (b === carrier) || a.py - b.py)
+  for (const s of order) {
+    const [limbs, trunk] = kit(s.m.side)
+    drawFigure(g, s.fig, s.px, s.py, u * nudge[s.m.side === 'QLD' ? s.m.slot : s.m.slot + 13].s, s.flip, limbs, trunk, stripe(s.x), s === carrier && !free)
+  }
+  if (kick) {
+    const s = spotFor(e, f.ball), p = struck ? (still ? 1 : clamp((t - struck.t) / 950, 0, 1)) : 0, z = struck ? clamp((struck.aim - kick.posts) / kick.half * 2.75 * 1.15, -20, 20) : s.z
+    drawFreeBall({ x: s.x + (57 - s.x) * p, z: s.z + (z - s.z) * p, height: Math.sin(Math.PI * p) * 11 }, u)
+  } else if (free && !match.done) drawFreeBall(e.seq === landed ? { x: 57, z: f.ball.z, height: 0 } : f.ball, u)
+
+  // ---- Names and numbers.
+  const small = mode !== 'wide', size = small ? 14 : 15
+  plates = tokens.map((k) => ({ x: k.x, y: k.y, w: k.r * 2, h: k.r * 2 }))
+  const above = (s, bg, fg) => plate(g, `${s.m.number} ${s.m.surname}`, ...nameAt(s.m, s.px, s.py, size), bg, fg, size)
+  if (kick) for (const s of shows) if (s.tag && !struck) above(s, C.yellow, C.ink)
+  for (const s of shows) if (ask && askSet && (s.tag || s.m === f.duel?.last)) above(s, C.white, C.ink)
+  if (carrier && !kick && e.type !== 'TRY' && e.seq !== landed) above(carrier, C.yellow, C.ink)
+  if (ask && ask.decision.kind !== 'TEAM_TALK' && mode !== 'land' && F.k >= 3.4) {
+    for (const s of order) if (!s.tag && s !== carrier && s.m !== f.duel?.last) { const q = s.m.side === 'QLD', d = q ? -1 : 1; plate(g, s.m.number, s.px + (F.tall ? 0 : (s.x > 52 ? -1 : d) * H * .52), s.py - (F.tall ? -d * H * .72 * -1 : H * .12), q ? C.maroon : C.pale, q ? C.white : C.ink, small ? 14 : 13, true) }
+  }
+  if (ask) drawTokens()
+
+  if (e.type === 'TRY') tryPoster(e, f)
+  if (e.type === 'RALLY') thirteen(f)
+  if (match.done && match.score.qld > match.score.nsw) shield(t)
+  if (kick) swingAim(kick, t)
+  requestAnimationFrame(draw)
+}
+
+function newEvent(e, f) {
+  if (landedNext) { landed = e.seq; landedNext = false }
+  if (e.type === 'TRY') tryFrom = { x: (e.side === 'QLD' ? 1 : -1) * 54, z: f.men.find((m) => m.hasBall)?.z ?? f.ball.z }
+}
+
+// ---- The count, on the grass where each tackle was made. ----
+function keepTrail(e, f) {
+  const live = e.live
+  if (!live || /^(KICKOFF|TRY|CONVERSION|HALF_TIME|FULL_TIME|GOLDEN_POINT|PENALTY_GOAL|PENALTY_GOAL_MISS|FIELD_GOAL)$/.test(e.type)) { trail = []; trailKey = ''; return }
+  const n = live.tackle, key = live.possession
+  if (key !== trailKey || n < (trail.at(-1)?.n ?? 0)) { trail = []; trailKey = key }
+  if (e.type === 'KICK' || e.type === 'FORTY_TWENTY' || e.type === 'TURNOVER_DOWNTOWN' || f.ball.inFlight) return
+  const now = trail.at(-1), p = { n, x: f.ball.x, z: f.ball.z }
+  if (now?.n === n) Object.assign(now, p); else trail.push(p)
+}
+function drawTrail(f) {
+  if (trail.length < 1) return
+  g.strokeStyle = C.deep; g.lineWidth = Math.max(2, F.k * .3); g.lineJoin = 'round'; g.lineCap = 'butt'
+  g.beginPath(); trail.forEach((p, i) => { const q = at(p.x, p.z); i ? g.lineTo(...q) : g.moveTo(...q) }); g.stroke()
+  const small = mode !== 'wide', r = small ? 9 : 10.5
+  g.font = `700 ${small ? 14 : 14}px ${FACE}`; g.textAlign = 'center'; g.textBaseline = 'middle'
+  for (const p of trail.slice(0, -1)) { const [x, y] = at(p.x, p.z); g.fillStyle = C.deep; g.beginPath(); octagon(g, x, y, r); g.fill(); g.fillStyle = C.white; g.fillText(p.n, x, y + 1) }
+}
+
+function drawFreeBall(b, u) {
+  const [x, y] = at(b.x, b.z), lift = b.height * F.k * .62
+  if (b.height > 1.4) {
+    // Height, said the way a drawing says it: a shadow on the grass and a plumb line up to the ball.
+    g.fillStyle = C.deep; g.beginPath(); g.ellipse(x, y, u * 1.7, u * .8, 0, 0, 7); g.fill()
+    g.strokeStyle = C.white; g.lineWidth = Math.max(1.2, F.k * .13); g.beginPath(); g.moveTo(x, y); g.lineTo(x, y - lift); g.stroke()
+  }
+  g.save(); drawBall(g, x, y - lift, u * (1.75 + b.height * .07), C.ink); g.restore()
+}
+function wake(s) {
+  const dx = s.m.side === 'QLD' ? -1 : 1
+  g.strokeStyle = C.white; g.lineWidth = Math.max(1.5, F.k * .22); g.lineCap = 'butt'
+  const len = clamp(s.m.speed * .55, 0, 6)
+  for (const o of [-1.2, 0, 1.2]) { g.beginPath(); g.moveTo(...at(s.x + dx * 2.6, s.z + o)); g.lineTo(...at(s.x + dx * (2.6 + len - Math.abs(o)), s.z + o)); g.stroke() }
+}
+
+// ---- The options, drawn where they'd go. ----
+function drawRoutes() {
+  g.lineJoin = 'miter'; g.lineCap = 'butt'
+  for (const r of routes) {
+    const on = pointed === r.id, end = tokens.find((k) => k.id === r.id)
+    g.strokeStyle = on ? C.yellow : C.white; g.lineWidth = Math.max(2, F.k * (on ? .42 : .26))
+    g.setLineDash(r.how === 'roll' ? [F.k * .35, F.k * .7] : r.how === 'air' ? [F.k * 1.5, F.k * .7] : [])
+    g.beginPath(); r.p.forEach((p, i) => { const q = at(p.x, p.z); i ? g.lineTo(...q) : g.moveTo(...q) }); if (end) g.lineTo(end.x, end.y); g.stroke()
+  }
+  g.setLineDash([])
+}
+function drawTokens() {
+  for (const k of tokens) {
+    const on = pointed === k.id
+    g.fillStyle = on ? C.ink : C.yellow; g.beginPath(); octagon(g, k.x, k.y, k.r); g.fill()
+    g.fillStyle = on ? C.yellow : C.ink; g.font = `700 ${Math.round(k.r * 1.25)}px ${FACE}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(k.n, k.x, k.y + 1)
+  }
+}
+/** Where a man's name goes: over him, unless a call has found it clearer grass. */
+let names = new Map()
+const nameAt = (m, px, py, size) => { const n = names.get(m.side + m.slot) ?? [0, -1]; return [px + n[0] * (F.man * .45 + nameW(m, size) / 2), py + n[1] * (F.man * .5 + size * .95)] }
+const nameW = (m, size) => (`${m.number} ${m.surname}`.length + 1) * size * .57
+function layRoutes() {
+  const ask = match.asking
+  routes = []; tokens = []; names = new Map()
+  if (!ask) return
+  const f = match.frame(), e = ask
+  const settled = f.men.map((m) => { const c = clueLayout(ask, f.men, f.ball).get(m.side + m.slot); return { ...m, x: c?.x ?? m.x, z: c?.z ?? m.z } })
+  routes = routesFor(e, f, settled)
+  const r = mode === 'wide' ? 14 : F.k < 3.4 ? 11 : 13
+  tokens = routes.map((q) => { const [x, y] = at(q.p.at(-1).x, q.p.at(-1).z); return { x: clamp(x, r + 2, F.w - r - 2), y: clamp(y, r + 2, F.h - r - 2), r, n: q.n, id: q.id } })
+  // Keep the numbers off the men who matter and their names.
+  const H = F.man, us = settled.filter((m) => m.side === ask.live?.possession).sort((a, b) => Math.hypot(a.x - f.ball.x, a.z - f.ball.z) - Math.hypot(b.x - f.ball.x, b.z - f.ball.z))[0]
+  const cast = f.duel ? [f.duel.runner, f.duel.last] : [us, ...settled.filter((m) => clueLayout(ask, f.men, f.ball).get(m.side + m.slot)?.tag)].filter(Boolean)
+  const size = mode === 'wide' ? 15 : 14, keep = cast.map((m) => { const [x, y] = at(m.x, m.z); return { x, y, w: H * .7, h: H } })
+  const hit = (a, b) => Math.max(0, (a.w + b.w) / 2 - Math.abs(a.x - b.x)) * Math.max(0, (a.h + b.h) / 2 - Math.abs(a.y - b.y))
+  cast.forEach((m, i) => {
+    const w = nameW(m, size) + 4, blue = m.side === 'NSW'
+    let best = null
+    for (const n of blue && !F.tall && f.duel ? [[0, 1], [0, -1], [1, 0], [-1, 0]] : [[0, -1], [0, 1], [1, 0], [-1, 0], [1, .5], [1, -.5], [-1, .5], [-1, -.5]]) {
+      names.set(m.side + m.slot, n)
+      const [x, y] = nameAt(m, keep[i].x, keep[i].y, size), b = { x: clamp(x, w / 2 + 3, F.w - w / 2 - 3), y: clamp(y, 12, F.h - 12), w, h: 24 }
+      let cost = (best ? 1 : 0) + keep.reduce((v, k) => v + hit(b, k) * 3, 0)
+      for (const o of settled) if (!cast.includes(o)) { const [ox, oy] = at(o.x, o.z); cost += hit(b, { x: ox, y: oy, w: H * .4, h: H * .8 }) * .25 }
+      if (!best || cost < best.cost) best = { cost, n, b }
+    }
+    names.set(m.side + m.slot, best.n); keep.push(best.b)
+  })
+  // Each number takes the nearest clear grass to where its route ends.
+  const over = (x, y, b) => Math.max(0, Math.min((b.w / 2 + r + 1) - Math.abs(x - b.x), (b.h / 2 + r + 1) - Math.abs(y - b.y)))
+  const men = settled.map((m) => at(m.x, m.z)), done = []
+  for (const a of tokens) {
+    let best = null
+    for (let d = 0; d <= 96; d += 6) for (let i = 0; i < (d ? 16 : 1); i++) {
+      const x = a.x + Math.cos(i * Math.PI / 8) * d, y = a.y + Math.sin(i * Math.PI / 8) * d
+      if (x < r + 2 || y < r + 2 || x > F.w - r - 2 || y > F.h - r - 2) continue
+      let cost = d
+      for (const b of keep) cost += over(x, y, b) * 60
+      for (const b of done) cost += Math.max(0, r * 2.3 - Math.hypot(b.x - x, b.y - y)) * 60
+      for (const [mx, my] of men) cost += Math.max(0, r + H * .3 - Math.hypot(mx - x, my - y)) * .9
+      if (!best || cost < best.cost) best = { cost, x, y }
+    }
+    if (best) { a.x = best.x; a.y = best.y }
+    done.push(a)
+  }
+}
+
+// ---- The kick, from above: the same aim, at true size. ----
+function aimOnGrass(k, t, spot) {
+  const x = struck ? struck.aim : k.at(t), z = ((x - k.posts) / k.half) * 2.75
+  const a = at(spot.x, spot.z), b = at(struck ? 57 : 50, clamp(z * (struck ? 1.2 : 1), -33, 33))
+  g.strokeStyle = C.yellow; g.lineWidth = Math.max(2, F.k * .24); g.setLineDash([F.k * 1.2, F.k * .6])
+  if (!struck) { g.beginPath(); g.moveTo(...a); g.lineTo(...b); g.stroke() }
+  g.setLineDash([])
+}
+function swingAim(k, t) {
+  const aim = $('aim'); if (!aim) return
+  if (!struck) { aim.setAttribute('transform', `translate(${k.at(t).toFixed(2)} 0)`); return }
+  const age = (t - struck.t) / 1000, p = clamp(age / .95, 0, 1)
+  aim.classList.add('gone')
+  const y = -Math.sin(p * Math.PI * .5) * 84, s = 1 - p * .35
+  aim.setAttribute('transform', `translate(${(struck.aim * (still ? 1 : 1)).toFixed(2)} ${(still ? -84 : y).toFixed(1)})`)
+  aim.lastElementChild.setAttribute('transform', `translate(0 106) scale(${s.toFixed(3)})`)
+  if (p >= 1 && !struck.told) {
+    struck.told = true
+    const w = document.createElement('p'); w.className = 'call ' + (struck.made ? 'good' : 'bad'); w.setAttribute('role', 'status'); w.textContent = struck.made ? 'Good' : struck.strike === 'POST' ? 'Off the post' : 'Missed'
+    $('kick').querySelector('.kickgo').replaceChildren(w)
+  }
+  if (age > 1.75 && !struck.landed) { struck.landed = true; landedNext = true; struck.k.land() }
+}
+
+// ---- A Queensland try: the system turned all the way up. ----
+function rings(x, y, age, tone = C.ring) {
+  const reach = Math.hypot(F.w, F.h), step = 5 * F.k
+  const r = still ? reach : ease((age - .3) / 1.1) * reach
+  if (r <= 0) return
+  g.save(); g.beginPath(); { const [ax, ay] = at(-58, -34), [bx, by] = at(58, 34); g.rect(Math.min(ax, bx), Math.min(ay, by), Math.abs(bx - ax), Math.abs(by - ay)) } g.clip()
+  g.fillStyle = tone; g.beginPath()
+  for (let i = Math.floor(r / step); i > 0; i -= 2) { octagon(g, x, y, Math.min(r, i * step)); octagonHole(x, y, Math.max(0, (i - 1) * step)) }
+  g.fill('evenodd'); g.restore()
+}
+const octagonHole = (x, y, r) => r > 0 && octagon(g, x, y, r)
+function tryPoster(e, f) {
+  const mine = e.side === 'QLD', p = still ? 1 : ease((f.age - .5) / .32)
+  if (p <= 0) return
+  const who = match.surnameOf(e.attacker), no = f.men.find((m) => m.hasBall)?.number
+  const tall = F.tall, k = F.k, dir = mine ? 1 : -1
+  // The empty half, whichever end that is.
+  const [ax, ay] = at(tall ? dir * -6 : dir * -46, -31), [bx, by] = at(tall ? dir * -46 : dir * -6, 31)
+  const x = Math.min(ax, bx), y = Math.min(ay, by), w = Math.abs(bx - ax), h = Math.abs(by - ay)
+  const slide = (1 - p) * -dir * (tall ? 0 : 60)
+  if (mine) {
+    const u = Math.min(w / 14, h / 17)
+    drawFigure(g, FIG.dive[0], x + w * .46 + slide, y + h * .27, u, false, C.maroon, C.maroon, null, true)
+    g.fillStyle = C.maroon; g.textBaseline = 'alphabetic'; g.textAlign = 'left'
+    let size = h * .3; const label = who
+    do { size *= .96; g.font = `800 ${size}px ${FACE}` } while (g.measureText(label).width > w && size > 20)
+    g.fillText(label, x + slide, y + h * .8)
+    const sub = `Try, Queensland. ${e.minute} min`
+    let px = Math.max(18, Math.min(w * .075, h * .06)); do { px -= .5; g.font = `700 ${px}px ${FACE}` } while (g.measureText(sub).width > w && px > 14)
+    g.fillText(sub, x + slide + size * .03, y + h * .8 + size * .22 + Math.max(24, w * .085))
+  } else {
+    // Honest, and brief.
+    g.textAlign = 'left'
+    const size = tall ? 26 : 34, pw = Math.min(w, size * 11)
+    g.fillStyle = C.sky; g.fillRect(x + slide, y + h * .4, pw, size * 3)
+    g.fillStyle = C.ink; g.textBaseline = 'alphabetic'
+    g.font = `700 ${size}px ${FACE}`; g.fillText(`${no ?? ''} ${who}`, x + slide + size * .6, y + h * .4 + size * 1.35)
+    g.font = `500 ${size * .55}px ${FACE}`; g.fillText('Try, New South Wales', x + slide + size * .6, y + h * .4 + size * 2.3)
+  }
+}
+
+// ---- QUEENSLANDER! Thirteen characters. Thirteen men. ----
+function thirteen(f) {
+  const word = 'QUEENSLANDER!', tall = F.tall, k = F.k
+  const span = tall ? 68 * k : 116 * k, w = span / 13, h = tall ? w * 1.9 : w * 1.25
+  const ball = at(f.ball.x, f.ball.z), mid = F.cy
+  const y = ball[1] > mid ? mid - (tall ? 24 : 17) * k : mid + (tall ? 24 : 17) * k, x0 = F.cx - span / 2
+  const inn = (i) => (still ? 1 : ease((f.age - i * .035) / .42)), out = (i) => (still ? 0 : ease((f.age - 2.05 - i * .02) / .35))
+  shows.slice(0, 13).forEach((s, i) => {
+    const p = inn(i) * (1 - out(i)); if (p <= 0) return
+    const x = s.px + (x0 + (i + .5) * w - s.px) * p, yy = s.py + (y - s.py) * p, q = .12 + .88 * p
+    g.fillStyle = C.maroon; g.fillRect(x - w * q / 2 - .3, yy - h * q / 2, w * q + .6, h * q)
+    g.fillStyle = C.white; g.textAlign = 'center'; g.textBaseline = 'middle'
+    g.save(); g.translate(x, yy); g.scale(tall ? .82 : 1, 1); g.font = `800 ${(tall ? h * .62 : h * .78) * q}px ${FACE}`; g.fillText(word[i], 0, h * q * .04); g.restore()
+  })
+}
+
+const shieldAt = () => at(F.tall ? 17 : 0, F.tall ? 4 : -14)
+function shield(t) {
+  const p = still ? 1 : ease((t - doneAt - 250) / 420); if (p <= 0) return
+  const [x, y0] = shieldAt(), r = F.man * (F.tall ? 1.7 : 2) * p, y = y0 - (1 - p) * 20
+  const cut = (s) => { g.beginPath(); g.moveTo(x - s * .82, y - s); g.lineTo(x + s * .82, y - s); g.lineTo(x + s * .82, y + s * .3); g.lineTo(x, y + s * 1.12); g.lineTo(x - s * .82, y + s * .3); g.closePath(); g.fill() }
+  g.fillStyle = C.yellow; cut(r); g.fillStyle = C.maroon; cut(r * .84)
+  drawFigure(g, FIG.joy[0], x, y + r * .02, r * .092, false, C.yellow, C.yellow, C.maroon, false)
+}
+
+/** What the Blues are doing about each edge, on the edge itself. */
+function coverOnGrass() {
+  const b = match.bench.bluesCover, focus = match.plan.focus
+  const L = [['LEFT', -34, -11.4], ['MIDDLE', -11.4, 11.4], ['RIGHT', 11.4, 34]]
+  for (const [id, z0, z1] of L) {
+    const n = { 'loaded up': 3, watching: 2, even: 1, open: 0 }[COVER(b[id])]
+    g.fillStyle = C.sky; g.globalAlpha = 1
+    for (let i = 0; i < n; i++) box(g, 48.6 - i * 2, z0 + 1, 47.4 - i * 2, z1 - 1)
+    if (focus === id || focus === 'BALANCED') {
+      const z = (z0 + z1) / 2; g.strokeStyle = C.maroon; g.lineWidth = Math.max(3, F.k * .7); g.lineJoin = 'miter'; g.lineCap = 'butt'
+      line(g, 14, z, 39, z); g.beginPath(); g.moveTo(...at(35, z - 5)); g.lineTo(...at(40, z)); g.lineTo(...at(35, z + 5)); g.stroke()
+    }
+  }
+}
+function rain(t) {
+  const step = still ? 0 : Math.floor(t / 90)
+  g.strokeStyle = C.pale; g.lineWidth = 1.2; g.lineCap = 'butt'; g.beginPath()
+  for (let i = 0; i < 110; i++) { const x = hash(i + step * 131) * F.w, y = hash(i + 7000 + step * 77) * F.h; g.moveTo(x, y); g.lineTo(x - 9, y + 9) }
+  g.stroke()
+}
+
+// ---------------------------------------------------------------------------------------------------
+// Hands
+// ---------------------------------------------------------------------------------------------------
+$('pause').onclick = () => (match.paused ? match.play() : match.pause())
+$('next').onclick = () => match.jump()
+$('end').onclick = () => match.toEnd()
+$('cry').onclick = () => match.cry()
+$('openbox').onclick = () => setTab(tab ? null : 'plan')
+$('tile').onclick = () => setTab(tab === 'run' ? null : 'run')
+$('shut').onclick = () => setTab(null)
+for (const b of document.querySelectorAll('[data-speed]')) b.onclick = () => match.setSpeed(+b.dataset.speed)
+for (const b of document.querySelectorAll('[data-tab]')) b.onclick = () => { tab = b.dataset.tab; offId = null; $('boxbody').scrollTop = 0; render() }
+$('ask').addEventListener('click', (ev) => { const b = ev.target.closest('[data-id]'); if (b) match.answer(b.dataset.id) })
+for (const [on, off] of [['pointerover', 'pointerleave'], ['focusin', 'focusout']]) {
+  $('ask').addEventListener(on, (ev) => { pointed = ev.target.closest?.('[data-id]')?.dataset.id ?? null })
+  $('ask').addEventListener(off, () => { pointed = null })
+}
+$('kick').addEventListener('pointerdown', (ev) => { if (ev.target.closest('#strike')) { ev.preventDefault(); strikeIt(match.kick.at()) } })
+$('kick').addEventListener('click', (ev) => { if (ev.target.closest('#leave')) strikeIt(null); else if (ev.target.closest('#strike') && match.kick) strikeIt(match.kick.at()) })
+$('half').addEventListener('click', (ev) => { if (ev.target.closest('#backout')) { match.backOut(); $('pause').focus({ preventScroll: true }) } })
+$('full').addEventListener('click', (ev) => { if (ev.target.closest('#again')) { doneAt = 0; match.restart(); $('pause').focus({ preventScroll: true }) } })
+$('boxbody').addEventListener('click', (ev) => {
+  const b = ev.target.closest('button'); if (!b) return
+  if (b.dataset.plan) match.setPlan({ ...match.plan, [b.dataset.plan]: b.dataset.v })
+  else if (b.dataset.auto) match.setAssistantBench(b.dataset.auto === '1')
+  else if (b.dataset.on) { const off = offId; offId = null; match.sub(off, b.dataset.on); $('prompt')?.focus({ preventScroll: true }) }
+  else if ('off' in b.dataset) { offId = b.dataset.off || null; renderBox(); $('boxbody').scrollTop = 0; $('prompt')?.focus({ preventScroll: true }) }
+})
+// The numbers on the grass answer too.
+const tokenAt = (ev) => { const r = cv.getBoundingClientRect(), x = ev.clientX - r.left, y = ev.clientY - r.top; return match.asking ? tokens.find((k) => Math.hypot(k.x - x, k.y - y) < 24) : null }
+cv.addEventListener('pointermove', (ev) => { const k = tokenAt(ev); if (match.asking) pointed = k?.id ?? null; cv.style.cursor = k ? 'pointer' : '' })
+cv.addEventListener('click', (ev) => { const k = tokenAt(ev); if (k) match.answer(k.id) })
+
+addEventListener('keydown', (ev) => {
+  if (ev.metaKey || ev.ctrlKey || ev.altKey) return
+  const key = ev.key.toLowerCase(), a = document.activeElement, onButton = a?.tagName === 'BUTTON'
+  if (match.kick) {
+    if ((key === ' ' || key === 'enter') && a?.id !== 'leave' && !ev.repeat) { ev.preventDefault(); strikeIt(match.kick.at()) }
+    return
+  }
+  if (match.asking) { const o = match.asking.decision.options[+key - 1]; if (o && !ev.repeat) { ev.preventDefault(); match.answer(o.id) } return }
+  if (key === 'escape' && tab) return setTab(null)
+  if (key === ' ' && onButton) return
+  if ((key === ' ' || key === 'p') && !$('pause').disabled) { ev.preventDefault(); $('pause').click() }
+  else if (key === 'q' && !$('cry').disabled) match.cry()
+  else if (key === 'b' && !match.halfTime && !match.done) setTab(tab ? null : 'plan')
+  else if (key === 'n' && !$('next').disabled) match.jump()
+})
+addEventListener('keyup', (ev) => { if (ev.key === ' ' && struck) ev.preventDefault() })
+
+document.addEventListener('visibilitychange', () => { if (!document.hidden) paintTurf(match.info.wet) })
+addEventListener('resize', () => { layout(); askSet = false })
+match.subscribe(render)
+const start = () => { layout(); match.begin(); layout(); render(); requestAnimationFrame(draw) }
+;(document.fonts?.load ? Promise.race([Promise.all([document.fonts.load(`700 20px Archivo`), document.fonts.load('800 60px Archivo')]), new Promise((r) => setTimeout(r, 1500))]) : Promise.resolve()).then(start, start)
+</script>
+</body>
+</html>

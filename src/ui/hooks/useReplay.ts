@@ -1,11 +1,11 @@
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { MatchEvent, MatchResult } from '../../engine'
 import type { Fixture } from '../../match/fixture'
 import { highlights } from '../../match/highlights'
 import type { Clip } from '../../match/highlights'
 import { blueCrowdAt } from '../crowd'
 import { applyChange, numbersOf, startersOf } from '../ground/play'
-import { useGround } from '../ground/useGround'
+import type { OnField } from '../ground/play'
 import { MatchSound, loadMuted } from '../sound'
 
 export interface Replay {
@@ -13,6 +13,8 @@ export interface Replay {
   /** Which one's on, and the play it's up to. */
   at: number | null
   event: MatchEvent | null
+  /** Whoever was out there at the time, not whoever finished the match. */
+  onField: OnField | null
   watch: (clip: number) => void
   stop: () => void
 }
@@ -21,13 +23,12 @@ export interface Replay {
 const PLAY = 950
 const SCORE = 2900
 
-/** The tries again, because you'd watch them again. On the ground itself, when there is one. */
+/** The tries again, because you'd watch them again. On the same poster you watched them on. */
 export function useReplay(result: MatchResult, fixture: Fixture): Replay {
   const { setup } = fixture
   const clips = useMemo(() => highlights(result), [result])
   const [at, setAt] = useState<{ clip: number; frame: number } | null>(null)
   const sound = useRef<MatchSound | null>(null)
-  const ground = useGround()
   const clip = at ? clips[at.clip] : null
   const event = at && clip ? clip.events[at.frame] : null
 
@@ -45,16 +46,12 @@ export function useReplay(result: MatchResult, fixture: Fixture): Replay {
   }
   useEffect(() => () => sound.current?.stop(), [])
 
-  // Whoever was out there at the time, not whoever finished the match.
   const first = clip?.events[0].seq
   const onField = useMemo(() => {
     if (first === undefined) return null
     const numbers = { QLD: numbersOf(setup.qld), NSW: numbersOf(setup.nsw) }
     return result.events.slice(0, first + 1).reduce((on, e) => applyChange(on, e, numbers), startersOf(setup.qld, setup.nsw))
   }, [first, result, setup])
-  useLayoutEffect(() => {
-    if (event && onField) ground?.play(event, onField, 1)
-  }, [ground, event, onField])
 
   useEffect(() => {
     if (!event || !at || !clip) return
@@ -71,5 +68,5 @@ export function useReplay(result: MatchResult, fixture: Fixture): Replay {
     return () => window.clearTimeout(t)
   }, [event, at, clip, clips, stop])
 
-  return { clips, at: at?.clip ?? null, event, watch, stop }
+  return { clips, at: at?.clip ?? null, event, onField, watch, stop }
 }

@@ -1,8 +1,4 @@
 .player-card {
-  background: var(--surface);
-  border: 1px solid var(--surface-line);
-  border-radius: var(--radius);
-  padding: 12px 14px;
   text-align: left;
   width: 100%;
   color: var(--text);
@@ -22,7 +18,7 @@
   min-width: 0;
 }
 
-/* The overall badge — the one-glance class read. Squared plate, big VT323 numeral, tiered colour. */
+/* The overall badge — the one-glance class read. A cut plate with a big numeral. */
 .player-card-ovr {
   display: flex;
   flex-direction: column;
@@ -31,8 +27,8 @@
   flex-shrink: 0;
   min-width: 44px;
   padding: 3px 6px 2px;
-  border: 2px solid var(--surface-line);
-  background: var(--surface-2);
+  border: 2px solid var(--line);
+  background: var(--tint);
 }
 
 .player-card-ovr .ovr-num {
@@ -43,15 +39,14 @@
 
 .player-card-ovr .ovr-label {
   font-size: var(--fs-fine);
-  letter-spacing: var(--track-1);
   color: var(--text-dim);
 }
 
 .player-card-ovr.ovr-elite {
-  border-color: var(--gold);
+  border-color: var(--accent);
 }
 .player-card-ovr.ovr-elite .ovr-num {
-  color: var(--gold);
+  color: var(--accent);
 }
 .player-card-ovr.ovr-solid .ovr-num {
   color: var(--text);
@@ -62,7 +57,7 @@
 
 .player-card-name {
   font-weight: 700;
-  font-size: 1rem;
+  font-size: var(--fs-heading);
 }
 
 .player-card-meta {
@@ -72,33 +67,30 @@
 
 .player-card-tag {
   font-size: var(--fs-label);
-  text-transform: uppercase;
-  letter-spacing: var(--track-1);
   padding: 2px 7px;
-  border-radius: 999px;
   font-weight: 700;
 }
 
 .tag-veteran {
-  background: rgba(244, 196, 48, 0.15);
-  color: var(--gold);
+  background: var(--tint);
+  color: var(--accent);
 }
 .tag-bolter {
-  background: rgba(226, 83, 63, 0.18);
+  background: var(--tint);
   color: var(--bad);
 }
 .tag-rookie {
-  background: rgba(125, 155, 224, 0.18);
-  color: var(--bar-hands);
+  background: var(--tint);
+  color: var(--blue-text);
 }
 .tag-workhorse {
-  background: rgba(67, 176, 160, 0.16);
-  color: var(--bar-defence);
+  background: var(--tint);
+  color: var(--blue-text);
 }
 
 .player-card-record {
   font-size: var(--fs-label);
-  color: var(--gold);
+  color: var(--accent);
 }
 
 .player-card-attrs {
@@ -151,10 +143,9 @@
 
 .pos-chip {
   font-size: var(--fs-fine);
-  background: var(--surface-2);
-  border: 1px solid var(--surface-line);
+  background: var(--tint);
+  border: 1px solid var(--line);
   padding: 1px 6px;
-  border-radius: 0;
   color: var(--text-dim);
 }
 
@@ -171,23 +162,20 @@
 
 .player-card-status {
   font-size: var(--fs-label);
-  text-transform: uppercase;
-  letter-spacing: var(--track-1);
   padding: 2px 7px;
-  border-radius: 999px;
   font-weight: 800;
 }
 
 .status-injured {
-  background: rgba(226, 83, 63, 0.2);
+  background: var(--tint);
   color: var(--bad);
 }
 .status-suspended {
-  background: rgba(228, 165, 52, 0.2);
+  background: var(--tint);
   color: var(--warn);
 }
 .status-dropped {
-  background: rgba(141, 101, 115, 0.22);
+  background: var(--tint);
   color: var(--text-faint);
 }
 
@@ -195,7 +183,7 @@
   font-size: var(--fs-label);
   line-height: 1.4;
   color: var(--text-dim);
-  border-left: 2px solid var(--maroon-bright);
+  border-left: 2px solid var(--accent);
   padding-left: 8px;
 }
 
@@ -203,10 +191,7 @@
 .player-card-form,
 .player-card-injury {
   font-size: var(--fs-label);
-  text-transform: uppercase;
-  letter-spacing: var(--track-1);
   padding: 2px 7px;
-  border-radius: 999px;
   font-weight: 800;
   white-space: nowrap;
 }
@@ -216,36 +201,36 @@
 }
 
 .form-hot {
-  background: rgba(79, 191, 115, 0.22);
+  background: var(--tint);
   color: var(--good);
 }
 .form-warm {
-  background: rgba(244, 196, 48, 0.18);
-  color: var(--gold);
+  background: var(--tint);
+  color: var(--accent);
 }
 .form-steady {
-  background: var(--surface-2);
+  background: var(--tint);
   color: var(--text-dim);
 }
 .form-cool {
-  background: rgba(125, 155, 224, 0.16);
-  color: var(--bar-hands);
+  background: var(--tint);
+  color: var(--blue-text);
 }
 .form-slump {
-  background: rgba(226, 83, 63, 0.18);
+  background: var(--tint);
   color: var(--bad);
 }
 
 .injury-out {
-  background: rgba(226, 83, 63, 0.28);
+  background: var(--tint);
   color: var(--bad);
 }
 .injury-doubtful {
-  background: rgba(228, 165, 52, 0.22);
+  background: var(--tint);
   color: var(--warn);
 }
 .injury-suspended {
-  background: rgba(228, 165, 52, 0.22);
+  background: var(--tint);
   color: var(--warn);
 }
 

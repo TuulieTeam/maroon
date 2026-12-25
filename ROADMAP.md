@@ -351,6 +351,13 @@ Recent feature work:
     plinths waiting for their shields. Reading everything across a whole series takes about a tenth of the scrolling on a
     desktop and under half on a phone.
   - Still long pages: the off-season, and This Day in Origin from the title screen.
+  - The 3D ground was turned down the same day and is gone. Naming the side and the pages either side of a match stayed.
+
+- **Cut paper** (2026-12-25):
+  - **One look for the whole game** (`src/ui/paper/**`, `design/flat-field/CONTRACT.md`) — the whole field, flat, from
+    above, printed like a mid-century poster. The score is mown into the grass and cane toads count the tackles.
+  - **Every other screen redrawn to match** — the title, the team sheet, the build-up, results, series page, off-season,
+    Daily, duels and This Day in Origin. Your greats stand in bronze on the letters of the title.
 
 ## Deferred backlog
 

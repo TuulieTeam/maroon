@@ -22,7 +22,6 @@ import { useBook } from './legends/useBook'
 import { isWet } from './match/weather'
 import type { FeatMint, NearMiss } from './feats'
 import { useFeats } from './feats/useFeats'
-import { useStage } from './ui/ground/useGround'
 import { buildScenarioSetup, scenarioChallenge } from './scenarios'
 import type { ScenarioDef } from './scenarios'
 import { useScenarios } from './scenarios/useScenarios'
@@ -49,7 +48,7 @@ import { LiveMatchScreen } from './ui/screens/LiveMatchScreen'
 import { ResultScreen } from './ui/screens/ResultScreen'
 import { TitleScreen } from './ui/screens/TitleScreen'
 import { ScenarioBrowser } from './ui/components/ScenarioBrowser'
-import { Wordmark } from './ui/components/Wordmark'
+import { Page } from './ui/components/Page'
 import { SeriesHubScreen } from './ui/screens/SeriesHubScreen'
 import { DailySelectionScreen } from './ui/screens/DailySelectionScreen'
 import { DailyResultScreen } from './ui/screens/DailyResultScreen'
@@ -98,7 +97,6 @@ function lineupIds(team: SelectedTeam): Record<Position, string> {
   return map
 }
 
-const LAP = { mode: 'lap' } as const
 
 export default function App() {
   // The dynasty owns the calendar: it adopts the live series as year one on first run, resolves the
@@ -603,14 +601,11 @@ export default function App() {
     return shieldStreak(seasons)
   }, [careerSummary, state])
 
-  // The ground's always there, behind the paperwork too. Every other screen says what it needs of it.
-  const oneOff = phase.startsWith('gauntlet') ? gauntlet : phase.startsWith('daily') ? daily.challenge : null
-  const venue = phase.startsWith('scenario-') && activeScenario ? scenarioChallenge(activeScenario).venue : (oneOff?.venue ?? currentContext.venue)
-  const wet = oneOff ? isWet(oneOff.seed, venue.id) : !phase.startsWith('scenario') && isWet(gameSeed(state.rootSeed, state.currentGame), venue.id)
-  useStage(venue, wet, phase === 'scenarios' || phase === 'offseason' ? LAP : null)
+  // What it's doing outside, for the two pages you read. Every other screen knows its own ground.
+  const wet = isWet(gameSeed(state.rootSeed, state.currentGame), currentContext.venue.id)
 
   if (phase === 'offseason' && offseasonReport) {
-    return <OffseasonScreen report={offseasonReport} board={boardOutcome} book={book} onContinue={handleBeginYear} />
+    return <OffseasonScreen venue={currentContext.venue} wet={wet} report={offseasonReport} board={boardOutcome} book={book} onContinue={handleBeginYear} />
   }
 
   if (phase === 'gauntlet-select' && gauntlet) {
@@ -635,7 +630,7 @@ export default function App() {
         result={gauntletResult}
         gameLabel="Best of three"
         venue={gauntlet.venue}
-        stakesLabel={`⚡ ${gauntlet.twist.label}${duel.theirs ? ` · ${duel.rival ?? 'your mate'} finished ${duel.theirs.score.qld}–${duel.theirs.score.nsw}` : ''}`}
+        stakesLabel={`${gauntlet.twist.label}${duel.theirs ? `. ${duel.rival ?? 'your mate'} finished ${duel.theirs.score.qld}–${duel.theirs.score.nsw}` : ''}`}
         {...preGame}
         onKickOff={() => kickOff('gauntlet-live')}
       />
@@ -649,7 +644,7 @@ export default function App() {
         fixture={fixture}
         gameLabel="Best of three"
         venueName={gauntlet.venue.stadium}
-        stakesLabel={`⚡ ${gauntlet.twist.label}`}
+        stakesLabel={`${gauntlet.twist.label}`}
         onComplete={(final, log) => {
           setGauntletResult(final)
           setCoachLog(log)
@@ -693,7 +688,7 @@ export default function App() {
         result={scenarioResult}
         gameLabel="This Day in Origin"
         venue={scenarioChallenge(activeScenario).venue}
-        stakesLabel={`🎯 ${activeScenario.winLabel}`}
+        stakesLabel={`${activeScenario.winLabel}`}
         {...preGame}
         onKickOff={() => kickOff('scenario-live')}
       />
@@ -707,7 +702,7 @@ export default function App() {
         fixture={fixture}
         gameLabel="This Day in Origin"
         venueName={scenarioChallenge(activeScenario).venue.stadium}
-        stakesLabel={`🎯 ${activeScenario.winLabel}`}
+        stakesLabel={`${activeScenario.winLabel}`}
         onComplete={handleScenarioComplete}
       />
     )
@@ -748,7 +743,7 @@ export default function App() {
         result={dailyResult}
         gameLabel="The Daily Origin"
         venue={daily.challenge.venue}
-        stakesLabel={`⚡ ${daily.challenge.twist.label} · one attempt`}
+        stakesLabel={`${daily.challenge.twist.label}, one attempt`}
         {...preGame}
         onKickOff={() => kickOff('daily-live')}
       />
@@ -762,7 +757,7 @@ export default function App() {
         fixture={fixture}
         gameLabel="The Daily Origin"
         venueName={daily.challenge.venue.stadium}
-        stakesLabel={`⚡ ${daily.challenge.twist.label}`}
+        stakesLabel={`${daily.challenge.twist.label}`}
         onComplete={handleDailyComplete}
       />
     )
@@ -823,13 +818,9 @@ export default function App() {
 
   if (phase === 'scenarios') {
     return (
-      <div className="app-shell hub-screen">
-        <button type="button" className="btn-ghost hub-menu" onClick={() => setPhase('title')}>
-          Menu
-        </button>
-        <Wordmark sub="This Day in Origin" />
+      <Page venue={currentContext.venue} wet={wet} back={() => setPhase('title')}>
         <ScenarioBrowser ledger={scenarios.ledger} onPlay={openScenario} />
-      </div>
+      </Page>
     )
   }
 

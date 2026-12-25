@@ -1,8 +1,4 @@
 .career {
-  border: 1px solid var(--surface-line);
-  border-radius: var(--radius);
-  padding: 14px;
-  background: var(--surface);
   display: flex;
   flex-direction: column;
   gap: 12px;
@@ -16,13 +12,13 @@
 }
 
 .career-epigraph {
-  border-left: 3px solid var(--gold);
+  border-left: 3px solid var(--accent);
   padding: 6px 10px;
   font-size: var(--fs-sub);
   line-height: 1.45;
   color: var(--text-dim);
   font-style: italic;
-  background: var(--surface-2);
+  background: var(--tint);
 }
 
 .career-epigraph.nsw {
@@ -35,9 +31,7 @@
   font-style: normal;
   font-size: var(--fs-label);
   font-weight: 800;
-  text-transform: uppercase;
-  letter-spacing: var(--track-1);
-  color: var(--gold);
+  color: var(--accent);
 }
 
 .career-epigraph.nsw .career-epigraph-tag {
@@ -46,8 +40,6 @@
 
 .career-label {
   font-size: var(--fs-label);
-  text-transform: uppercase;
-  letter-spacing: var(--track-2);
   color: var(--text-dim);
   text-align: center;
 }
@@ -60,34 +52,25 @@
 
 .career-stat {
   text-align: center;
-  padding: 10px 6px;
-  border-radius: var(--radius-sm);
-  background: var(--bg);
-  border: 1px solid var(--surface-line);
 }
 
 .career-stat-value {
   font-size: 1.5rem;
   font-weight: 800;
-  letter-spacing: 0.01em;
 }
 
 .career-stat-value.gold {
-  color: var(--gold);
+  color: var(--accent);
 }
 
 .career-stat-key {
   margin-top: 2px;
   font-size: var(--fs-label);
-  text-transform: uppercase;
-  letter-spacing: var(--track-1);
   color: var(--text-dim);
 }
 
 .career-hof-label {
   font-size: var(--fs-label);
-  text-transform: uppercase;
-  letter-spacing: var(--track-1);
   color: var(--text-faint);
   margin-bottom: 6px;
 }
@@ -105,18 +88,6 @@
   display: flex;
   justify-content: space-between;
   align-items: baseline;
-  padding: 8px 10px;
-  border-radius: var(--radius-sm);
-  background: var(--bg);
-  border-left: 3px solid var(--surface-line);
-}
-
-.career-hof-item.qld {
-  border-left-color: var(--gold);
-}
-
-.career-hof-item.nsw {
-  border-left-color: var(--blue);
 }
 
 .career-hof-name {

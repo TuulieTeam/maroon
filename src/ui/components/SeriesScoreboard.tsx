@@ -22,14 +22,14 @@ function seriesLine(state: SeriesState): string {
 
   if (status === 'complete') {
     if (!seriesWinner) return 'Series complete'
-    if (s.qld === s.nsw) return 'Series drawn — Queensland retain the shield'
+    if (s.qld === s.nsw) return 'Series drawn. Queensland retain the shield'
     return `${sideName(seriesWinner)} win the series ${hi}–${lo}`
   }
   if (seriesWinner) {
     // Shield clinched, the dead rubber is still to be played.
-    return `${sideName(seriesWinner)} have the shield (${s.qld}–${s.nsw}) — dead rubber to come`
+    return `${sideName(seriesWinner)} have the shield ${s.qld}–${s.nsw}, dead rubber to come`
   }
-  if (games.length === 0) return 'Best of three — the series begins'
+  if (games.length === 0) return 'Best of three'
   if (s.qld > s.nsw) return `Queensland lead the series ${s.qld}–${s.nsw}`
   if (s.nsw > s.qld) return `New South Wales lead the series ${s.nsw}–${s.qld}`
   return `All square at ${s.qld}–${s.nsw}`
@@ -70,7 +70,7 @@ export function SeriesScoreboard({ state, upcoming }: SeriesScoreboardProps) {
             <div key={n} className={`series-pip ${mod}`} role="listitem" aria-label={label}>
               <span className="pip-game" aria-hidden="true">G{n}</span>
               <span className="pip-score" aria-hidden="true">
-                {rec ? `${rec.finalScore.qld}–${rec.finalScore.nsw}` : isCurrent ? '•' : ''}
+                {rec ? `${rec.finalScore.qld}–${rec.finalScore.nsw}` : isCurrent ? 'next' : ''}
               </span>
             </div>
           )

@@ -7,23 +7,25 @@ import type { BluesTeamSheet } from '../../data/bluesVariants'
 import { matchupRead } from '../../engine'
 import type { EdgeMatchup, SelectedTeam, Venue } from '../../engine'
 import type { Book } from '../../legends'
-import { useGround, useStage } from '../ground/useGround'
-import type { Sheet } from '../ground/world'
+import { Pic } from '../paper/Pic'
+import { useBackdrop } from '../paper/backdropContext'
+import type { Sheet } from '../paper/show'
 import { useSquadSelection } from '../hooks/useSquadSelection'
 import type { Lineup } from '../hooks/useSquadSelection'
-import { Icon } from './Icon'
 import { knownAs, spotName } from '../squad'
 import { ManList } from './ManList'
 import type { Conditions } from './ManList'
 import { MatchupPanel } from './MatchupPanel'
 import { OppositionPanel } from './OppositionPanel'
-import '../screens/LiveMatchScreen.css'
+import './Leaf.css'
 import './TeamSheet.css'
 
 interface TeamSheetProps {
   title: string
   /** Where, and what's riding on it. */
   place: string
+  /** What's riding on it. Left off the heading on a phone. */
+  stage?: string
   venue: Venue
   wet: boolean
   /** What the coach needs to know before the first name goes down. */
@@ -64,11 +66,11 @@ function shape(edge: EdgeMatchup): number {
 
 /**
  * Naming the side. There's a jersey on the grass for each man, one to twenty-one; tap it, tap a name,
- * and he runs on and puts it on. The spots are ordinary buttons in an ordinary grid, and the ground
- * stands the men wherever they land, so it fits any window and works with no ground at all.
+ * and he runs on and puts it on. The spots are ordinary buttons in an ordinary grid, and the picture
+ * stands the men wherever they land, so it fits any window and works with no picture at all.
  */
 export function TeamSheet(props: TeamSheetProps) {
-  const { title, place, venue, wet, opening, tonight, brief, setting, squad, opponent, grudgeLine, conditions, formDeltas, ruledOutIds, book, lockLabel, backLabel, onBack, onKickOff } = props
+  const { title, place, stage, venue, wet, opening, tonight, brief, setting, squad, opponent, grudgeLine, conditions, formDeltas, ruledOutIds, book, lockLabel, backLabel, onBack, onKickOff } = props
   const selection = useSquadSelection({ initialLineup: props.initialLineup, initialKickerId: props.initialKickerId, ruledOutIds, formDeltas, squad })
   const { lineup, kickerId, playerById, validation } = selection
   const [open, setOpen] = useState<Open | null>(null)
@@ -77,7 +79,7 @@ export function TeamSheet(props: TeamSheetProps) {
   const [news, setNews] = useState<string | null>(null)
   /** Nothing's been touched yet, so the news comes first, even with last game's side already standing there. */
   const [fresh, setFresh] = useState(true)
-  const ground = useGround()
+  const view = useRef<HTMLDivElement>(null)
   const screenRef = useRef<HTMLElement>(null)
   const gridRef = useRef<HTMLDivElement>(null)
   const drawerRef = useRef<HTMLElement>(null)
@@ -101,7 +103,7 @@ export function TeamSheet(props: TeamSheetProps) {
   const wrong = (p: Position) => STARTING_POSITIONS.includes(p) && !!you[p] && !you[p].naturalPositions.includes(p)
 
   // ---- Where everything landed ----
-  const [laid, setLaid] = useState<Pick<Sheet, 'spots' | 'top' | 'bottom' | 'man'> | null>(null)
+  const [laid, setLaid] = useState<Pick<Sheet, 'spots' | 'man'> | null>(null)
   const [slide, setSlide] = useState<[number, number]>([0, 0])
   useEffect(() => {
     const grid = gridRef.current
@@ -115,8 +117,7 @@ export function TeamSheet(props: TeamSheetProps) {
         const b = at(s)
         return [Math.round(b.x + b.w / 2), Math.round(b.y + b.h - (s.lastElementChild as HTMLElement).offsetHeight - 5)] as [number, number]
       })
-      const ys = boots.map((b) => b[1])
-      const next = { spots: boots, top: Math.min(...ys), bottom: Math.max(...ys), man: Math.round(Math.min(130, Math.max(22, spots[20].offsetHeight - 30))) }
+      const next = { spots: boots, man: Math.round(Math.min(150, Math.max(22, spots[20].offsetHeight - 30))) }
       setLaid((was) => (JSON.stringify(was) === JSON.stringify(next) ? was : next))
 
       // Make room for the drawer: only as far as it takes to keep the jersey you're filling in view.
@@ -146,10 +147,9 @@ export function TeamSheet(props: TeamSheetProps) {
     who: POSITION_ORDER.map((p) => lineup[p] ?? ''),
     picking: picking ? POSITION_ORDER.indexOf(picking) : -1,
     kicker: validation.kickerChosen ? POSITION_ORDER.findIndex((p) => lineup[p] === kickerId) : -1,
-    edges: edges.map(shape),
     slide,
   }
-  useStage(venue, wet, show)
+  useBackdrop(venue, wet, show, view)
 
   // ---- Picking ----
   const spotButton = (p: Position) => gridRef.current?.querySelector<HTMLElement>(`[data-spot="${p}"]`)
@@ -216,16 +216,17 @@ export function TeamSheet(props: TeamSheetProps) {
   const list = { squad, lineup, conditions, ruledOutIds, book, kickerId }
 
   return (
-    <main ref={screenRef} className={`sheet-screen ${open ? 'sheet-open' : ''} ${ground ? '' : 'flat'}`}>
+    <main ref={screenRef} className={`sheet-screen ${open ? 'sheet-open' : ''}`}>
       <header className="sheet-top">
-        <button type="button" className="hud-btn" onClick={onBack}>{backLabel}</button>
+        <button type="button" className="btn" onClick={onBack}>{backLabel}</button>
         <div className="sheet-title">
           <h1>{title}</h1>
-          <p>{place}{wet && ' · Rain'}</p>
+          <p>{place}{stage && <span className="stage">. {stage}</span>}{wet && '. Rain'}</p>
         </div>
-        {setting && <button type="button" className="hud-btn sheet-setting" onClick={() => goTo({ at: 'box', tab: 'tonight' })}><small>Difficulty</small> {setting}</button>}
+        {setting && <button type="button" className="btn sheet-setting" onClick={() => goTo({ at: 'box', tab: 'tonight' })}><small>Difficulty</small> {setting}</button>}
       </header>
 
+      <div className="sheet-view" ref={view}>
       <div className="sheet-field" ref={gridRef} style={{ transform: `translate(${slide[0]}px, ${slide[1]}px)` }}>
         {edges.map((edge) => {
           const v = shape(edge)
@@ -252,9 +253,8 @@ export function TeamSheet(props: TeamSheetProps) {
               aria-label={`${jersey}, ${label}: ${man ? `${man.name}${man.name.includes(knownAs(man)) ? '' : ` (${knownAs(man)})`}${kicks ? ', goal kicker' : ''}${wrong(p) ? ', out of position' : ''}` : 'nobody yet'}`}
               onClick={() => (picking === p ? close() : goTo({ at: 'spot', position: p }))}
             >
-              {!ground && <b className="spot-number">{jersey}</b>}
               <span className={`spot-name ${man && knownAs(man).length > 9 ? 'long' : ''}`}>
-                {kicks && <Icon name="ball" />}
+                {kicks && <Pic name="ball" />}
                 {wrong(p) && '! '}
                 {man ? knownAs(man) : spotName(p)}
               </span>
@@ -262,36 +262,37 @@ export function TeamSheet(props: TeamSheetProps) {
           )
         })}
       </div>
+      </div>
 
       <footer className="sheet-dock">
         <p className="sheet-caption" role="status">{caption()}</p>
         <div className="sheet-controls">
-          <button ref={boxRef} type="button" className="hud-btn live-box" aria-expanded={open?.at === 'box'} onClick={() => (open?.at === 'box' ? close() : goTo({ at: 'box', tab }))}>Box</button>
-          <button type="button" className="hud-btn sheet-straight" onClick={() => { const team = selection.readyTeam(); if (team) onKickOff(team, true) }}>Straight to kick-off</button>
+          <button ref={boxRef} type="button" className="btn" aria-expanded={open?.at === 'box'} onClick={() => (open?.at === 'box' ? close() : goTo({ at: 'box', tab }))}>Box</button>
+          <button type="button" className="btn sheet-straight" onClick={() => { const team = selection.readyTeam(); if (team) onKickOff(team, true) }}>Straight to kick-off</button>
           {validation.valid ? (
-            <button type="button" className="btn-primary sheet-go" onClick={() => { const team = selection.buildTeam(); if (team) onKickOff(team) }}>{lockLabel}</button>
+            <button type="button" className="btn go sheet-go" onClick={() => { const team = selection.buildTeam(); if (team) onKickOff(team) }}>{lockLabel}</button>
           ) : (
-            <button type="button" className="btn-primary sheet-go" onClick={() => { selection.fillGaps(); setNews(null); goTo(null, () => screenRef.current?.querySelector<HTMLElement>('.sheet-go')) }}>
-              {named === 0 ? 'PICK A SIDE FOR ME' : 'FILL THE GAPS'} · {named}/21
+            <button type="button" className="btn go sheet-go" onClick={() => { selection.fillGaps(); setNews(null); goTo(null, () => screenRef.current?.querySelector<HTMLElement>('.sheet-go')) }}>
+              {named === 0 ? 'Pick a side for me' : 'Fill the gaps'}<span className="sheet-count">, {named} of 21</span>
             </button>
           )}
         </div>
       </footer>
 
       {open && (
-        <section ref={drawerRef} className="live-drawer sheet-drawer" tabIndex={-1} aria-label={picking ? `Number ${POSITION_META[picking].jersey}, ${POSITION_META[picking].label}` : open.at === 'boot' ? 'Goal kicker' : 'The coach’s box'}>
+        <section ref={drawerRef} className="sheet-drawer drawer leaf paper" tabIndex={-1} aria-label={picking ? `Number ${POSITION_META[picking].jersey}, ${POSITION_META[picking].label}` : open.at === 'boot' ? 'Goal kicker' : 'The coach’s box'}>
           {open.at === 'box' ? (
-            <div className="drawer-tabs" role="group" aria-label="In the box">
+            <div className="drawer-head sheet-tabs" role="group" aria-label="In the box">
               {([['tonight', tonight], ['blues', 'Blues'], ['squad', 'Squad']] as const).map(([key, label]) => (
-                <button key={key} type="button" aria-pressed={tab === key} onClick={() => setTab(key)}>{label}</button>
+                <button key={key} type="button" className="btn" aria-pressed={tab === key} onClick={() => setTab(key)}>{label}</button>
               ))}
-              <button type="button" className="drawer-close" aria-label="Close the box" onClick={close}><Icon name="close" /></button>
+              <button type="button" className="btn pic" aria-label="Close the box" onClick={close}><Pic name="close" /></button>
             </div>
           ) : (
-            <div className="pick-head">
+            <div className="drawer-head">
               {picking && <b>{POSITION_META[picking].jersey}</b>}
               <h2>{picking ? POSITION_META[picking].label : 'Who’s kicking for goal?'}</h2>
-              <button type="button" className="drawer-close" aria-label="Close" onClick={close}><Icon name="close" /></button>
+              <button type="button" className="btn pic" aria-label="Close" onClick={close}><Pic name="close" /></button>
             </div>
           )}
           {/* A new jersey starts from the top of the list. */}
@@ -302,9 +303,9 @@ export function TeamSheet(props: TeamSheetProps) {
                   <div className="pick-here">
                     <strong>{here.name}</strong>
                     {!picking.startsWith('RES') && here.id !== kickerId && (
-                      <button type="button" className="btn-ghost" onClick={() => chooseKicker(here.id)}>Give him the boot · {here.goalKicking}</button>
+                      <button type="button" className="btn" onClick={() => chooseKicker(here.id)}>Give him the boot, {here.goalKicking}</button>
                     )}
-                    <button type="button" className="btn-ghost" onClick={() => { selection.assign(picking, null); setNews(`${knownAs(here)} is out of the side.`) }}>Leave him out</button>
+                    <button type="button" className="btn" onClick={() => { selection.assign(picking, null); setNews(`${knownAs(here)} is out of the side.`) }}>Leave him out</button>
                   </div>
                 )}
                 <ManList {...list} position={picking} onPick={(id) => pick(picking, id)} />
@@ -321,8 +322,8 @@ export function TeamSheet(props: TeamSheetProps) {
             {open.at === 'box' && tab === 'squad' && (
               <>
                 <div className="pick-here">
-                  <button type="button" className="btn-ghost" onClick={() => { selection.autoFill(); setNews(null) }}>Pick the best side</button>
-                  <button type="button" className="btn-ghost" onClick={() => { selection.clear(); setNews('Clean sheet. Tap a jersey.') }}>Clear them all</button>
+                  <button type="button" className="btn" onClick={() => { selection.autoFill(); setNews(null) }}>Pick the best side</button>
+                  <button type="button" className="btn" onClick={() => { selection.clear(); setNews('Clean sheet. Tap a jersey.') }}>Clear them all</button>
                 </div>
                 {validation.warnings.length > 0 && <p className="sheet-warnings">{validation.warnings.join('. ')}.</p>}
                 <ManList {...list} />

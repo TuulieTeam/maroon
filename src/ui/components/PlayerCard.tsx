@@ -7,7 +7,7 @@ import { recordLine } from '../../legends'
 import { ATTR_DEFS } from '../squad'
 import './PlayerCard.css'
 
-const INJURY_LABEL: Record<string, string> = { out: 'OUT', doubtful: 'DOUBTFUL', suspended: 'SUSPENDED' }
+const INJURY_LABEL: Record<string, string> = { out: 'out', doubtful: 'doubtful', suspended: 'suspended' }
 
 /** OVR badge tier — a quick visual class read before the number lands. */
 function ovrTier(ovr: number): string {
@@ -42,7 +42,7 @@ export function PlayerCard({ player, condition, record }: PlayerCardProps) {
           <div className="player-card-name">{player.name}</div>
           <div className="player-card-meta">
             {player.club}
-            {player.goalKicking >= 40 && ` · Kicks ${player.goalKicking}`}
+            {player.goalKicking >= 40 && `, kicks ${player.goalKicking}`}
           </div>
           <div className="player-card-positions">
             {player.naturalPositions.map((p) => (

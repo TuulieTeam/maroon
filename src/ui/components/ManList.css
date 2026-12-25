@@ -32,7 +32,7 @@
   align-items: center;
   gap: 8px;
   padding: 3px 8px 5px;
-  background: var(--surface-2);
+  background: var(--tint);
   border: 2px solid transparent;
   color: var(--text);
   font-size: var(--fs-body);
@@ -40,19 +40,20 @@
 }
 
 button.man-pick:hover:not([aria-disabled]) {
-  background: var(--maroon);
-  border-color: var(--gold);
+  background: var(--sun);
 }
 
 .is-out .man-pick {
-  opacity: 0.6;
+  background: none;
+  outline: 1.5px dashed var(--line);
+  outline-offset: -2px;
   cursor: not-allowed;
 }
 
 .man-ovr {
-  color: var(--gold);
+  color: var(--accent);
   font-size: var(--fs-title);
-  font-weight: 400;
+  font-weight: 700;
   line-height: 1;
 }
 
@@ -65,9 +66,7 @@ button.man-pick:hover:not([aria-disabled]) {
   display: block;
   overflow: hidden;
   font-size: var(--fs-read);
-  font-weight: 400;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  font-weight: 700;
 }
 
 .man-name small {
@@ -87,11 +86,7 @@ button.man-pick:hover:not([aria-disabled]) {
 }
 
 .man-hurt {
-  color: #ff8a78;
-}
-
-.man-hurt::first-letter {
-  text-transform: uppercase;
+  color: var(--bad);
 }
 
 .man-bars {
@@ -99,7 +94,13 @@ button.man-pick:hover:not([aria-disabled]) {
   display: flex;
   align-items: flex-end;
   gap: 3px;
-  border-bottom: 2px solid var(--surface-line);
+  border-bottom: 2px solid var(--line);
+}
+
+.man-more svg {
+  width: 15px;
+  height: 15px;
+  fill: currentColor;
 }
 
 .man-bars i {
@@ -111,12 +112,12 @@ button.man-pick:hover:not([aria-disabled]) {
   place-items: center;
   flex: none;
   width: 44px;
-  background: var(--surface-2);
+  background: var(--tint);
   color: var(--text-dim);
 }
 
 .man-more:hover {
-  color: var(--gold);
+  color: var(--accent);
 }
 
 .man-tools {
@@ -140,7 +141,7 @@ button.man-pick:hover:not([aria-disabled]) {
 }
 
 .man-tools button[aria-pressed='true'] {
-  border-bottom-color: var(--gold);
+  border-bottom-color: var(--accent);
   color: var(--text);
 }
 

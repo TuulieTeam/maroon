@@ -1,0 +1,1672 @@
+/* The match, printed. Colours are the same ones as `ink.ts`; everything here stays inside the poster. */
+.poster {
+  --paper: #f5e9cf;
+  --ink: #2b1420;
+  --maroon: #7d1a33;
+  --deep: #4a0c1a;
+  --hole: #360813;
+  --rose: #c4405a;
+  --navy: #1c3e55;
+  --sun: #edaa25;
+  --turf: #60772f;
+  --plain: #e9d3a2;
+  --say: 21px;
+  --cap: 15px;
+  position: fixed;
+  inset: 0;
+  z-index: 30;
+  overflow: hidden;
+  background: var(--deep);
+  color: var(--paper);
+  font-family: Besley, Clarendon, Rockwell, Georgia, serif;
+  font-size: 16px;
+  line-height: 1.35;
+  -webkit-text-size-adjust: 100%;
+}
+.poster *,
+.poster *::before,
+.poster *::after {
+  box-sizing: border-box;
+}
+.poster :is(h1, h2, h3, p, ul, ol, fieldset) {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  font-family: inherit;
+  letter-spacing: 0;
+}
+.poster button {
+  border-radius: 0;
+  transition: none;
+}
+.poster button:active:not(:disabled) {
+  transform: none;
+}
+.poster button:disabled {
+  opacity: 1;
+}
+.poster section:focus,
+.poster [tabindex='-1']:focus {
+  outline: none;
+}
+.poster canvas {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+.poster button {
+  font: inherit;
+  color: inherit;
+  background: none;
+  border: 0;
+  padding: 0;
+  cursor: pointer;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+.poster button:disabled {
+  cursor: default;
+}
+.poster :focus-visible {
+  outline: 3px solid var(--sun);
+  outline-offset: 4px;
+}
+.poster .sheet :focus-visible {
+  outline-color: var(--ink);
+}
+
+/* ---- the poster's quiet corners ---- */
+.poster .brand {
+  position: fixed;
+  left: 14px;
+  top: 12px;
+  z-index: 3;
+  font-size: 0;
+  font-weight: 400;
+}
+.poster .brand svg {
+  height: 24px;
+  display: block;
+  fill: var(--paper);
+}
+.poster .corner {
+  position: fixed;
+  z-index: 3;
+  font-size: 13px;
+  line-height: 1.35;
+  font-weight: 500;
+}
+.poster .corner.left {
+  left: 14px;
+  top: 41px;
+}
+.poster .corner.right {
+  right: 14px;
+  top: 12px;
+  text-align: right;
+}
+.poster[data-mode='tall'] .corner,
+.poster[data-mode='short'] .corner,
+.poster[data-mode='tall'] .brand,
+.poster[data-mode='short'] .brand {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+/* ---- a printed control: colour plate a touch off its key line ---- */
+.poster .b {
+  position: relative;
+  isolation: isolate;
+  min-height: 44px;
+  padding: 0 14px;
+  font-weight: 650;
+  font-size: var(--cap);
+  line-height: 1.15;
+  white-space: nowrap;
+  --plate: var(--maroon);
+  --key: var(--paper);
+}
+.poster .b::before,
+.poster .b::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+}
+.poster .b::before {
+  background: var(--plate);
+  clip-path: polygon(1% 5%, 99% 0, 100% 94%, 0 100%);
+  transform: translate(4px, 4px);
+  transition: transform 0.12s cubic-bezier(0.2, 0.8, 0.3, 1);
+}
+.poster .b::after {
+  border: 1.5px solid var(--key);
+}
+@media (hover: hover) {
+  .poster .b:not(:disabled):hover::before {
+    transform: translate(2px, 2px);
+  }
+}
+.poster .b:not(:disabled):active::before,
+.poster .b[aria-pressed='true']::before,
+.poster .b[aria-expanded='true']::before {
+  transform: none;
+}
+.poster .b[aria-pressed='true'],
+.poster .b[aria-expanded='true'] {
+  --plate: var(--sun);
+  color: var(--ink);
+}
+.poster .b:disabled::before {
+  opacity: 0;
+}
+.poster .b:disabled::after {
+  border-style: dashed;
+}
+
+/* ---- the near stand: their backs carry the words ---- */
+.poster .band {
+  position: fixed;
+  z-index: 4;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  left: 0;
+  right: 0;
+}
+.poster .say {
+  font-size: var(--say);
+  line-height: 1.29;
+  font-weight: 500;
+  text-wrap: pretty;
+  color: var(--paper);
+}
+.poster .state {
+  font-size: var(--cap);
+  line-height: 1.35;
+  font-weight: 500;
+}
+.poster .state b {
+  display: block;
+  font-size: 17.5px;
+  line-height: 1.2;
+  font-weight: 800;
+}
+.poster .earlier {
+  font-size: 14px;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  text-decoration-thickness: 1.5px;
+  min-height: 44px;
+  padding: 0 6px;
+  margin-left: -6px;
+}
+.poster .slip {
+  position: fixed;
+  z-index: 6;
+  background: var(--sun);
+  color: var(--ink);
+  font-weight: 750;
+  font-size: 17px;
+  padding: 10px 20px 11px;
+  clip-path: polygon(0 9%, 98% 0, 100% 90%, 2% 100%);
+  transition:
+    opacity 0.16s,
+    transform 0.2s;
+  pointer-events: none;
+}
+.poster .slip span {
+  font-weight: 500;
+  margin-left: 10px;
+}
+.poster .slip[data-off] {
+  opacity: 0;
+  transform: translateY(12px);
+}
+.poster .controls {
+  display: flex;
+  gap: 9px;
+  align-items: center;
+}
+.poster .controls .speed.w-only {
+  display: flex;
+}
+.poster .controls .speed .b {
+  min-width: 44px;
+  padding: 0 8px;
+  margin-left: -1.5px;
+}
+.poster .pic {
+  width: 46px;
+  padding: 0 !important;
+  display: inline-grid;
+  place-items: center;
+}
+.poster .pic svg {
+  width: 18px;
+  height: 18px;
+  fill: currentColor;
+}
+.poster .cry {
+  position: fixed;
+  z-index: 5;
+  min-height: 44px;
+  font-weight: 900;
+  letter-spacing: 0.01em;
+  --plate: #b0304e;
+}
+.poster[data-small] .cry {
+  font-size: 14px;
+  padding: 0 7px;
+}
+.poster .cry small {
+  display: block;
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0;
+}
+.poster .cry.wall {
+  --plate: var(--sun);
+  color: var(--ink);
+  --key: var(--ink);
+}
+.poster[data-mode='wide'] .band {
+  grid-template-columns: var(--side) minmax(0, 1fr) auto;
+  align-items: start;
+  padding: 12px 26px 0 0;
+  column-gap: 14px;
+}
+.poster[data-mode='wide'] .state {
+  padding-left: 14px;
+  display: grid;
+  white-space: nowrap;
+}
+.poster[data-mode='wide'] .state .whose {
+  font-size: var(--cap);
+  font-weight: 500;
+}
+.poster[data-mode='wide'] .controls {
+  padding-top: 8px;
+}
+.poster[data-mode='wide'] .m-only {
+  display: none;
+}
+.poster[data-mode='wide'] .linebox {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  column-gap: 18px;
+}
+.poster[data-mode='wide'] .earlier {
+  margin-top: -8px;
+}
+.poster[data-mode='wide'][data-long] {
+  --say: 18px;
+}
+.poster[data-long] .say {
+  line-height: 1.2;
+}
+.poster[data-mode='wide'][data-long] .band {
+  padding-top: 8px;
+}
+.poster[data-mode='tall'],
+.poster[data-mode='short'] {
+  --say: 16px;
+  --cap: 14px;
+}
+.poster[data-mode='tall'] .w-only,
+.poster[data-mode='short'] .w-only {
+  display: none !important;
+}
+.poster .words {
+  display: contents;
+}
+.poster[data-mode='tall'] .band {
+  padding: 0 14px max(10px, env(safe-area-inset-bottom));
+  align-content: space-between;
+}
+.poster[data-mode='tall'] .linebox {
+  align-self: start;
+}
+.poster[data-mode='tall'] .controls,
+.poster[data-mode='short'] .controls {
+  justify-content: space-between;
+  gap: 6px;
+}
+.poster[data-mode='tall'] .controls .b,
+.poster[data-mode='short'] .controls .b {
+  padding: 0 9px;
+}
+.poster[data-mode='tall'] .pic,
+.poster[data-mode='short'] .pic {
+  width: 44px;
+}
+.poster[data-mode='tall'] .state {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  column-gap: 10px;
+  align-items: baseline;
+  white-space: nowrap;
+}
+.poster[data-mode='tall'] .state .tally {
+  font-size: 17px;
+}
+.poster[data-mode='tall'] .state .whose,
+.poster[data-mode='short'] .state .whose {
+  font-size: inherit;
+  font-weight: 500;
+  order: 3;
+  line-height: inherit;
+}
+.poster[data-mode='tall'] .state .mom {
+  justify-self: end;
+  order: 2;
+}
+.poster[data-mode='tall'][data-big] .state {
+  grid-template-columns: 1fr;
+  min-height: 50px;
+  align-content: center;
+  padding-top: 3px;
+}
+.poster[data-mode='tall'][data-big] .state .mom {
+  justify-self: start;
+  order: 4;
+}
+.poster[data-mode='tall'][data-small] .state {
+  line-height: 1.24;
+  padding-top: 7px;
+  row-gap: 9px;
+}
+.poster[data-mode='tall'][data-small] .state .mom {
+  order: 4;
+}
+.poster[data-mode='tall'][data-small] .state .tally {
+  font-size: 14.5px;
+  white-space: pre-line;
+  grid-column: 1/-1;
+  min-height: 44px;
+  line-height: 1.3;
+}
+.poster[data-stage] .state .tally {
+  white-space: nowrap !important;
+  min-height: 0 !important;
+  font-size: 15px !important;
+}
+.poster[data-small][data-stage] .state .tally {
+  font-size: 14px !important;
+  letter-spacing: -0.015em;
+}
+.poster[data-small][data-stage] .state {
+  gap: 4px;
+}
+.poster[data-calling] .cry {
+  visibility: hidden;
+}
+.poster[data-mode='wide'][data-calling] .cry {
+  visibility: visible;
+}
+.poster[data-big] {
+  --say: 21px;
+  --cap: 16px;
+}
+.poster[data-big] .state .tally {
+  font-size: 21px !important;
+}
+.poster[data-mode='short'] {
+  --say: 14px;
+}
+.poster[data-mode='short'] .band {
+  left: auto;
+  top: 0;
+  bottom: 0;
+  padding: 8px 10px 8px 14px;
+  grid-template-rows: auto 1fr auto;
+}
+.poster[data-mode='short'] .state .tally {
+  font-size: 16px;
+  white-space: pre-line;
+  line-height: 1.16;
+  padding-left: 52px;
+  min-height: 45px;
+  align-content: center;
+}
+.poster[data-mode='short'][data-stage] .state .tally {
+  padding: 0;
+}
+.poster[data-mode='short'] .state {
+  line-height: 1.2;
+  display: grid;
+  margin-bottom: 34px;
+  white-space: nowrap;
+}
+.poster[data-mode='short'] .state .mom {
+  order: 4;
+}
+.poster[data-mode='short'][data-vlong] .state {
+  margin-bottom: 0;
+}
+.poster[data-mode='short'][data-vlong] .say {
+  line-height: 1.16;
+}
+.poster[data-mode='short'] .controls {
+  flex-wrap: wrap;
+}
+.poster[data-small] {
+  --say: 14px;
+}
+.poster[data-small] .controls {
+  gap: 5px;
+}
+.poster[data-small] .controls .b {
+  padding: 0 7px;
+}
+
+/* ---- a sheet of paper laid on the quiet half ---- */
+.poster .sheet {
+  position: fixed;
+  z-index: 8;
+  color: var(--ink);
+  --from: -40px, 0;
+  animation: lay 0.24s cubic-bezier(0.2, 0.85, 0.25, 1);
+}
+.poster .sheet[data-from='right'] {
+  --from: 40px, 0;
+}
+.poster .sheet[data-from='bottom'] {
+  --from: 0, 50px;
+}
+.poster .sheet[data-from='top'] {
+  --from: 0, -50px;
+}
+@keyframes lay {
+  from {
+    transform: translate(var(--from));
+    opacity: 0;
+  }
+}
+.poster .sheet > .cut {
+  position: absolute;
+  inset: 0;
+  background: var(--paper) var(--grain);
+  clip-path: polygon(0 0, 100% 0.9%, 98.6% 52%, 99.6% 100%, 0.8% 99.1%, 0 40%);
+}
+.poster .sheet > .in {
+  position: relative;
+  height: calc(100% - 14px);
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding: 26px 34px 24px 30px;
+  scrollbar-width: thin;
+  scrollbar-color: var(--maroon) transparent;
+}
+.poster .sheet h2 {
+  font-weight: 900;
+  font-size: clamp(34px, 4.1vw, 62px);
+  line-height: 0.98;
+  letter-spacing: -0.022em;
+  color: var(--maroon);
+  text-wrap: balance;
+}
+.poster .sheet .sit {
+  font-size: 17px;
+  line-height: 1.35;
+  font-weight: 500;
+  margin-top: 9px;
+}
+.poster .clue {
+  display: grid;
+  grid-template-columns: 52px 1fr;
+  gap: 14px;
+  align-items: center;
+  margin: 17px 0 18px;
+}
+.poster .clue svg {
+  width: 52px;
+}
+.poster .clue p {
+  font-size: 23px;
+  line-height: 1.24;
+  font-weight: 700;
+  text-wrap: pretty;
+}
+.poster .opts {
+  display: grid;
+  gap: 11px;
+  padding: 0 5px 6px 0;
+}
+.poster .o {
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  grid-template-columns: 26px 74px 1fr auto;
+  gap: 13px;
+  align-items: center;
+  text-align: left;
+  width: 100%;
+  min-height: 66px;
+  padding: 9px 14px 9px 14px;
+  --plate: #e9d3a2;
+  --key: var(--ink);
+}
+.poster .o::before,
+.poster .o::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+}
+.poster .o::before {
+  background: var(--plate);
+  transform: translate(5px, 5px);
+  clip-path: polygon(0.4% 4%, 100% 0, 99.4% 96%, 0 100%);
+  transition:
+    transform 0.12s cubic-bezier(0.2, 0.8, 0.3, 1),
+    background 0.12s;
+}
+.poster .o::after {
+  border: 1.5px solid var(--key);
+}
+@media (hover: hover) {
+  .poster .o:not(:disabled):hover::before {
+    transform: translate(2px, 2px);
+    background: var(--sun);
+  }
+}
+.poster .o:not(:disabled):active::before,
+.poster .o[aria-pressed='true']::before {
+  transform: none;
+  background: var(--sun);
+}
+.poster .o:disabled {
+  opacity: 0.62;
+}
+.poster .o:disabled::before {
+  opacity: 0;
+}
+.poster .o:disabled::after {
+  border-style: dashed;
+}
+.poster .o .n svg {
+  height: 27px;
+  display: block;
+  fill: var(--maroon);
+}
+.poster .o .v {
+  width: 74px;
+  height: 50px;
+}
+.poster .o strong {
+  display: block;
+  font-size: 19px;
+  font-weight: 800;
+  line-height: 1.15;
+}
+.poster .o em {
+  display: block;
+  font-style: normal;
+  font-size: 14.5px;
+  line-height: 1.32;
+  font-weight: 450;
+  margin-top: 2px;
+}
+.poster .o .odds {
+  font-weight: 900;
+  font-size: 25px;
+  line-height: 1;
+  text-align: right;
+}
+.poster .o .odds small {
+  display: block;
+  font-size: 13px;
+  font-weight: 500;
+  margin-top: 3px;
+}
+.poster .v .m {
+  fill: var(--maroon);
+}
+.poster .v .y {
+  fill: var(--sun);
+}
+.poster .v .u {
+  fill: #6fa9c2;
+}
+.poster .v .k {
+  fill: var(--ink);
+}
+.poster .v .g {
+  fill: var(--turf);
+}
+.poster .v .l {
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 2;
+}
+.poster .v .d {
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 2.6;
+  stroke-linecap: round;
+  stroke-dasharray: 0.1 6;
+}
+.poster[data-mode='tall'] .sheet > .in {
+  padding: 15px 20px 14px 16px;
+}
+.poster[data-mode='tall'] .sheet h2 {
+  font-size: clamp(28px, 8.8vw, 58px);
+}
+.poster[data-mode='tall'] .sheet .sit {
+  font-size: 15px;
+  margin-top: 4px;
+}
+.poster[data-mode='tall'] .clue {
+  margin: 10px 0 11px;
+  grid-template-columns: 42px 1fr;
+  gap: 11px;
+}
+.poster[data-mode='tall'] .clue svg {
+  width: 42px;
+}
+.poster[data-mode='tall'] .clue p {
+  font-size: 18px;
+}
+.poster[data-mode='tall'] .o {
+  grid-template-columns: 20px 1fr auto;
+  gap: 10px;
+  min-height: 56px;
+  padding: 7px 11px;
+}
+.poster[data-mode='tall'] .o .v {
+  display: none;
+}
+.poster[data-mode='tall'] .o .n svg {
+  height: 21px;
+}
+.poster[data-mode='tall'] .o strong {
+  font-size: 16.5px;
+}
+.poster[data-mode='tall'] .o em {
+  font-size: 14px;
+  line-height: 1.27;
+  margin-top: 1px;
+}
+.poster[data-mode='tall'] .opts {
+  gap: 9px;
+}
+.poster[data-big] .sheet > .in {
+  padding: 26px 34px !important;
+}
+.poster[data-big] .clue p {
+  font-size: 25px !important;
+}
+.poster[data-mode='short'] .sheet > .in {
+  padding: 10px 18px 10px 14px;
+}
+.poster[data-mode='short'] .sheet h2 {
+  font-size: 25px;
+}
+.poster[data-mode='short'] .sheet .sit {
+  font-size: 14px;
+  margin-top: 2px;
+}
+.poster[data-mode='short'] .clue {
+  margin: 6px 0 8px;
+  grid-template-columns: 32px 1fr;
+  gap: 9px;
+}
+.poster[data-mode='short'] .clue svg {
+  width: 32px;
+}
+.poster[data-mode='short'] .clue p {
+  font-size: 15.5px;
+}
+.poster[data-mode='short'] .opts {
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+.poster[data-mode='short'] .o {
+  grid-template-columns: 15px 1fr auto;
+  gap: 8px;
+  padding: 6px 8px;
+  min-height: 50px;
+  align-items: start;
+}
+.poster[data-mode='short'] .o .v {
+  display: none;
+}
+.poster[data-mode='short'] .o .n svg {
+  height: 17px;
+}
+.poster[data-mode='short'] .o strong {
+  font-size: 15px;
+}
+.poster[data-mode='short'] .o em {
+  font-size: 14px;
+  line-height: 1.2;
+}
+.poster[data-mode='short'] .o .odds {
+  font-size: 18px;
+}
+.poster[data-small] .sheet h2 {
+  font-size: 23px;
+}
+.poster[data-small] .clue p {
+  font-size: 15.5px;
+  line-height: 1.2;
+}
+.poster[data-mode='tall'][data-small] .clue {
+  grid-template-columns: 1fr;
+  margin: 6px 0 8px;
+}
+.poster[data-mode='tall'][data-small] .clue svg {
+  display: none;
+}
+.poster[data-mode='tall'][data-small] .sheet > .in {
+  padding: 10px 14px 8px 13px;
+}
+.poster[data-mode='tall'][data-small] .opts {
+  gap: 6px;
+}
+.poster[data-small] .sheet .row .b {
+  padding: 0 10px;
+}
+.poster[data-small] .sheet .row {
+  flex-wrap: nowrap;
+  gap: 8px;
+}
+.poster[data-small] .go small {
+  display: none;
+}
+.poster[data-small] .opts.four {
+  grid-template-columns: 1fr 1fr;
+}
+.poster[data-small] .opts.four .o {
+  grid-template-columns: 1fr;
+  gap: 1px;
+  align-content: start;
+  padding: 6px 8px;
+}
+.poster[data-small] .opts.four .n {
+  position: absolute;
+  right: 7px;
+  top: 7px;
+}
+.poster[data-small] .opts.four .n svg {
+  height: 16px;
+}
+.poster[data-small] .opts.four strong {
+  padding-right: 16px;
+  font-size: 15px;
+}
+.poster[data-small] .opts.four .odds {
+  font-size: 17px;
+  text-align: left;
+}
+.poster[data-small] .opts.four .odds small {
+  display: inline;
+  margin-left: 5px;
+}
+
+/* ---- a call on a phone: the whole field shrinks into a window cut in the paper, and nothing is laid over it ---- */
+.poster[data-stage] .controls {
+  display: none;
+}
+.poster[data-stage] .band {
+  height: auto !important;
+  row-gap: 2px;
+  padding: 7px 14px max(9px, env(safe-area-inset-bottom));
+  grid-template-rows: auto;
+  align-content: start;
+  z-index: 9;
+}
+.poster[data-stage] .state,
+.poster[data-stage][data-small] .state {
+  display: flex !important;
+  gap: 12px;
+  min-height: 0 !important;
+  padding: 0 !important;
+  margin: 0 !important;
+  line-height: 1.3;
+}
+.poster[data-stage] .state .mom {
+  margin-left: auto;
+  order: 4;
+}
+.poster[data-stage='call'] .state .tally,
+.poster[data-stage='kick'] .state .whose {
+  display: none;
+}
+.poster[data-stage] .say {
+  line-height: 1.22;
+}
+.poster[data-stage] .sheet > .cut {
+  clip-path: none;
+  background: none;
+}
+.poster[data-stage] .sheet > .cut::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: var(--paper) var(--grain);
+  clip-path: var(--shape);
+}
+.poster[data-stage] .sheet > .in {
+  position: absolute;
+  inset: 0;
+  height: auto;
+  padding: 0 !important;
+  overflow: visible;
+}
+.poster[data-mode='tall'][data-stage='call'] .words {
+  display: block;
+  position: absolute;
+  right: 0;
+  top: 0;
+  padding: 13px 9px 4px 13px;
+  overflow-y: auto;
+}
+.poster[data-mode='tall'][data-stage='call'] .opts {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  gap: 8px;
+  padding: 9px 17px 13px 12px;
+}
+.poster[data-mode='tall'][data-stage='call'] h2 {
+  font-size: 21.5px;
+  line-height: 1;
+}
+.poster[data-mode='tall'][data-stage='call'] .sit {
+  font-size: 14.5px;
+  line-height: 1.28;
+  margin-top: 7px;
+}
+.poster[data-mode='tall'][data-stage='call'] .clue {
+  display: block;
+  margin: 10px 0 0;
+  padding-top: 9px;
+  border-top: 2px solid var(--ink);
+}
+.poster[data-mode='tall'][data-stage='call'] .clue svg {
+  display: block;
+  width: 34px;
+  margin-bottom: 4px;
+}
+.poster[data-mode='tall'][data-stage='call'] .clue p {
+  font-size: 16px;
+  line-height: 1.2;
+}
+.poster[data-mode='tall'][data-stage='call'] .o {
+  min-height: 50px;
+  padding: 6px 10px;
+}
+.poster[data-mode='tall'][data-stage='call'] .o em {
+  line-height: 1.2;
+}
+.poster[data-stage] .nogap {
+  display: none;
+}
+.poster[data-stage] .o .odds small {
+  font-size: 14px;
+}
+.poster[data-small][data-stage] .band {
+  padding-left: 10px;
+  padding-right: 10px;
+}
+.poster[data-small][data-stage='call'] .words {
+  padding: 9px 9px 3px 10px !important;
+}
+.poster[data-small][data-stage='call'] h2 {
+  font-size: 20px !important;
+}
+.poster[data-small][data-stage='call'] .sit {
+  font-size: 14px !important;
+  line-height: 1.22 !important;
+  margin-top: 4px !important;
+}
+.poster[data-small][data-stage='call'] .clue {
+  margin-top: 6px !important;
+  padding-top: 6px !important;
+}
+.poster[data-small][data-stage='call'] .clue svg {
+  display: none !important;
+}
+.poster[data-small][data-stage='call'] .clue p {
+  font-size: 15px !important;
+}
+.poster[data-small][data-stage='call'] .opts {
+  gap: 6px;
+  padding: 6px 14px 9px 9px;
+}
+.poster[data-small][data-stage='call'] .o {
+  padding: 4px 8px;
+  gap: 8px;
+  min-height: 46px;
+}
+.poster[data-tuck] .band {
+  right: auto;
+  padding: 0 9px 6px 10px;
+  z-index: 9;
+}
+.poster[data-tuck] .band,
+.poster[data-tuck] .say {
+  color: var(--ink);
+}
+.poster[data-tuck] .state {
+  white-space: normal !important;
+  flex-wrap: wrap;
+  gap: 0 10px !important;
+  border-top: 2px solid var(--ink);
+  padding-top: 5px !important;
+}
+.poster[data-tuck] .state .mom {
+  margin: 0 !important;
+}
+.poster[data-small][data-stage='call'] .opts.four .o:last-child:nth-child(odd) {
+  grid-column: 1/-1;
+}
+.poster[data-big][data-stage='call'] .words {
+  padding: 30px 26px 10px 26px;
+}
+.poster[data-big][data-stage='call'] h2 {
+  font-size: 46px;
+}
+.poster[data-big][data-stage='call'] .sit {
+  font-size: 19px;
+}
+.poster[data-big][data-stage='call'] .clue {
+  margin-top: 22px;
+  padding-top: 20px;
+}
+.poster[data-big][data-stage='call'] .clue svg {
+  width: 60px;
+  margin-bottom: 10px;
+}
+.poster[data-big][data-stage='call'] .opts {
+  padding: 16px 32px 24px 26px;
+  gap: 12px;
+}
+.poster[data-big][data-stage='call'] .o em {
+  font-size: 17px;
+}
+.poster[data-big][data-stage='call'] .o strong {
+  font-size: 20px;
+}
+.poster[data-big][data-stage='call'] .o {
+  min-height: 66px;
+  padding: 10px 16px;
+}
+.poster[data-mode='tall'][data-stage='kick'] .sheet > .in {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  column-gap: 14px;
+  align-items: start;
+  padding: 12px 18px 14px 14px !important;
+}
+.poster[data-mode='tall'][data-stage='kick'] h2 {
+  font-size: 25px;
+  grid-column: 1;
+}
+.poster[data-mode='tall'][data-stage='kick'] .sit {
+  grid-column: 1;
+  margin-top: 3px;
+  font-size: 14.5px;
+}
+.poster[data-mode='tall'][data-stage='kick'] .boot {
+  grid-column: 2;
+  grid-row: 1/3;
+  margin: 0;
+  display: block;
+  max-width: 104px;
+}
+.poster[data-mode='tall'][data-stage='kick'] .boot b {
+  display: block;
+  font-size: 40px;
+}
+.poster[data-mode='tall'][data-stage='kick'] .boot span {
+  display: block;
+  font-size: 14px;
+  line-height: 1.2;
+  margin-top: 3px;
+}
+.poster[data-stage='kick'] .boot br {
+  display: none;
+}
+.poster[data-mode='tall'][data-stage='kick'] .row {
+  grid-column: 1/-1;
+  flex-wrap: nowrap;
+  margin-top: 11px;
+}
+.poster[data-mode='tall'][data-stage='kick'] .row .b {
+  flex: 1;
+  padding: 0 8px;
+}
+.poster[data-small][data-stage='kick'] h2 {
+  font-size: 20px !important;
+}
+.poster[data-small][data-stage='kick'] .boot {
+  max-width: 104px !important;
+}
+.poster[data-small][data-stage='kick'] .sheet > .in {
+  column-gap: 6px !important;
+  padding-right: 14px !important;
+}
+.poster[data-big][data-stage='kick'] .sheet > .in {
+  padding: 24px 34px 28px 28px !important;
+}
+.poster[data-big][data-stage='kick'] h2 {
+  font-size: 42px;
+}
+.poster[data-big][data-stage='kick'] .sit,
+.poster[data-big][data-stage='kick'] .boot span {
+  font-size: 18px;
+}
+.poster[data-big][data-stage='kick'] .boot {
+  max-width: 150px;
+}
+.poster[data-big][data-stage='kick'] .boot b {
+  font-size: 64px;
+}
+.poster[data-mode='short'][data-stage] .band {
+  left: 0;
+  right: auto;
+  bottom: auto;
+  padding: 5px 12px 4px 60px;
+}
+.poster[data-mode='short'][data-stage] .sheet > .in {
+  overflow-y: auto;
+  padding: 12px 18px 10px 16px !important;
+}
+
+.poster[data-mode='short'][data-stage='call'] .o:last-child:nth-child(odd) {
+  grid-column: 1/-1;
+}
+.poster[data-mode='short'][data-stage='kick'] .row .b {
+  flex: 1 1 100%;
+}
+
+.poster .go {
+  --plate: var(--sun);
+  --key: var(--ink);
+  color: var(--ink);
+  font-size: 18px;
+  font-weight: 800;
+  min-height: 54px;
+  padding: 0 22px;
+}
+.poster .alt {
+  --plate: #e9d3a2;
+  --key: var(--ink);
+  color: var(--ink);
+  font-size: 16px;
+  min-height: 54px;
+}
+.poster .go small {
+  font-size: 14px;
+  font-weight: 550;
+  margin-left: 9px;
+}
+.poster .row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px;
+  margin-top: 20px;
+}
+.poster .boot {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  margin-top: 14px;
+}
+.poster .boot b {
+  font-size: 58px;
+  font-weight: 900;
+  line-height: 0.9;
+  letter-spacing: -0.03em;
+}
+.poster .boot span {
+  font-size: 16px;
+  line-height: 1.3;
+  font-weight: 500;
+}
+.poster .desk {
+  display: grid;
+  gap: 13px;
+  margin-top: 17px;
+  padding: 0;
+  list-style: none;
+}
+.poster .desk p {
+  font-size: 16.5px;
+  line-height: 1.38;
+  font-weight: 450;
+  text-wrap: pretty;
+}
+.poster .desk b {
+  display: block;
+  font-size: 14px;
+  font-weight: 750;
+  color: var(--maroon);
+}
+.poster[data-mode='tall'] .desk p,
+.poster[data-mode='short'] .desk p {
+  font-size: 15.5px;
+}
+.poster[data-mode='short'] .row,
+.poster[data-mode='tall'] .row {
+  margin-top: 12px;
+  gap: 11px;
+}
+.poster[data-mode='tall'] .go,
+.poster[data-mode='tall'] .alt,
+.poster[data-mode='short'] .go,
+.poster[data-mode='short'] .alt {
+  min-height: 48px;
+  font-size: 16px;
+  padding: 0 16px;
+}
+.poster[data-mode='short'] .boot,
+.poster[data-mode='tall'] .boot {
+  margin-top: 8px;
+}
+.poster[data-mode='short'] .boot b,
+.poster[data-mode='tall'] .boot b {
+  font-size: 42px;
+}
+
+/* the box */
+.poster .head {
+  display: flex;
+  justify-content: space-between;
+  align-items: start;
+  gap: 14px;
+}
+.poster .tabs {
+  display: flex;
+  gap: 12px;
+  margin: 14px 0 4px;
+}
+.poster .sheet .b {
+  --plate: #e9d3a2;
+  --key: var(--ink);
+}
+.poster .sheet .b[aria-pressed='true'],
+.poster .sheet .go {
+  --plate: var(--sun);
+}
+.poster .box h3 span {
+  font-weight: 500;
+  font-size: 14.5px;
+}
+.poster .box h3 {
+  font-size: 17px;
+  font-weight: 800;
+  margin: 17px 0 8px;
+  color: var(--ink);
+}
+.poster .seg {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 9px;
+  padding-right: 4px;
+}
+.poster .seg .b {
+  white-space: normal;
+  padding: 7px 8px;
+  text-align: left;
+  font-size: 15.5px;
+  font-weight: 750;
+}
+.poster .seg small {
+  display: block;
+  font-size: 13.5px;
+  font-weight: 500;
+  line-height: 1.2;
+  margin-top: 2px;
+}
+.poster .why {
+  font-size: 14.5px;
+  line-height: 1.35;
+  margin-top: 9px;
+  font-weight: 450;
+  min-height: 2.7em;
+}
+.poster .men {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px 10px;
+  padding: 2px 5px 6px 0;
+  list-style: none;
+}
+.poster .men .b {
+  width: 100%;
+  display: grid;
+  grid-template-columns: 23px 1fr auto;
+  gap: 4px;
+  align-items: center;
+  text-align: left;
+  padding: 4px 9px;
+  font-size: 15px;
+  font-weight: 650;
+  overflow: visible;
+}
+.poster .men .b i {
+  font-style: normal;
+  font-weight: 900;
+  color: var(--maroon);
+}
+.poster .men .b u {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  height: 5px;
+  background: var(--maroon);
+  text-decoration: none;
+}
+.poster .men .b s {
+  text-decoration: none;
+  font-size: 14px;
+  font-weight: 600;
+}
+.poster .note {
+  font-size: 15px;
+  line-height: 1.35;
+  font-weight: 500;
+  margin: 11px 0 9px;
+}
+.poster[data-mode='tall'] .seg .b,
+.poster[data-mode='short'] .seg .b {
+  font-size: 14.5px;
+  padding: 5px 7px;
+}
+.poster[data-mode='tall'] .seg small,
+.poster[data-mode='short'] .seg small {
+  font-size: 14px;
+}
+.poster[data-mode='tall'] .box h3,
+.poster[data-mode='short'] .box h3 {
+  margin: 11px 0 6px;
+  font-size: 15.5px;
+}
+.poster[data-mode='tall'] .men .b {
+  font-size: 14px;
+  padding: 4px 7px;
+}
+.poster[data-small] .seg4 {
+  grid-template-columns: 1fr 1fr;
+}
+.poster .feed {
+  list-style: none;
+  padding: 0;
+  margin-top: 14px;
+  display: grid;
+  gap: 10px;
+}
+.poster .feed li {
+  display: grid;
+  grid-template-columns: 34px 1fr;
+  gap: 8px;
+  font-size: 15.5px;
+  line-height: 1.36;
+}
+.poster .feed li b {
+  font-weight: 850;
+  color: var(--maroon);
+}
+@media (prefers-reduced-motion: reduce) {
+  .poster .sheet {
+    animation: none;
+  }
+  .poster .b::before,
+.poster .o::before,
+.poster .slip {
+    transition: none;
+  }
+}
+/* ---- what the real match adds to the poster ---- */
+.poster .front {
+  pointer-events: none;
+}
+.poster .corner {
+  max-width: var(--edge, 150px);
+  text-wrap: balance;
+}
+.poster .corner b {
+  display: block;
+  font-weight: 800;
+}
+.poster .slip {
+  max-width: min(440px, calc(100vw - 28px));
+}
+.poster .slip:empty {
+  display: none;
+}
+.poster .tip {
+  margin: 0 0 16px;
+  padding-left: 13px;
+  border-left: 4px solid var(--sun);
+  font-size: 15.5px;
+  line-height: 1.35;
+  font-weight: 500;
+}
+.poster .switch {
+  display: grid;
+  grid-template-columns: 26px 1fr;
+  gap: 11px;
+  align-items: center;
+  min-height: 44px;
+  font-size: 15.5px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.poster .switch input {
+  appearance: none;
+  width: 26px;
+  height: 26px;
+  margin: 0;
+  border: 1.5px solid var(--ink);
+  background: var(--plain);
+  cursor: pointer;
+}
+.poster .switch input:checked {
+  background: var(--maroon);
+  box-shadow: inset 0 0 0 5px var(--sun);
+}
+.poster .switches {
+  margin-top: 14px;
+  padding-top: 8px;
+  border-top: 2px solid var(--ink);
+}
+.poster .feed li.loud span {
+  font-weight: 750;
+}
+.poster .feed li i {
+  font-style: normal;
+  font-weight: 800;
+}
+.poster .broke {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: 30px 30px 180px;
+  text-align: center;
+  font-size: 22px;
+  font-weight: 700;
+}
+/* The numbers and who's on, set on the same paper. */
+.poster .live-stats-panel,
+.poster .active-team-panel,
+.poster .active-team {
+  background: none;
+  border: 0;
+  box-shadow: none;
+  padding: 0;
+  margin: 14px 0 0;
+}
+.poster .live-stat-row {
+  border-color: rgba(43, 20, 32, 0.3);
+  padding: 5px 0;
+  font-size: 17px;
+}
+.poster .live-stats-head h3,
+.poster .live-stats-head .ls-team,
+.poster .active-team-panel h3,
+.poster .active-team-name {
+  color: var(--ink);
+  font-size: 16px;
+  font-weight: 800;
+}
+.poster .live-stat-row .ls-title,
+.poster .bench-count,
+.poster .subs-log,
+.poster .subs-log-row .m,
+.poster .subs-log-row .reason {
+  color: var(--ink);
+  font-size: 14.5px;
+  font-style: normal;
+}
+.poster .live-stat-row .ls-q,
+.poster .onfield-list .jersey {
+  color: var(--maroon);
+  font-weight: 850;
+}
+.poster .live-stat-row .ls-n,
+.poster .active-team.nsw .onfield-list .jersey {
+  color: var(--navy);
+  font-weight: 850;
+}
+.poster .active-team.compact .onfield-list {
+  opacity: 1;
+}
+.poster .onfield-list li {
+  font-size: 15px;
+}
+.poster .subs-log {
+  border-color: rgba(43, 20, 32, 0.4);
+}
+.poster .badge {
+  background: var(--sun);
+  color: var(--ink);
+  border-radius: 0;
+  font-size: 13.5px;
+  text-transform: none;
+  letter-spacing: 0;
+}
+
+.poster .seg2 {
+  grid-template-columns: 1fr 1fr;
+  margin-top: 14px;
+}
+.poster .seg4 {
+  grid-template-columns: repeat(4, 1fr);
+}
+.poster[data-small] .seg4 {
+  grid-template-columns: 1fr 1fr;
+}
+.poster .sit .whole {
+  white-space: nowrap;
+}
+.poster .nogap {
+  height: 18px;
+}
+
+.poster .tally i {
+  font-style: normal;
+  white-space: pre;
+}
+.poster:is([data-small], [data-mode='short']):not([data-stage]) .tally span {
+  display: block;
+}
+.poster:is([data-small], [data-mode='short']):not([data-stage]) .tally i {
+  display: none;
+}
+
+.poster .slip.bill {
+  padding: 6px 16px 8px 14px;
+  font-size: 14px;
+  line-height: 1.25;
+}
+/* The odd call runs to a paragraph. It gets smaller type, not less of it. */
+.poster[data-mode='wide'][data-vlong] {
+  --say: 16px;
+}
+.poster[data-mode='tall'][data-vlong] .say {
+  font-size: calc(var(--say) - 1px);
+  line-height: 1.17;
+}
+
+.poster[data-small] .slip {
+  padding: 7px 14px 8px 12px;
+  font-size: 14px;
+  line-height: 1.25;
+}
+.poster[data-small][data-vlong] .state {
+  row-gap: 1px;
+}
+.poster[data-small] .tabs {
+  gap: 7px;
+}
+.poster[data-small] .tabs .b {
+  padding: 0 8px;
+}
+.poster[data-mode='short'] .controls {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+.poster[data-mode='short'] .controls .b {
+  width: 100%;
+  padding: 0;
+  text-align: center;
+}
+.poster[data-mode='short'] .controls .go {
+  grid-column: 1 / 4;
+}
+.poster[data-mode='short'][data-stage] .controls {
+  display: none;
+}
+
+/* ---- a smaller laptop ---- */
+@media (max-width: 1400px) {
+  .poster[data-mode='wide'] {
+    --say: 18px;
+  }
+  .poster[data-mode='wide'][data-long] {
+    --say: 16px;
+  }
+  .poster[data-mode='wide'][data-vlong] {
+    --say: 15px;
+  }
+  .poster[data-mode='wide'] .band {
+    grid-template-columns: 238px minmax(0, 1fr) auto;
+    padding-right: 20px;
+  }
+  .poster[data-mode='wide'] .linebox {
+    column-gap: 10px;
+  }
+  .poster[data-mode='wide'] .controls {
+    gap: 7px;
+  }
+  .poster[data-mode='wide'] .controls .b:not(.pic) {
+    padding: 0 10px;
+  }
+}
+@media (max-height: 790px) {
+  .poster[data-mode='wide'] .sheet.call > .in {
+    padding-top: 16px;
+    padding-bottom: 8px;
+  }
+  .poster[data-mode='wide'] .sheet.call h2 {
+    font-size: 38px;
+  }
+  .poster[data-mode='wide'] .sheet.call .o {
+    min-height: 58px;
+    padding-top: 5px;
+    padding-bottom: 5px;
+  }
+  .poster[data-mode='wide'] .sheet.call .o em {
+    font-size: 15px;
+    line-height: 1.2;
+  }
+}
+
+/* ---- the smallest phones, held sideways ---- */
+@media (max-width: 640px) {
+  .poster[data-mode='short'] {
+    --say: 13.5px;
+  }
+  .poster[data-mode='short'] .state .tally {
+    font-size: 14px;
+  }
+  .poster[data-mode='short'] .cry {
+    font-size: 13px;
+    padding: 0 4px;
+  }
+  .poster[data-mode='short'] .controls .b {
+    font-size: 14px;
+  }
+  .poster[data-mode='short'][data-long] .state {
+    margin-bottom: 0;
+  }
+  .poster[data-mode='short'][data-vlong] {
+    --say: 13px;
+  }
+  .poster[data-mode='short'][data-stage] .state .mom {
+    display: none;
+  }
+  .poster[data-mode='short'][data-stage] .sheet > .in {
+    padding: 8px 12px 6px 14px !important;
+  }
+  .poster[data-mode='short'][data-stage='call'] .o {
+    padding-top: 4px;
+    padding-bottom: 4px;
+  }
+  .poster[data-mode='short'][data-stage='call'] .o strong {
+    font-size: 15px;
+    line-height: 1.1;
+  }
+  .poster[data-mode='short'][data-stage='call'] .o em {
+    font-size: 13px;
+    line-height: 1.14;
+  }
+  .poster[data-mode='short'][data-vlong] .state .mom {
+    display: none;
+  }
+  .poster[data-mode='short'][data-stage='call'] h2 {
+    font-size: 21px;
+  }
+}
+@media (max-width: 1400px) {
+  .poster[data-mode='wide'] .state b {
+    font-size: 16px;
+  }
+}
+.poster[data-mode='tall']:not([data-big], [data-small]) .slip:not(.bill) {
+  padding: 9px 16px 10px 14px;
+  font-size: 15px;
+  white-space: nowrap;
+}
+.poster[data-mode='tall'] .slip span {
+  margin-left: 6px;
+}
+
+/* A browser that won't draw: the match as a page of words, one thing under another. */
+.poster:has(> .broke) {
+  display: grid;
+  align-content: start;
+  justify-items: start;
+  gap: 18px;
+  padding: 20px;
+  overflow: auto;
+}
+.poster:has(> .broke) > canvas,
+.poster:has(> .broke) > .slip {
+  display: none;
+}
+.poster:has(> .broke) > :is(.broke, .brand, .corner, .band, .cry, .sheet) {
+  position: relative;
+  inset: auto;
+  padding-block: 0;
+  max-width: min(100%, 640px);
+}
+.poster:has(> .broke) > .corner {
+  text-align: left;
+}
+.poster:has(> .broke) > .band {
+  gap: 12px;
+}
+.poster:has(> .broke) > .cry {
+  padding: 0 18px;
+}
+.poster:has(> .broke) > .sheet {
+  order: -1;
+  width: 100%;
+  background: var(--paper);
+}
+.poster:has(> .broke) .controls {
+  flex-wrap: wrap;
+}

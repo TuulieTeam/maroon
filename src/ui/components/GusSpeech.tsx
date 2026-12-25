@@ -9,7 +9,7 @@ interface GusSpeechProps {
 export function GusSpeech({ speech }: GusSpeechProps) {
   return (
     <section className="gus-speech" aria-label="Pre-game address">
-      <div className="gus-eyebrow">The Address · Phil “Gus” Gould</div>
+      <div className="gus-eyebrow">The address, by Phil “Gus” Gould</div>
       <h2 className="gus-title">{speech.title}</h2>
       <div className="gus-body">
         {speech.lines.map((line, i) => (

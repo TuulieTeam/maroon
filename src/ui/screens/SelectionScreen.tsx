@@ -63,7 +63,8 @@ export function SelectionScreen({
   return (
     <TeamSheet
       title={gameLabel}
-      place={`${venue.stadium} · ${stakesLabel}`}
+      place={venue.stadium}
+      stage={stakesLabel}
       venue={venue}
       wet={wet}
       opening={opening}
@@ -75,7 +76,7 @@ export function SelectionScreen({
             <div>
               <div className="sheet-hard" role="group" aria-label="Difficulty">
                 {DIFFICULTIES.map((d) => (
-                  <button key={d} type="button" aria-pressed={difficulty === d} onClick={() => onSetDifficulty(d)}>
+                  <button key={d} type="button" className="btn" aria-pressed={difficulty === d} onClick={() => onSetDifficulty(d)}>
                     {DIFFICULTY_META[d].label}
                   </button>
                 ))}
@@ -94,7 +95,7 @@ export function SelectionScreen({
               ))}
             </ul>
           )}
-          {onPlayDaily && <button type="button" className="btn-ghost" onClick={onPlayDaily}>Play today’s Daily instead</button>}
+          {onPlayDaily && <button type="button" className="btn" onClick={onPlayDaily}>Play today’s Daily instead</button>}
         </div>
       }
       squad={squad}
@@ -106,7 +107,7 @@ export function SelectionScreen({
       book={book}
       initialLineup={initialLineup}
       initialKickerId={initialKickerId}
-      lockLabel="LOCK IN"
+      lockLabel="Lock in"
       backLabel="Menu"
       onBack={onMenu}
       onKickOff={onKickOff}

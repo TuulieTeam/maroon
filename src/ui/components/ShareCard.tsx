@@ -41,12 +41,12 @@ export function ShareCard({ text, label = 'Share the result' }: ShareCardProps) 
       <pre className="share-card-text">{text}</pre>
       <div className="share-card-buttons">
         {'share' in navigator && (
-          <button className="btn-primary" onClick={send}>
+          <button className="btn go" onClick={send}>
             Send it
           </button>
         )}
-        <button className="btn-ghost share-card-copy" onClick={copy}>
-          {copied ? 'Copied ✓' : 'Copy it'}
+        <button className="btn share-card-copy" onClick={copy}>
+          {copied ? 'Copied' : 'Copy it'}
         </button>
       </div>
       <textarea ref={areaRef} className="share-card-fallback" readOnly value={text} aria-hidden tabIndex={-1} />

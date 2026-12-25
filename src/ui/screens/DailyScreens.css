@@ -9,8 +9,6 @@
 .duel-table {
   width: 100%;
   border-collapse: collapse;
-  background: var(--surface);
-  border: 1px solid var(--surface-line);
   font-size: var(--fs-read);
   text-align: center;
 }
@@ -18,13 +16,13 @@
 .duel-table th,
 .duel-table td {
   padding: 8px 10px;
-  border-bottom: 1px solid var(--surface-line);
-  font-weight: 400;
+  border-bottom: 1px solid var(--line);
+  font-weight: 700;
   overflow-wrap: anywhere;
 }
 
 .duel-table thead th {
-  color: var(--gold);
+  color: var(--accent);
   font-size: var(--fs-heading);
 }
 
@@ -45,8 +43,8 @@
 .duel-name input {
   min-height: 46px;
   padding: 6px 12px;
-  background: var(--surface-2);
-  border: 1px solid var(--surface-line);
+  background: var(--tint);
+  border: 1px solid var(--line);
   color: var(--text);
   font: inherit;
   font-size: var(--fs-read);

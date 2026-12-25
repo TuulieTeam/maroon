@@ -16,6 +16,9 @@ export function spotName(position: Position): string {
   if (position.startsWith('INT')) return 'Bench'
   if (position === 'PL' || position === 'PR') return 'Prop'
   if (position === 'SRL' || position === 'SRR') return 'Second row'
+  // It says left or right by where it's standing.
+  if (position === 'CL' || position === 'CR') return 'Centre'
+  if (position === 'WL' || position === 'WR') return 'Wing'
   return POSITION_META[position].label
 }
 

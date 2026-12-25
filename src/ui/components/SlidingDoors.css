@@ -1,16 +1,11 @@
 .doors {
   width: 100%;
-  max-width: var(--content-narrow);
-  margin: 0 auto 16px;
-  padding: 14px 16px;
-  background: var(--surface);
-  border: 1px solid var(--surface-line);
   text-align: left;
 }
 
 .doors h2 {
   margin: 0;
-  color: var(--gold);
+  color: var(--accent);
   font-size: var(--fs-heading);
 }
 
@@ -31,7 +26,7 @@
   grid-template-columns: 44px 1fr;
   gap: 8px;
   padding: 10px 0;
-  border-top: 1px solid var(--surface-line);
+  border-top: 1px solid var(--line);
 }
 
 .doors p {
@@ -51,7 +46,7 @@
 }
 
 .bad .doors-worth {
-  color: #ff8a78;
+  color: var(--bad);
 }
 
 .doors-tally {
