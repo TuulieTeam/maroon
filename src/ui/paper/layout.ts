@@ -49,6 +49,9 @@ export interface Layout {
   toads: number
 }
 
+/** Narrower than this, a desk hasn't the width for the words and the buttons side by side. `paper.css` stacks them at the same width. */
+export const STACK = 1280
+
 export const LONG = 116
 export const ACROSS = 68
 
@@ -74,7 +77,7 @@ export function layPoster(W: number, H: number, line: number): Layout {
     const heads = 34
     const room = clamp(W * 0.1, 104, 190)
     let top = 62
-    let band = 108
+    let band = W < STACK ? 142 : 108
     l.s = Math.min((H - top - band - heads - edge * 2) / ACROSS, (W - room * 2) / LONG)
     const spare = H - top - band - heads - edge * 2 - l.s * ACROSS
     top += spare * 0.55

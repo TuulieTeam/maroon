@@ -1555,6 +1555,44 @@
     padding: 0 10px;
   }
 }
+/* ---- a tablet on its side, or half a desk (STACK in layout.ts): the words get a row to themselves ---- */
+@media (max-width: 1279px) {
+  .poster[data-mode='wide'] .band,
+  .poster[data-mode='wide'][data-long] .band {
+    grid-template-columns: auto minmax(0, 1fr);
+    grid-template-rows: 66px auto;
+    padding: 9px 20px 0 0;
+    column-gap: 24px;
+  }
+  .poster[data-mode='wide'] .controls {
+    grid-column: 1 / -1;
+    padding: 0 0 0 14px;
+  }
+  .poster[data-mode='wide'] .earlier {
+    margin-top: 0;
+  }
+}
+@media (max-width: 859px) {
+  .poster[data-mode='wide'] .band,
+  .poster[data-mode='wide'][data-long] .band {
+    grid-template-rows: 78px auto;
+  }
+  .poster[data-mode='wide'] .controls .w-only {
+    display: none;
+  }
+  .poster[data-mode='wide'] .controls .m-only {
+    display: inline-block;
+  }
+  .poster[data-mode='wide'] .earlier {
+    display: none;
+  }
+  .poster[data-mode='wide'][data-long] {
+    --say: 14px;
+  }
+  .poster[data-mode='wide'][data-long] .say {
+    line-height: 1.17;
+  }
+}
 @media (max-height: 790px) {
   .poster[data-mode='wide'] .sheet.call > .in {
     padding-top: 16px;
@@ -1571,6 +1609,35 @@
   .poster[data-mode='wide'] .sheet.call .o em {
     font-size: 15px;
     line-height: 1.2;
+  }
+}
+
+/* ---- a very short window ---- */
+@media (max-height: 640px) and (max-width: 1279px) {
+  .poster[data-mode='wide'] .sheet.call > .in {
+    padding: 12px 24px 6px 22px;
+  }
+  .poster[data-mode='wide'] .sheet.call h2 {
+    font-size: 30px;
+  }
+  .poster[data-mode='wide'] .sheet.call .sit {
+    font-size: 15px;
+  }
+  .poster[data-mode='wide'] .sheet.call .clue {
+    margin: 9px 0 10px;
+  }
+  .poster[data-mode='wide'] .sheet.call .clue p {
+    font-size: 18px;
+  }
+  .poster[data-mode='wide'] .sheet.call .opts {
+    gap: 8px;
+  }
+  .poster[data-mode='wide'] .sheet.call .o {
+    grid-template-columns: 26px 1fr auto;
+    min-height: 50px;
+  }
+  .poster[data-mode='wide'] .sheet.call .o .v {
+    display: none;
   }
 }
 
