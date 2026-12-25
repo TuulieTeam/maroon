@@ -1,6 +1,6 @@
 # Maroon
 
-Single-player, browser-based State of Origin coaching game. You pick Queensland's 19-man team sheet (+ 2 reserves), set a game plan, then **coach the match live from the box**: play ticks along on a pixel pitch and in the commentary, and stops for the big calls. Unapologetically Maroon. Runs locally; pushing to `main` publishes it to GitHub Pages.
+Single-player, browser-based State of Origin coaching game. You pick Queensland's 19-man team sheet (+ 2 reserves), set a game plan, then **coach the match live from the box**: play ticks along on one flat field you see all of, and in the commentary, and stops for the big calls. Unapologetically Maroon. Runs locally; pushing to `main` publishes it to GitHub Pages.
 
 ## Stack
 
@@ -35,7 +35,7 @@ The causal spine: selection → player attributes → channel matchups (LEFT/MID
 - `Decision.read` is the clue shown to the player and `Decision.on` is the right answer to it. Clues use their own dice (`eyes` in `simulate.ts`), so they never disturb the match. Option descriptions must not give the answer away.
 - Tuning lives in `COACHING` in `src/engine/coaching.ts`. Reading every moment right is worth about 16 points of win rate over leaving it to the assistant; always reading them wrong costs about 8 (400 matches each, give or take 3).
 - **Shots at goal** are a `DECISION` of kind `STRIKE`, answered `KICKER`, `IN`, `POST` or `WIDE`. That only changes the odds against the one dice roll the kick always had. The swing and the size of the window live in `src/match/kicking.ts`: ordinary timing should land about as often as the kicker would.
-- **One man to beat** is a `DECISION` of kind `AWAY`, at either end, about three times a match (`COACHING.away`). The break's one dice roll is already made; the call only moves the odds it's read against. Left alone it's `PLAY_ON` and the odds don't move. Its clues use their own dice (`glance`), because the `eyes` ones settle last-tackle kicks even with nobody coaching. `PitchView` places the last man to match the clue.
+- **One man to beat** is a `DECISION` of kind `AWAY`, at either end, about three times a match (`COACHING.away`). The break's one dice roll is already made; the call only moves the odds it's read against. Left alone it's `PLAY_ON` and the odds don't move. Its clues use their own dice (`glance`), because the `eyes` ones settle last-tackle kicks even with nobody coaching. `ground/play.ts` places the last man to match the clue.
 - **QUEENSLANDER!** is a `RALLY` call, once a match (`COACHING.rally`). With their backs to the wall it's worth about 1.4 points over the next quarter-hour. Called while on top it's worth next to nothing. Keep that gap: when to call it is the whole decision.
 - **Wet nights** are `setup.wet`, set from the match seed and ground by `src/match/weather.ts` (about one in eight at Suncorp, nearly one in four away) and shown before you pick. All the effects are in `WET` in `coaching.ts`. They only move odds, never how many dice are rolled. Over 400 matches each: throwing it around drops from 42% wins to 33%, safe hands goes from 43% to 46%, balanced doesn't move. Scenarios are always dry.
 - "Straight to kick-off" names a side and skips the build-up. First-time tips (`src/ui/tips.ts`) are said once per kind of call and never again.
@@ -45,6 +45,18 @@ The causal spine: selection → player attributes → channel matchups (LEFT/MID
 - One-off matches (Daily, challenge links, scenarios) set `series.oneOff` so the commentary never mentions a series.
 
 Any change to match results can break the pinned scenarios in `src/scenarios`. Their tests will say which; find new pins rather than loosening the check.
+
+## The look: Cut paper
+
+The whole game is one printed poster: flat cut shapes, a warm short palette, Besley for the words. The direction is `design/flat-field/CONTRACT.md`; read it before drawing anything. **No 3D and no moving camera.** The whole field stays on screen, from above, all match. That was the owner's call after a 3D version was built and turned down.
+
+- **It only reads.** `ui/ground/play.ts` turns an event into where everyone stands. It knows nothing the event doesn't say, so it can't disagree with the commentary, and nothing it does reaches the engine.
+- **The match** is `ui/paper/Poster.ts`, drawn on two canvases with ordinary HTML for the words and controls. The live screen never scrolls; anything that isn't the score, one line of commentary or a call goes in the box (B).
+- **Every other screen** sits on `ui/paper/Backdrop.ts`. A screen calls `useBackdrop(venue, wet, show, viewRef)`: `show` says what's in the picture and `viewRef` marks where the picture goes. Words and buttons go on the dark band under it. Long reading (the off-season, This Day in Origin) uses `components/Page.tsx`.
+- **Colours** are in `ui/paper/ink.ts`, `ui/paper/paper.css` and `styles/theme.css`. Tokens are for the dark by default, and `.paper` turns them over for a cream sheet. Gold floods the ground for a Queensland try or a win and nothing else. Suncorp never celebrates the Blues.
+- **Naming the side** is `components/TeamSheet.tsx`, shared by the series, the Daily, duels and scenarios. The spots are ordinary buttons in a CSS grid and the men are drawn wherever the buttons are, so change the layout in the CSS and the picture follows. `useSquadSelection` still owns the rules. It fits the window and only the drawer scrolls. Three men go by what Queensland calls them (`squad.ts`), and every other name has to fit its spot at 320px.
+- **Either side of a match** is `components/Scene.tsx`: the build-up, all four results (through `ResultScene.tsx`) and the series page. The picture says what matters, one line says the rest, and everything to read is in a tab. Only the open panel scrolls, and only downwards.
+- **Always a way out.** If the browser won't draw, every screen still plays in words; `.poster:has(> .broke)` is the match that way. Reduced motion holds the men still.
 
 ## Conventions
 

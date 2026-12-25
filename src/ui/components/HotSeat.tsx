@@ -8,10 +8,10 @@ export function HotSeat({ pressure, coachName = 'Billy Slater' }: { pressure: nu
   return (
     <section className={`hot-seat band-${band}`} aria-label="Coach pressure">
       <div className="hot-seat-head">
-        <span className="hot-seat-title">🔥 The Hot Seat · {coachName}</span>
+        <span className="hot-seat-title">The hot seat: {coachName}</span>
         <span className="hot-seat-band">{meta.label}</span>
       </div>
-      <div className="hot-seat-track" role="img" aria-label={`Pressure ${pressure} of 100 — ${meta.label}`}>
+      <div className="hot-seat-track" role="img" aria-label={`Pressure ${pressure} of 100, ${meta.label}`}>
         <div className="hot-seat-fill" style={{ width: `${pressure}%` }} />
       </div>
       <p className="hot-seat-blurb">{meta.blurb}</p>

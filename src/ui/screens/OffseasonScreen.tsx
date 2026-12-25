@@ -1,12 +1,15 @@
 import type { BoardOutcome } from '../../coach'
+import type { Venue } from '../../engine'
 import type { OffseasonReport } from '../../dynasty'
 import type { Book } from '../../legends'
 import { recordLine, statues } from '../../legends'
+import { Page } from '../components/Page'
 import { Statue } from '../components/Statues'
-import { Wordmark } from '../components/Wordmark'
 import './OffseasonScreen.css'
 
 interface OffseasonScreenProps {
+  venue: Venue
+  wet: boolean
   report: OffseasonReport
   /** The board's annual review — a survival line, or the sacking and the succession. */
   board?: BoardOutcome | null
@@ -20,25 +23,25 @@ interface OffseasonScreenProps {
  * the men who bow out get their farewell, the summer's movers get a line, and the era gets
  * its scoreboard before the next campaign opens.
  */
-export function OffseasonScreen({ report, board, book, onContinue }: OffseasonScreenProps) {
+export function OffseasonScreen({ venue, wet, report, board, book, onContinue }: OffseasonScreenProps) {
   return (
-    <div className="app-shell offseason-screen">
-      <Wordmark sub="Off-season" />
+    <Page venue={venue} wet={wet}>
+      <div className="offseason-screen">
       <header className="offseason-header">
         <p className="offseason-kicker">The {report.endedYear} season is in the books</p>
-        <h1 className="offseason-title">THE OFF-SEASON</h1>
+        <h1 className="offseason-title">The off-season</h1>
         <p className="offseason-era">{report.eraLine}</p>
       </header>
 
       {board && (
         <section className={`board-verdict ${board.sacked ? 'sacked' : ''}`} aria-label="Board review">
-          <div className="board-verdict-label">{board.sacked ? '⚫ THE BOARD HAS ACTED' : 'The board meets'}</div>
+          <div className="board-verdict-label">{board.sacked ? 'The board has acted' : 'The board meets'}</div>
           <p className="board-verdict-line">{board.statement}</p>
           {board.sacked && board.era && board.successor && (
             <>
               <p className="board-era-line">
-                The {board.era.coachName} era: {board.era.fromYear}–{board.era.toYear} · {board.era.seasons}{' '}
-                {board.era.seasons === 1 ? 'season' : 'seasons'} · {board.era.shields}{' '}
+                The {board.era.coachName} era: {board.era.fromYear}–{board.era.toYear}, {board.era.seasons}{' '}
+                {board.era.seasons === 1 ? 'season' : 'seasons'}, {board.era.shields}{' '}
                 {board.era.shields === 1 ? 'shield' : 'shields'}
               </p>
               <p className="board-successor">
@@ -61,7 +64,7 @@ export function OffseasonScreen({ report, board, book, onContinue }: OffseasonSc
                   {record?.statue && <Statue order={statues(book).findIndex((m) => m.id === r.id)} />}
                   <div>
                     <div className="retirement-name">
-                      {r.name} <span className="retirement-meta">· {r.position} · {r.age}</span>
+                      {r.name} <span className="retirement-meta">{r.position}, {r.age}</span>
                     </div>
                     <p className="retirement-farewell">{r.farewell}</p>
                     {record && <p className="retirement-record">For you: {recordLine(record)}.</p>}
@@ -74,7 +77,7 @@ export function OffseasonScreen({ report, board, book, onContinue }: OffseasonSc
             })}
         </section>
       ) : (
-        <p className="offseason-quiet">No retirements this summer — the whole squad goes around again.</p>
+        <p className="offseason-quiet">No retirements this summer. The whole squad goes around again.</p>
       )}
 
       {report.rookieClass.length > 0 && (
@@ -83,7 +86,7 @@ export function OffseasonScreen({ report, board, book, onContinue }: OffseasonSc
           {report.rookieClass.map((r) => (
             <div key={r.id} className="rookie-card">
               <div className="rookie-name">
-                {r.name} <span className="rookie-meta">· {r.age} · {r.club} · {r.positions}</span>
+                {r.name} <span className="rookie-meta">{r.age}, {r.club}, {r.positions}</span>
               </div>
               <p className="rookie-note">{r.note}</p>
             </div>
@@ -132,10 +135,11 @@ export function OffseasonScreen({ report, board, book, onContinue }: OffseasonSc
       )}
 
       <div className="offseason-actions">
-        <button className="btn-primary" onClick={onContinue}>
+        <button className="btn go" onClick={onContinue}>
           Begin the {report.nextYear} campaign
         </button>
       </div>
-    </div>
+      </div>
+    </Page>
   )
 }

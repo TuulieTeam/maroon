@@ -1,0 +1,128 @@
+/* A sheet of cream paper with a hand-cut edge: anything there is to read is on one of these. */
+.leaf {
+  position: relative;
+  isolation: isolate;
+}
+
+.leaf::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: var(--paper) var(--grain);
+  clip-path: polygon(6px 0, 100% 5px, calc(100% - 4px) 45%, 100% 100%, 0 calc(100% - 4px), 5px 40%);
+}
+
+.leaf:focus {
+  outline: none;
+}
+
+/* ---- The box: a sheet beside the picture, or up from the bottom of a phone ---- */
+.drawer {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  padding: 14px 8px 14px 24px;
+}
+
+.drawer-head {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 12px;
+  padding: 0 16px 10px 0;
+  border-bottom: 2.5px solid var(--ink);
+}
+
+.drawer-head h2 {
+  flex: 1;
+  font-size: 1.625rem;
+}
+
+.drawer-head > b {
+  font-size: 2.5rem;
+  font-weight: 900;
+  line-height: 0.9;
+  color: var(--maroon);
+}
+
+.drawer-body {
+  flex: 1;
+  min-height: 0;
+  padding: 16px 16px 8px 0;
+  overflow: hidden auto;
+  overscroll-behavior: contain;
+  scrollbar-color: var(--maroon) transparent;
+  scrollbar-width: thin;
+}
+
+.drawer-body > * + *,
+.drawer-cols > * + * {
+  margin-top: 26px;
+}
+
+.leaf :is(p, ul, ol, pre, h3) {
+  margin-block: 0;
+}
+
+.leaf section > h2 {
+  font-size: 1.375rem;
+  margin-bottom: 8px;
+  color: var(--ink);
+}
+
+/* As many columns as fit, like a paper. Long lists run on into the next one, but no entry is cut in half. */
+@media (min-width: 900px) {
+  .drawer-cols {
+    columns: 380px;
+    column-gap: 40px;
+    column-rule: 1.5px solid var(--line);
+  }
+
+  .drawer-cols > *,
+  .drawer-cols li,
+  .drawer-cols .player-table,
+  .drawer-cols .feat-card {
+    break-inside: avoid;
+  }
+
+  .drawer-cols > :is(.feat-cabinet, .scenario-browser, .news-wire, .broadcast-panel, .player-tables) {
+    overflow: visible;
+    break-inside: auto;
+  }
+
+  .drawer-cols :is(.feat-grid, .player-tables) {
+    display: block;
+  }
+
+  .drawer-cols .player-table + .player-table {
+    margin-top: 18px;
+  }
+
+  .drawer-cols .feat-card + .feat-card {
+    margin-top: 10px;
+  }
+}
+
+@media (max-width: 1000px), (max-height: 480px) {
+  .drawer {
+    padding: 10px 4px 8px 16px;
+  }
+
+  .drawer-head {
+    padding: 0 12px 8px 0;
+  }
+
+  .drawer-head h2 {
+    font-size: 1.375rem;
+  }
+
+  .drawer-body {
+    padding: 12px 12px 8px 0;
+  }
+
+  .drawer-body > * + *,
+  .drawer-cols > * + * {
+    margin-top: 20px;
+  }
+}

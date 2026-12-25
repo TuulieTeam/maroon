@@ -4,7 +4,7 @@
   display: flex;
   flex-direction: column;
   gap: 20px;
-  max-width: var(--content-narrow);
+  
 }
 
 .offseason-header {
@@ -13,8 +13,6 @@
 
 .offseason-kicker {
   font-size: var(--fs-label);
-  text-transform: uppercase;
-  letter-spacing: var(--track-2);
   color: var(--text-dim);
 }
 
@@ -26,27 +24,14 @@
 
 .offseason-era {
   margin-top: 6px;
-  color: var(--gold);
+  color: var(--accent);
   font-weight: 700;
 }
 
 /* The board's annual review — quiet strip normally, black-edged drama on a sacking. */
-.board-verdict {
-  border: 1px solid var(--surface-line);
-  border-radius: var(--radius);
-  background: var(--surface);
-  box-shadow: var(--pixel-shadow);
-  padding: 12px 14px;
-}
-
-.board-verdict.sacked {
-  border-color: var(--bad);
-}
 
 .board-verdict-label {
   font-size: var(--fs-label);
-  text-transform: uppercase;
-  letter-spacing: var(--track-2);
   font-weight: 800;
   color: var(--text-dim);
 }
@@ -73,23 +58,13 @@
 }
 
 .board-successor strong {
-  color: var(--gold);
+  color: var(--accent);
 }
 
 .offseason-retirements h2,
 .offseason-movers h2 {
-  font-size: 1rem;
-  text-transform: uppercase;
-  letter-spacing: var(--track-2);
+  font-size: var(--fs-heading);
   margin-bottom: 10px;
-}
-
-.retirement-card {
-  border: 1px solid var(--surface-line);
-  border-left: 4px solid var(--gold);
-  border-radius: var(--radius);
-  background: var(--surface);
-  padding: 14px 16px;
 }
 
 .retirement-card.bronze {
@@ -108,7 +83,7 @@
 
 .retirement-bronze {
   margin-top: 6px;
-  color: var(--gold);
+  color: var(--accent);
 }
 
 .retirement-card + .retirement-card {
@@ -117,12 +92,12 @@
 
 .retirement-name {
   font-weight: 800;
-  font-size: 1.05rem;
+  font-size: var(--fs-heading);
 }
 
 .retirement-meta {
   color: var(--text-dim);
-  font-weight: 400;
+  font-weight: 700;
   font-size: var(--fs-sub);
 }
 
@@ -140,14 +115,12 @@
 
 /* Across the border — the Blues' side of the world breathing. Blue-edged, of course. */
 .offseason-nsw h2 {
-  font-size: 1rem;
-  text-transform: uppercase;
-  letter-spacing: var(--track-2);
+  font-size: var(--fs-heading);
   margin-bottom: 10px;
 }
 
 .nsw-change {
-  border-left: 3px solid var(--blue-deep);
+  border-left: 3px solid var(--navy);
   padding: 6px 12px;
   font-size: var(--fs-sub);
   color: var(--text-dim);
@@ -168,18 +141,8 @@
 
 /* The rookie class — the scouting report. Good-green edge: the future arriving. */
 .offseason-rookies h2 {
-  font-size: 1rem;
-  text-transform: uppercase;
-  letter-spacing: var(--track-2);
+  font-size: var(--fs-heading);
   margin-bottom: 10px;
-}
-
-.rookie-card {
-  border: 1px solid var(--surface-line);
-  border-left: 4px solid var(--good);
-  border-radius: var(--radius);
-  background: var(--surface);
-  padding: 10px 14px;
 }
 
 .rookie-card + .rookie-card {
@@ -192,7 +155,7 @@
 
 .rookie-meta {
   color: var(--text-dim);
-  font-weight: 400;
+  font-weight: 700;
   font-size: var(--fs-sub);
 }
 
@@ -209,10 +172,6 @@
 }
 
 .movers-col {
-  border: 1px solid var(--surface-line);
-  border-radius: var(--radius);
-  background: var(--surface);
-  padding: 12px 14px;
   font-size: var(--fs-sub);
 }
 
@@ -227,8 +186,6 @@
 
 .movers-label {
   font-size: var(--fs-label);
-  text-transform: uppercase;
-  letter-spacing: var(--track-2);
   font-weight: 800;
 }
 
@@ -245,7 +202,7 @@
   justify-content: center;
 }
 
-.offseason-actions .btn-primary {
+.offseason-actions .btn.go {
   min-width: 280px;
 }
 
@@ -261,14 +218,13 @@
 }
 
 .dynasty-strip .year-chip {
-  border: 1px solid var(--surface-line);
+  border: 1px solid var(--line);
   padding: 2px 8px;
-  border-radius: 999px;
 }
 
 .dynasty-strip .year-chip.win {
-  border-color: var(--gold);
-  color: var(--gold);
+  border-color: var(--accent);
+  color: var(--accent);
 }
 
 .dynasty-strip .year-chip.loss {

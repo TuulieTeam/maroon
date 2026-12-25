@@ -1,123 +1,73 @@
-.hub-screen {
-  display: flex;
-  flex-direction: column;
-  gap: 18px;
-  max-width: var(--content-narrow);
+.hub .scene-top {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
 }
 
-.hub-menu {
-  align-self: flex-end;
-  margin-bottom: -54px;
-  z-index: 1;
+.hub .scene-top .series-scoreboard {
+  width: min(44vw, 560px);
 }
 
-.hub-header {
-  text-align: center;
-}
-
-.hub-kicker {
-  font-size: var(--fs-label);
-  text-transform: uppercase;
-  letter-spacing: var(--track-2);
-  color: var(--text-dim);
-}
-
-.hub-title {
-  font-size: 1.6rem;
-  font-weight: 700;
-  margin-top: 6px;
-  line-height: 1.1;
-}
-
-/* The decided-shield headline is the emotional climax — give it more presence than the
-   "THE SERIES" interstitial so a result outscales an in-progress hub. (Silkscreen runs wide, so
-   the long winner strings wrap; keep the line-height comfortable for that.) */
-.hub-title.is-final {
-  font-size: 1.85rem;
-  line-height: 1.2;
-}
-
-.hub-title.win {
-  color: var(--gold);
-}
-.hub-title.loss {
-  color: var(--blue-text);
-}
-
-/* Who the drawn Blues side is this series — a muted caption with the enemy named in Blues colour. */
 .hub-opponent {
-  text-align: center;
-  font-size: var(--fs-body);
-  line-height: 1.45;
-  color: var(--text-dim);
-  max-width: 52ch;
-  margin: -4px auto 0;
+  font-size: var(--fs-read);
 }
 
 .hub-opponent strong {
   color: var(--blue-text);
-  font-weight: 700;
 }
 
-/* The build stamp — service workers auto-update, and this answers "are we on the same drop?". */
-/* Deliberate whisper-level chrome: mixed case at the fine-print floor, no tracking. */
-.hub-build-stamp {
-  text-align: center;
-  font-size: var(--fs-fine);
-  color: var(--text-faint);
-}
-
-/* The grudge — a returning nemesis called out under the opponent line. Reads like a threat. */
 .hub-grudge {
-  text-align: center;
-  font-size: var(--fs-body);
-  font-weight: 700;
+  margin-top: 8px !important;
   color: var(--bad);
-  margin: -8px auto 0;
-  max-width: 52ch;
 }
 
-.hub-mvp {
-  text-align: center;
-  border: 1px solid var(--surface-line);
-  border-radius: var(--radius);
-  padding: 14px;
-  background: var(--surface);
+/* The build stamp: service workers auto-update, and this answers "are we on the same drop?". */
+.hub-build-stamp {
+  color: var(--text-faint);
+  font-size: var(--fs-fine);
 }
 
-.hub-mvp.qld {
-  border-color: var(--gold);
-}
-.hub-mvp.nsw {
-  border-color: var(--blue);
-}
-
-.hub-mvp-label {
-  font-size: var(--fs-label);
-  text-transform: uppercase;
-  letter-spacing: var(--track-2);
+.hub-mvp-label,
+.hub-mvp-side {
   color: var(--text-dim);
 }
 
 .hub-mvp-name {
-  font-size: 1.4rem;
-  font-weight: 800;
-  margin-top: 2px;
+  font-size: var(--fs-title);
+  font-weight: 900;
+  line-height: 1.1;
 }
 
-.hub-mvp-side {
-  font-size: var(--fs-sub);
-  color: var(--text-dim);
+.hub-mvp.qld .hub-mvp-name {
+  color: var(--accent);
 }
 
-.hub-actions {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  align-items: center;
+.hub-mvp.nsw .hub-mvp-name {
+  color: var(--blue-text);
 }
 
-.hub-actions .btn-primary,
-.hub-actions .btn-ghost {
-  min-width: 280px;
+@media (max-width: 1000px) {
+  .hub .scene-top .series-scoreboard {
+    grid-column: 1 / -1;
+    width: auto;
+  }
+}
+
+@media (max-height: 480px) {
+  .hub .series-upcoming,
+  .hub .series-line {
+    display: none;
+  }
+
+  .hub .scene-top .series-scoreboard {
+    grid-column: auto;
+    width: 46vw;
+  }
+}
+
+/* On a short phone The Eight wants the room, and who you're facing is under This week. */
+@media (max-width: 700px) and (max-height: 700px) {
+  .hub .scene-caption,
+  .hub .series-line {
+    display: none;
+  }
 }

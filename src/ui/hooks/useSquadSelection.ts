@@ -95,9 +95,11 @@ export function useSquadSelection(init?: SquadSelectionInit) {
       if (playerId !== null && ruledOut.has(playerId)) return
       setLineup((prev) => {
         const next: Lineup = { ...prev }
-        // Remove this player from any slot they already hold.
+        // He leaves any slot he already holds, and whoever he's replacing gets it. They swap jerseys.
         for (const pos of POSITION_ORDER) {
-          if (next[pos] === playerId) delete next[pos]
+          if (playerId === null || next[pos] !== playerId || pos === position) continue
+          if (prev[position]) next[pos] = prev[position]
+          else delete next[pos]
         }
         if (playerId === null) delete next[position]
         else next[position] = playerId

@@ -11,10 +11,9 @@ export function FeatToast({ mints }: { mints: FeatMint[] }) {
     <div className="feat-toasts" role="status">
       {mints.map((m) => (
         <div key={m.def.id} className={`feat-toast ${m.isFirst ? 'first' : 'repeat'}`}>
-          <span className="feat-toast-badge">🏅</span>
           <span className="feat-toast-body">
             <strong>
-              {m.isFirst ? 'FEAT' : 'AGAIN'} · {m.def.name}
+              {m.isFirst ? 'A feat' : 'Again'}: {m.def.name}
             </strong>
             <em>{m.detail ?? m.def.flavour}</em>
           </span>

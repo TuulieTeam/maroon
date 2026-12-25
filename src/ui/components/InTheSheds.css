@@ -1,13 +1,7 @@
-.sheds {
-  padding: 16px;
-  background: var(--surface);
-  border: 2px solid var(--surface-line);
-}
-
 .sheds h2 {
   margin-bottom: 12px;
   font-size: var(--fs-heading);
-  color: var(--gold);
+  color: var(--accent);
 }
 
 .sheds ul {
@@ -26,7 +20,7 @@
 
 .sheds strong {
   font-size: var(--fs-read);
-  font-weight: 400;
+  font-weight: 700;
 }
 
 .sheds p {
@@ -43,8 +37,8 @@
   padding-top: 4px;
   font-size: 2rem;
   line-height: 1;
-  color: #ffffff;
-  text-shadow: 2px 2px 0 var(--maroon-deep);
-  background: linear-gradient(var(--gold), var(--gold)) 0 14px / 100% 4px no-repeat var(--maroon);
+  color: var(--paper);
+  font-weight: 900;
+  background: var(--maroon);
   clip-path: polygon(20% 0, 38% 0, 38% 6%, 62% 6%, 62% 0, 80% 0, 100% 18%, 100% 44%, 82% 44%, 82% 100%, 18% 100%, 18% 44%, 0 44%, 0 18%);
 }

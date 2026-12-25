@@ -1,79 +1,75 @@
+/*
+ * One set of inks for the whole game: the same ones as `ui/paper/ink.ts`, which the pictures are drawn in.
+ *
+ * Words are either on the dark (the backs of the crowd) or on a sheet of paper. The names below mean the
+ * same thing on both; `.paper` turns them over.
+ */
 :root {
-  /* Queensland Maroons identity */
-  --maroon: #6a0f2b;
-  --maroon-bright: #9b1b42;
-  --maroon-deep: #4a0a1e;
-  --gold: #f4c430;
+  /* Put in once the texture's been made. Without it, paper is just plain. */
+  --grain: none;
 
-  /* NSW Blues (opposition, intentionally cooler/muted) */
-  --blue: #1e64b4;
-  --blue-deep: #0f3a6b;
-  /* A lighter blue for TEXT on the dark surfaces — the saturated --blue fails AA as small text,
-     so the opponent's scores/headlines (the painful "live with it" result) get this instead. */
-  --blue-text: #5b9bd8;
+  /* The inks */
+  --paper: #f5e9cf;
+  --plain: #ecdab0;
+  --ink: #2b1420;
+  --maroon: #7d1a33;
+  --deep: #4a0c1a;
+  --hole: #360813;
+  --rose: #c4405a;
+  --blue: #a9d5e7;
+  --navy: #1c3e55;
+  --sun: #edaa25;
+  --turf: #60772f;
 
-  /* Surfaces */
-  --bg: #120308;
-  --surface: #1f0a12;
-  --surface-2: #2a0f1a;
-  --surface-line: #45192a;
+  /* What they're for, on the dark */
+  --text: var(--paper);
+  --text-dim: #e4cfb4;
+  --text-faint: #e4cfb4;
+  --accent: var(--sun);
+  --blue-text: var(--blue);
+  --good: #b9d080;
+  --warn: #f0b74a;
+  --bad: #ff9c90;
+  --line: rgba(245, 233, 207, 0.4);
+  --tint: rgba(245, 233, 207, 0.1);
+  --key: var(--paper);
+  --plate: var(--maroon);
+  --focus-ring: var(--sun);
 
-  /* Text */
-  --text: #f6e9ee;
-  --text-dim: #c79aa9;
-  /* Quietest tier — lifted from #8d6573 (3.8:1, failed AA) to 5.5:1 on --surface while staying
-     clearly dimmer than --text-dim (7.8:1), so the three-tier hierarchy survives. */
-  --text-faint: #a97f8f;
+  /* Type. Besley for everything; nothing that tells you something goes under 14px. */
+  --font: Besley, Clarendon, Rockwell, Georgia, serif;
+  --fs-fine: 0.875rem;
+  --fs-label: 0.875rem;
+  --fs-sub: 0.9375rem;
+  --fs-body: 1rem;
+  --fs-read: 1.0625rem;
+  --fs-heading: 1.25rem;
+  --fs-title: 1.75rem;
 
-  /* ---- Type scale (root is 118.75% ≈ 19px, so 0.85rem ≈ 16.1px) ----
-     POLICY: --fs-label is the HARD FLOOR for anything that carries information. VT323 is a
-     bitmap face — it breaks up below ~16px, and uppercase+tracking at small sizes is its worst
-     case. --fs-fine is allowed ONLY for mixed-case auxiliary text, never uppercase+tracked. */
-  --fs-fine: 0.8rem; /* ~15.2px — mixed-case fine print (pos chips, build stamp) */
-  --fs-label: 0.85rem; /* ~16.1px — floor: badges, kickers, table headers, meta */
-  --fs-sub: 0.9rem; /* ~17.1px — table cells, secondary rows, captions */
-  --fs-body: 1rem; /* ~19px — default */
-  --fs-read: 1.15rem; /* ~21.9px — long-form reading: commentary, broadcast, Gus */
-  --fs-heading: 1.2rem; /* panel h2/h3 */
-  --fs-title: 1.5rem; /* screen titles, result verdict */
+  /* A man's five numbers */
+  --bar-track: rgba(43, 20, 32, 0.16);
+  --bar-attack: #c4405a;
+  --bar-defence: #1c3e55;
+  --bar-speed: #d18f12;
+  --bar-hands: #4a89a5;
+  --bar-composure: #60772f;
+}
 
-  /* Tracking caps — VT323 wants little tracking; nothing exceeds --track-2. */
-  --track-1: 0.04em;
-  --track-2: 0.08em;
-
-  /* Content widths — one app, one set of shells. */
-  --shell-max: 1180px;
-  --content-narrow: 680px; /* hub / offseason / result column */
-  --content-read: 640px; /* long-form measure ≈ 60ch of VT323 at --fs-read */
-  --content-wide: 920px; /* stats grids, player tables */
-
-  /* Attribute bars */
-  --bar-track: #3a1320;
-  --bar-attack: #e8743b;
-  --bar-defence: #43b0a0;
-  --bar-speed: #f4c430;
-  --bar-hands: #7d9be0;
-  --bar-composure: #c07bd6;
-
-  --good: #4fbf73;
-  --warn: #e4a534;
-  --bad: #e2533f;
-
-  /* 8-bit "cabinet chrome": structural corners are square. Pills (chips, badges, attribute bars)
-     keep their own explicit 999px radius, so only panels/buttons go hard-edged. */
-  --radius: 0;
-  --radius-sm: 0;
-  /* Keyboard focus ring — gold reads clearly on the dark maroon surfaces. */
-  --focus-ring: var(--gold);
-  --shadow: 0 8px 30px rgba(0, 0, 0, 0.45);
-  /* Full 8-bit: VT323 is the single typeface for the WHOLE UI — body, headings, digits alike.
-     One readable terminal/scoreboard bitmap face, so nothing reads as "half pixel, half normal".
-     'Courier New'/monospace is the graceful fallback if the web font fails to load. */
-  --font: 'VT323', 'Courier New', monospace;
-  --font-display: 'VT323', 'Courier New', monospace;
-  --font-pixel: 'VT323', 'Courier New', monospace;
-  --gold-shadow: #b8860b; /* darker gold for the bottom/right pixel bevel on gold elements */
-  --pixel-edge: var(--surface-2); /* hard, un-blurred stepped-shadow colour for cabinet panels */
-  --pixel-bevel-light: rgba(246, 233, 238, 0.1); /* faint top-left inset highlight = raised edge */
-  --pixel-shadow: 4px 4px 0 var(--pixel-edge); /* the signature chunky offset shadow */
+/* A sheet of paper laid on the poster. */
+.paper,
+.poster .sheet {
+  --text: var(--ink);
+  --text-dim: #5f4350;
+  --text-faint: #6e4f5b;
+  --accent: var(--maroon);
+  --blue-text: #1f5a78;
+  --good: #3f5a1c;
+  --warn: #7a4700;
+  --bad: #a3222f;
+  --line: rgba(43, 20, 32, 0.3);
+  --tint: var(--plain);
+  --key: var(--ink);
+  --plate: #e9d3a2;
+  --focus-ring: var(--ink);
+  color: var(--text);
 }

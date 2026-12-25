@@ -1,41 +1,32 @@
 .series-scoreboard {
-  background: linear-gradient(180deg, var(--maroon-deep), var(--surface));
-  border: 1px solid var(--surface-line);
-  border-radius: var(--radius);
-  padding: 12px 16px;
-  box-shadow: var(--shadow);
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
+  display: grid;
+  gap: 7px;
 }
 
 .series-upcoming {
   display: flex;
-  align-items: baseline;
   flex-wrap: wrap;
-  gap: 8px 12px;
+  align-items: baseline;
+  gap: 0 10px;
 }
 
 .series-game-label {
-  font-weight: 800;
-  letter-spacing: 0.04em;
-  color: var(--gold);
-  font-size: 1.05rem;
+  font-size: var(--fs-heading);
+  font-weight: 850;
 }
 
 .series-venue {
-  font-size: var(--fs-sub);
   color: var(--text-dim);
+  font-size: var(--fs-sub);
 }
 
 .series-stakes {
-  font-size: var(--fs-label);
-  text-transform: uppercase;
-  letter-spacing: var(--track-1);
-  color: var(--gold);
+  color: var(--accent);
+  font-size: var(--fs-sub);
   font-weight: 700;
 }
 
+/* Three little posters, printed as they're played. */
 .series-pips {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
@@ -44,65 +35,52 @@
 
 .series-pip {
   display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 2px;
-  padding: 7px 4px;
-  border: 2px solid var(--surface-line);
-  background: var(--surface-2);
-  box-shadow: inset 1px 1px 0 var(--pixel-bevel-light);
-}
-
-.series-pip .pip-game {
-  font-family: var(--font-pixel);
-  font-size: var(--fs-label);
-  letter-spacing: 0;
+  align-items: baseline;
+  justify-content: center;
+  gap: 8px;
+  padding: 4px 6px 6px;
+  border: 1.5px dashed var(--line);
   color: var(--text-dim);
+  white-space: nowrap;
 }
 
-.series-pip .pip-score {
-  font-family: var(--font-pixel);
-  font-size: var(--fs-body);
+.pip-game {
+  font-size: var(--fs-label);
+}
+
+.pip-score {
+  font-weight: 850;
   font-variant-numeric: tabular-nums;
-  min-height: 1.1em;
+}
+
+.series-pip.won-qld,
+.series-pip.won-nsw,
+.series-pip.drawn {
+  border-style: solid;
+  border-color: transparent;
 }
 
 .series-pip.won-qld {
-  border-color: var(--gold);
-  background: linear-gradient(180deg, var(--maroon), var(--surface-2));
-}
-.series-pip.won-qld .pip-score {
-  color: var(--gold);
+  background: var(--maroon);
+  color: #f5e9cf;
 }
 
 .series-pip.won-nsw {
-  border-color: var(--blue);
-  /* Mirror the maroon plate won-qld gets, so the blue score sits on a darker fill and clears AA. */
-  background: linear-gradient(180deg, var(--blue-deep), var(--surface-2));
-}
-.series-pip.won-nsw .pip-score {
-  color: var(--blue-text);
+  background: var(--blue);
+  color: #2b1420;
 }
 
-.series-pip.drawn .pip-score {
-  color: var(--text-dim);
+.series-pip.drawn {
+  background: var(--tint);
+  color: var(--text);
 }
 
 .series-pip.current {
-  border-style: dashed;
-  border-color: var(--gold);
-}
-.series-pip.current .pip-score {
-  color: var(--gold);
-}
-
-.series-pip.upcoming {
-  opacity: 0.55;
+  border: 1.5px solid var(--accent);
+  color: var(--accent);
 }
 
 .series-line {
-  text-align: center;
+  color: var(--text-dim);
   font-size: var(--fs-sub);
-  font-weight: 700;
-  color: var(--text);
 }

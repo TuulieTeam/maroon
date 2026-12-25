@@ -1,10 +1,5 @@
 /* The hub's Daily Origin card — gold-trimmed so the daily ritual pops against the series panels. */
 .daily-panel {
-  border: 1px solid var(--gold);
-  border-radius: var(--radius);
-  background: var(--surface);
-  box-shadow: var(--pixel-shadow);
-  padding: 14px 16px;
   display: flex;
   flex-direction: column;
   gap: 10px;
@@ -18,11 +13,9 @@
 }
 
 .daily-title {
-  font-size: 1.05rem;
+  font-size: var(--fs-heading);
   font-weight: 800;
-  text-transform: uppercase;
-  letter-spacing: var(--track-2);
-  color: var(--gold);
+  color: var(--accent);
 }
 
 .daily-date {
@@ -35,7 +28,6 @@
   display: flex;
   gap: 3px;
   font-size: 0.95rem;
-  letter-spacing: 1px;
 }
 
 .daily-pitch {
@@ -60,14 +52,13 @@
 }
 
 .daily-standing strong {
-  color: var(--gold);
+  color: var(--accent);
 }
 
 /* Today's locked-in result — same win/loss colour language as the result banner. */
 .daily-result {
   font-size: 1.3rem;
   font-weight: 800;
-  letter-spacing: 0.04em;
 }
 
 .daily-result.win {
@@ -82,8 +73,6 @@
 
 .daily-countdown {
   font-size: var(--fs-label);
-  text-transform: uppercase;
-  letter-spacing: var(--track-2);
   color: var(--text-faint);
 }
 
@@ -92,6 +81,6 @@
   justify-content: center;
 }
 
-.daily-actions .btn-primary {
+.daily-actions .btn.go {
   min-width: 280px;
 }

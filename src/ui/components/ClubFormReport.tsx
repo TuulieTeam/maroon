@@ -21,7 +21,7 @@ export function ClubFormReport({ state, squad = QLD_SQUAD }: { state: SeriesStat
 
   return (
     <div className="club-report">
-      <div className="club-report-title">Form Guide · Queensland</div>
+      <div className="club-report-title">Form guide, Queensland</div>
       <div className="club-report-cols">
         {hot.length > 0 && (
           <div className="club-col">
@@ -53,7 +53,7 @@ export function ClubFormReport({ state, squad = QLD_SQUAD }: { state: SeriesStat
                 <span className="club-name">{x.p.name}</span>
                 <span className={`club-injury injury-${x.c.injury.kind}`}>
                   {INJURY_LABEL[x.c.injury.kind]}
-                  {x.c.injury.cause ? ` · ${INJURY_CAUSE_LABEL[x.c.injury.cause]}` : ''}
+                  {x.c.injury.cause ? `, ${INJURY_CAUSE_LABEL[x.c.injury.cause]}` : ''}
                 </span>
               </div>
             ))}

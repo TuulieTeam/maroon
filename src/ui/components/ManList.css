@@ -1,0 +1,154 @@
+.man-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.man-list h3 {
+  margin: 0 0 4px;
+  color: var(--text-dim);
+  font-size: var(--fs-body);
+}
+
+.man-list ul {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.man-row {
+  display: flex;
+  gap: 4px;
+}
+
+.man-pick {
+  flex: 1;
+  min-width: 0;
+  min-height: 52px;
+  display: grid;
+  grid-template-columns: 34px 1fr 54px;
+  align-items: center;
+  gap: 8px;
+  padding: 3px 8px 5px;
+  background: var(--tint);
+  border: 2px solid transparent;
+  color: var(--text);
+  font-size: var(--fs-body);
+  text-align: left;
+}
+
+button.man-pick:hover:not([aria-disabled]) {
+  background: var(--sun);
+}
+
+.is-out .man-pick {
+  background: none;
+  outline: 1.5px dashed var(--line);
+  outline-offset: -2px;
+  cursor: not-allowed;
+}
+
+.man-ovr {
+  color: var(--accent);
+  font-size: var(--fs-title);
+  font-weight: 700;
+  line-height: 1;
+}
+
+.man-name {
+  min-width: 0;
+  line-height: 1.05;
+}
+
+.man-name strong {
+  display: block;
+  overflow: hidden;
+  font-size: var(--fs-read);
+  font-weight: 700;
+}
+
+.man-name small {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 10px;
+  color: var(--text-dim);
+  font-size: var(--fs-label);
+}
+
+.man-up {
+  color: var(--good);
+}
+
+.man-down {
+  color: var(--warn);
+}
+
+.man-hurt {
+  color: var(--bad);
+}
+
+.man-bars {
+  height: 32px;
+  display: flex;
+  align-items: flex-end;
+  gap: 3px;
+  border-bottom: 2px solid var(--line);
+}
+
+.man-more svg {
+  width: 15px;
+  height: 15px;
+  fill: currentColor;
+}
+
+.man-bars i {
+  flex: 1;
+}
+
+.man-more {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 44px;
+  background: var(--tint);
+  color: var(--text-dim);
+}
+
+.man-more:hover {
+  color: var(--accent);
+}
+
+.man-tools {
+  order: -1;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+}
+
+.man-tools div {
+  display: flex;
+}
+
+.man-tools button {
+  min-height: 40px;
+  padding: 0 10px 2px;
+  background: none;
+  border-bottom: 3px solid transparent;
+  color: var(--text-dim);
+  font-size: var(--fs-body);
+}
+
+.man-tools button[aria-pressed='true'] {
+  border-bottom-color: var(--accent);
+  color: var(--text);
+}
+
+.man-news {
+  display: grid;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}

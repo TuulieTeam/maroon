@@ -11,131 +11,144 @@ body,
   min-height: 100%;
 }
 
-/* VT323 renders small and light per em, so lift the root size: every rem-based size grows ~19% to
-   compensate, keeping the whole UI legible without touching each component's numbers. */
-html {
-  font-size: 118.75%;
-}
-
 body {
-  background:
-    radial-gradient(1200px 600px at 50% -10%, var(--maroon-deep), transparent),
-    var(--bg);
+  background: var(--deep);
   color: var(--text);
   font-family: var(--font);
-  -webkit-font-smoothing: antialiased;
-  /* A touch more leading — bitmap type benefits from extra breathing room. */
-  line-height: 1.5;
-  /* VT323 ships one weight (400): every bolder font-weight was browser-synthesized smear that
-     blurred the bitmap glyphs. Kill weight synthesis only — commentary still relies on synthetic
-     italic and small-caps. Emphasis comes from size steps and colour instead. */
-  font-synthesis-weight: none;
+  line-height: 1.4;
+  -webkit-text-size-adjust: 100%;
 }
 
 h1,
 h2,
 h3 {
-  font-family: var(--font-display);
-  /* VT323 wants no negative tracking — a hair of positive spacing keeps the bitmap glyphs from
-     touching. */
-  letter-spacing: 0.01em;
   margin: 0;
+  font-weight: 900;
+  letter-spacing: -0.015em;
+  line-height: 1.05;
+  text-wrap: balance;
+}
+
+p {
+  text-wrap: pretty;
 }
 
 button {
-  font-family: inherit;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
   cursor: pointer;
-  border: none;
-  border-radius: var(--radius-sm);
-  transition: filter 0.12s ease, transform 0.05s ease;
-}
-
-button:active:not(:disabled) {
-  transform: translateY(1px);
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
 }
 
 button:disabled {
-  cursor: not-allowed;
-  opacity: 0.45;
+  cursor: default;
 }
 
-/* A single, theme-wide keyboard focus ring for every focusable control (buttons + the role="button"
-   player cards). Mouse clicks don't trigger :focus-visible, so it only shows for keyboard/AT users. */
 :focus-visible {
-  outline: 2px solid var(--focus-ring);
-  outline-offset: 2px;
+  outline: 3px solid var(--focus-ring);
+  outline-offset: 3px;
 }
 
-/* Buttons read as chunky arcade keycaps: square, with a hard bottom "edge" that compresses on press. */
-.btn-primary {
-  background: linear-gradient(180deg, var(--maroon-bright), var(--maroon));
+/* A panel that's just been opened takes the focus so the keyboard starts there. It isn't a button. */
+[tabindex='-1']:focus {
+  outline: none;
+}
+
+/* ---- A printed control: the colour sits a touch off its key line, and slides into register when it's pressed ---- */
+.btn {
+  position: relative;
+  isolation: isolate;
+  min-height: 44px;
+  padding: 4px 16px 5px;
   color: var(--text);
-  font-weight: 700;
-  padding: 14px 28px;
-  font-size: 1.05rem;
-  box-shadow: 0 4px 0 var(--maroon-deep);
-}
-
-.btn-primary:hover:not(:disabled) {
-  filter: brightness(1.12);
-}
-
-.btn-ghost {
-  background: transparent;
-  color: var(--text-dim);
-  border: 2px solid var(--surface-line);
-  padding: 10px 18px;
-  /* Without an explicit size a button falls back to the UA default (~13px) — below the floor. */
   font-size: var(--fs-body);
-  font-weight: 600;
-  box-shadow: 0 3px 0 var(--surface-2);
+  font-weight: 650;
+  line-height: 1.15;
 }
 
-.btn-ghost:hover:not(:disabled) {
-  color: var(--text);
-  border-color: var(--maroon-bright);
+.btn::before,
+.btn::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
 }
 
-/* Keypress: drop into the bottom edge instead of the global 1px nudge. */
-.btn-primary:active:not(:disabled),
-.btn-ghost:active:not(:disabled) {
-  transform: translateY(3px);
-  box-shadow: none;
+.btn::before {
+  background: var(--plate);
+  clip-path: polygon(3px 3px, calc(100% - 2px) 0, 100% calc(100% - 3px), 0 100%);
+  transform: translate(4px, 4px);
+  transition: transform 0.12s cubic-bezier(0.2, 0.8, 0.3, 1);
 }
 
-/* ---- Cabinet chrome: thicken every structural panel's border and give it the chunky stepped
-   shadow + a faint top-left bevel, so the squared corners read as extruded hardware. Chrome only —
-   text, padding and colours inside are untouched. Scoped under .app-shell (on every screen root) so
-   these beat each component's own equal-specificity border/box-shadow, which load after this file. ---- */
-.app-shell .scoreboard,
-.app-shell .series-scoreboard,
-.app-shell .player-card,
-.app-shell .commentary-feed,
-.app-shell .broadcast-panel,
-.app-shell .field-lineup,
-.app-shell .matchup-panel,
-.app-shell .active-team-panel,
-.app-shell .opposition-panel,
-.app-shell .live-stats-panel,
-.app-shell .club-report,
-.app-shell .stat-card,
-.app-shell .potm-card,
-.app-shell .result-banner,
-.app-shell .hub-mvp,
-.app-shell .share-card,
-.app-shell .career,
-.app-shell .gus-speech {
-  border-width: 2px;
-  box-shadow: var(--pixel-shadow), inset 1px 1px 0 var(--pixel-bevel-light);
+.btn::after {
+  border: 1.5px solid var(--key);
 }
 
+@media (hover: hover) {
+  .btn:not(:disabled):hover::before {
+    transform: translate(2px, 2px);
+  }
+}
+
+.btn:not(:disabled):active::before,
+.btn:is([aria-pressed='true'], [aria-expanded='true'])::before {
+  transform: none;
+}
+
+.btn:is([aria-pressed='true'], [aria-expanded='true']),
+.btn.go {
+  --plate: var(--sun);
+  color: var(--ink);
+}
+
+.btn.go {
+  min-height: 50px;
+  padding-inline: 22px;
+  font-size: 1.125rem;
+  font-weight: 850;
+}
+
+/* On the dark its key line is the crowd's own colour, so the gold does the work. */
+.btn:disabled::before {
+  opacity: 0;
+}
+
+.btn:disabled::after {
+  border-style: dashed;
+}
+
+.btn.pic {
+  display: inline-grid;
+  place-items: center;
+  width: 46px;
+  padding: 0;
+}
+
+.btn.pic svg,
+.pic-in {
+  width: 18px;
+  height: 18px;
+  fill: currentColor;
+}
+
+/* ---- Pages you read rather than play: one long sheet on the poster ---- */
 .app-shell {
-  max-width: var(--shell-max);
+  width: min(100% - 28px, 760px);
   margin: 0 auto;
-  padding: 24px 20px 80px;
+  /* The picture first, then the reading. */
+  padding: clamp(90px, 26vh, 260px) 0 60px;
 }
 
-/* Visually hidden but available to assistive tech — for live-region announcers and table captions. */
+.app-shell > .page {
+  padding: 26px clamp(18px, 5vw, 46px) 40px;
+}
+
 .sr-only {
   position: absolute;
   width: 1px;
@@ -148,25 +161,6 @@ button:disabled {
   border: 0;
 }
 
-.app-title {
-  font-family: var(--font-pixel);
-  font-size: 2.4rem;
-  font-weight: 400;
-  letter-spacing: 0.04em;
-  line-height: 1;
-  /* Solid gold + a hard (un-blurred) offset shadow = a chunky pixel bevel, vs the old gradient clip. */
-  color: var(--gold);
-  text-shadow: 2px 2px 0 var(--maroon-deep);
-}
-
-.app-sub {
-  color: var(--text-dim);
-  margin-top: 2px;
-  font-size: 0.95rem;
-}
-
-/* Respect a reduced-motion preference everywhere in one place: the commentary feed-in, broadcast rows,
-   the half-time interstitial, and button transforms all collapse to (near-)instant. */
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
@@ -176,4 +170,14 @@ button:disabled {
     transition-duration: 0.001ms !important;
     scroll-behavior: auto !important;
   }
+}
+
+.page-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  min-height: 46px;
+  margin-bottom: 22px;
+  padding-right: 4px;
 }

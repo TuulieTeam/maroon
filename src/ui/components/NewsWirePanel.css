@@ -1,8 +1,4 @@
 .news-wire {
-  border: 1px solid var(--surface-line);
-  border-radius: var(--radius);
-  background: var(--surface);
-  padding: 12px 14px;
 }
 
 .news-wire-masthead {
@@ -11,16 +7,14 @@
   justify-content: space-between;
   gap: 10px;
   margin-bottom: 10px;
-  border-bottom: 1px solid var(--surface-line);
+  border-bottom: 1px solid var(--line);
   padding-bottom: 6px;
 }
 
 .news-wire-title {
   font-size: var(--fs-label);
-  text-transform: uppercase;
-  letter-spacing: var(--track-2);
   font-weight: 800;
-  color: var(--gold);
+  color: var(--accent);
 }
 
 .news-wire-sub {
@@ -45,14 +39,12 @@
 
 .news-wire-tag {
   font-size: var(--fs-label);
-  text-transform: uppercase;
-  letter-spacing: var(--track-1);
   font-weight: 800;
   padding: 1px 6px;
   flex-shrink: 0;
   min-width: 92px;
   text-align: center;
-  border: 1px solid var(--surface-line);
+  border: 1px solid var(--line);
   color: var(--text-dim);
 }
 
@@ -82,8 +74,8 @@
 }
 
 .news-wire-item.kind-nsw-out .news-wire-tag {
-  color: var(--gold);
-  border-color: var(--gold);
+  color: var(--accent);
+  border-color: var(--accent);
 }
 
 .news-wire-text {

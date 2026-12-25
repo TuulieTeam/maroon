@@ -5,19 +5,19 @@ import './FeatCabinet.css'
 const SHELF_ORDER: FeatCategory[] = ['series', 'difficulty', 'blues', 'match', 'coach', 'daily', 'scenario', 'dynasty']
 
 const SHELF_LABELS: Record<FeatCategory, string> = {
-  series: 'Series Shape',
-  difficulty: 'The Difficulty Chase',
-  blues: 'The Blues Variants',
-  match: 'Stat Lines',
-  coach: "The Coach's Chase",
+  series: 'The series',
+  difficulty: 'The hard way',
+  blues: 'Their teams',
+  match: 'On the night',
+  coach: "The coach",
   daily: 'The Daily',
   scenario: 'This Day in Origin',
-  dynasty: 'The Long Arc',
+  dynasty: 'The long haul',
 }
 
 /**
- * The hub trophy cabinet, shelved by category. Earned feats glow gold with their flavour line (and
- * the repeat count — "×4" is a brag of its own); locked feats sit as silhouettes showing only the
+ * The hub trophy cabinet, shelved by category. Earned feats carry their flavour line (and
+ * the repeat count — "×4" is a brag of its own); locked feats show only the
  * hint, because a locked trophy with a name on it is a self-imposed challenge.
  */
 export function FeatCabinet({ ledger }: { ledger: FeatsLedger }) {
@@ -25,9 +25,9 @@ export function FeatCabinet({ ledger }: { ledger: FeatsLedger }) {
   return (
     <section className="feat-cabinet" aria-label="Feats">
       <div className="feat-cabinet-head">
-        <h2>Trophy Cabinet</h2>
+        <h2>The cabinet</h2>
         <span className="feat-cabinet-tally">
-          {earnedCount}/{FEATS.length}
+          {earnedCount} of {FEATS.length}
         </span>
       </div>
       {SHELF_ORDER.map((cat) => {
@@ -39,7 +39,7 @@ export function FeatCabinet({ ledger }: { ledger: FeatsLedger }) {
             <div className="feat-shelf-head">
               <h3 className="feat-shelf-label">{SHELF_LABELS[cat]}</h3>
               <span className="feat-shelf-tally">
-                {shelfEarned}/{shelf.length}
+                {shelfEarned} of {shelf.length}
               </span>
             </div>
             <div className="feat-grid">
@@ -48,7 +48,7 @@ export function FeatCabinet({ ledger }: { ledger: FeatsLedger }) {
                 return earned ? (
                   <div key={f.id} className="feat-card earned">
                     <div className="feat-name">
-                      🏅 {f.name}
+                      {f.name}
                       {earned.count > 1 && <span className="feat-count"> ×{earned.count}</span>}
                     </div>
                     <div className="feat-line">{earned.detail ?? f.flavour}</div>
@@ -56,7 +56,6 @@ export function FeatCabinet({ ledger }: { ledger: FeatsLedger }) {
                   </div>
                 ) : (
                   <div key={f.id} className="feat-card locked">
-                    <div className="feat-name">🔒 ?????</div>
                     <div className="feat-line">{f.hint}</div>
                   </div>
                 )

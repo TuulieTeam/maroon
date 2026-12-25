@@ -2,28 +2,24 @@
   display: flex;
   flex-direction: column;
   gap: 14px;
-  padding: 14px;
-  background: var(--surface);
-  border: 1px solid var(--surface-line);
 }
 
 .honours h2 {
   font-size: var(--fs-heading);
-  color: var(--gold);
+  color: var(--accent);
   text-align: center;
 }
 
 .honours h3 {
   margin-bottom: 6px;
   font-size: var(--fs-label);
-  font-weight: 400;
+  font-weight: 700;
   color: var(--text-dim);
 }
 
 .statue {
-  width: 66px;
-  height: 159px;
-  image-rendering: pixelated;
+  width: 104px;
+  height: 172px;
 }
 
 .honours-bronze {
@@ -31,10 +27,7 @@
   flex-wrap: wrap;
   justify-content: center;
   gap: 18px 12px;
-  margin: 0;
-  padding: 14px 6px;
   list-style: none;
-  background: var(--bg);
 }
 
 .honours-bronze li {
@@ -50,7 +43,7 @@
 .honours-bronze strong {
   margin-top: 6px;
   font-size: var(--fs-body);
-  color: var(--gold);
+  color: var(--accent);
 }
 
 .honours-lists {
@@ -71,7 +64,7 @@
   gap: 10px;
   padding: 6px 10px;
   font-size: var(--fs-body);
-  background: var(--bg);
+  background: var(--tint);
 }
 
 .honours-lists li + li {
@@ -79,7 +72,7 @@
 }
 
 .honours-lists li span:last-child {
-  color: var(--gold);
+  color: var(--accent);
 }
 
 .honours-next {

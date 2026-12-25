@@ -19,11 +19,11 @@ export function ScenarioBrowser({ ledger, onPlay }: ScenarioBrowserProps) {
       <div className="scenario-browser-head">
         <h2 id="scenario-browser-title">This Day in Origin</h2>
         <span className="scenario-browser-tally">
-          {done}/{SCENARIOS.length} conquered
+          {done} of {SCENARIOS.length} conquered
         </span>
       </div>
       <p className="scenario-browser-sub">
-        Pinned matches, retryable forever — the same game every time. The only variable is your 19.
+        Pinned matches, as many goes as you like. The only thing that changes is your 19.
       </p>
       {TIER_ORDER.map((tier) => {
         const defs = SCENARIOS.filter((s) => s.tier === tier)
@@ -39,23 +39,22 @@ export function ScenarioBrowser({ ledger, onPlay }: ScenarioBrowserProps) {
                   <li key={def.id} className={`scenario-row ${conquered ? 'is-done' : ''}`}>
                     <div className="scenario-row-main">
                       <span className="scenario-row-title">
-                        {conquered ? '✓ ' : ''}
                         {def.title}
                       </span>
-                      <span className="scenario-row-goal">🎯 {def.winLabel}</span>
+                      <span className="scenario-row-goal">{def.winLabel}</span>
                       {conquered ? (
                         <span className="scenario-row-record">
                           Conquered {entry!.firstDone}
-                          {entry!.bestDetail ? ` · ${entry.bestDetail}` : ''}
-                          {entry!.attempts > 1 ? ` · ${entry.attempts} attempts` : ' · first attempt'}
+                          {entry!.bestDetail ? `. ${entry.bestDetail}` : ''}
+                          {entry!.attempts > 1 ? `, ${entry.attempts} attempts` : ', first attempt'}
                         </span>
                       ) : entry && entry.attempts > 0 ? (
                         <span className="scenario-row-record">
-                          {entry.attempts} {entry.attempts === 1 ? 'attempt' : 'attempts'} — still standing
+                          {entry.attempts} {entry.attempts === 1 ? 'attempt' : 'attempts'}, still standing
                         </span>
                       ) : null}
                     </div>
-                    <button className="btn-ghost scenario-row-play" onClick={() => onPlay(def)}>
+                    <button className="btn scenario-row-play" onClick={() => onPlay(def)}>
                       {conquered ? 'Replay' : 'Take it on'}
                     </button>
                   </li>

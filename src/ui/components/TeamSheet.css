@@ -1,0 +1,526 @@
+/* Your side, on the grass. It all fits the window: nothing here scrolls but what's in the drawer. */
+.sheet-screen {
+  height: 100vh;
+  height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.sheet-top {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  padding: 12px 24px 12px 20px;
+}
+
+/* The side slides up behind this to make room for the list on a phone. */
+.sheet-open .sheet-top {
+  background: var(--deep);
+}
+
+.sheet-title {
+  flex: 1;
+  min-width: 0;
+}
+
+.sheet-title h1 {
+  font-size: 2rem;
+}
+
+.sheet-title p {
+  margin: 2px 0 0;
+  overflow: hidden;
+  color: var(--text-dim);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.sheet-setting small {
+  font-weight: 500;
+}
+
+.sheet-view {
+  flex: 1;
+  min-height: 0;
+}
+
+.sheet-field {
+  position: relative;
+  height: 100%;
+  display: grid;
+  /* Narrow enough that the whole side still shows with the drawer open beside it. */
+  width: min(1240px, 100%, max(100vw - 490px, 720px));
+  margin-inline: auto;
+  padding: 0 12px 6px;
+  grid-template-columns: repeat(40, 1fr);
+  grid-template-rows: 74px repeat(4, minmax(0, 1fr));
+  transition: transform 0.25s cubic-bezier(0.2, 0.8, 0.3, 1);
+}
+
+/* ---- The edges, between you and them ---- */
+.sheet-edge {
+  align-self: end;
+  justify-self: center;
+  min-height: 46px;
+  min-width: 170px;
+  padding: 3px 16px 6px;
+  background: var(--hole);
+  border-bottom: 5px solid var(--line);
+  color: var(--text-dim);
+  font-size: var(--fs-label);
+  line-height: 1.2;
+  text-align: center;
+}
+
+.sheet-edge > span,
+.sheet-edge b {
+  display: block;
+}
+
+.sheet-edge b {
+  color: var(--text);
+  font-size: var(--fs-body);
+  font-weight: 700;
+}
+
+.sheet-edge abbr {
+  font-weight: 500;
+  text-decoration: none;
+}
+
+.sheet-edge.risk {
+  border-bottom-color: var(--blue);
+}
+
+.sheet-edge.top {
+  border-bottom-color: var(--sun);
+}
+
+.sheet-edge:hover {
+  background: var(--maroon);
+}
+
+.edge-left { grid-area: 1 / 1 / 2 / 14; }
+.edge-middle { grid-area: 1 / 14 / 2 / 28; }
+.edge-right { grid-area: 1 / 28 / 2 / 41; }
+
+/* ---- The spots: a man, and his name on a slip at his feet ---- */
+.spot {
+  min-width: 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  color: var(--ink);
+}
+
+.spot-name {
+  max-width: 100%;
+  padding: 2px 10px 4px;
+  overflow: hidden;
+  background: var(--paper);
+  clip-path: polygon(1% 6%, 100% 0, 99% 100%, 0 95%);
+  font-size: var(--fs-body);
+  font-weight: 700;
+  line-height: 1.15;
+  white-space: nowrap;
+}
+
+.spot-name svg {
+  width: 12px;
+  height: 15px;
+  margin-right: 5px;
+  fill: var(--maroon);
+  vertical-align: -2px;
+}
+
+.spot.empty .spot-name {
+  background: none;
+  color: var(--paper);
+  font-weight: 600;
+}
+
+.spot.wrong .spot-name {
+  background: var(--hole);
+  color: var(--sun);
+}
+
+.spot:hover .spot-name,
+.spot[aria-expanded='true'] .spot-name {
+  background: var(--sun);
+  color: var(--ink);
+}
+
+.spot-srl { grid-area: 2 / 1 / 3 / 9; }
+.spot-pl { grid-area: 2 / 9 / 3 / 17; }
+.spot-hk { grid-area: 2 / 17 / 3 / 25; }
+.spot-pr { grid-area: 2 / 25 / 3 / 33; }
+.spot-srr { grid-area: 2 / 33 / 3 / 41; }
+.spot-fe { grid-area: 3 / 7 / 4 / 15; }
+.spot-lk { grid-area: 3 / 17 / 4 / 25; }
+.spot-hb { grid-area: 3 / 27 / 4 / 35; }
+.spot-wl { grid-area: 4 / 1 / 5 / 9; }
+.spot-cl { grid-area: 4 / 9 / 5 / 17; }
+.spot-fb { grid-area: 4 / 17 / 5 / 25; }
+.spot-cr { grid-area: 4 / 25 / 5 / 33; }
+.spot-wr { grid-area: 4 / 33 / 5 / 41; }
+.spot-int1 { grid-area: 5 / 1 / 6 / 6; }
+.spot-int2 { grid-area: 5 / 6 / 6 / 11; }
+.spot-int3 { grid-area: 5 / 11 / 6 / 16; }
+.spot-int4 { grid-area: 5 / 16 / 6 / 21; }
+.spot-int5 { grid-area: 5 / 21 / 6 / 26; }
+.spot-int6 { grid-area: 5 / 26 / 6 / 31; }
+.spot-res20 { grid-area: 5 / 31 / 6 / 36; }
+.spot-res21 { grid-area: 5 / 36 / 6 / 41; }
+
+@media (max-width: 1500px) {
+  .spot-name {
+    padding-inline: 6px;
+  }
+
+  .spot-name.long {
+    padding-inline: 5px;
+    font-size: var(--fs-label);
+    letter-spacing: -0.03em;
+  }
+}
+
+/* ---- Along the bottom ---- */
+.sheet-dock {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 24px;
+  padding: 14px 28px 20px 24px;
+}
+
+.sheet-caption {
+  margin: 0;
+  font-size: var(--fs-heading);
+  line-height: 1.25;
+}
+
+.sheet-controls {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 12px;
+}
+
+.sheet-go {
+  min-width: 13.5em;
+}
+
+/* ---- The drawer ---- */
+.sheet-drawer {
+  position: absolute;
+  inset: 12px 10px 12px auto;
+  z-index: 3;
+  width: 460px;
+}
+
+.sheet-tabs .btn:not(.pic) {
+  flex: 1;
+  padding-inline: 6px;
+}
+
+.pick-here {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  padding-right: 4px;
+}
+
+.pick-here strong {
+  flex: 1 0 100%;
+  font-size: var(--fs-heading);
+}
+
+.pick-here .btn {
+  flex: 1;
+  padding-inline: 10px;
+}
+
+.sheet-warnings {
+  color: var(--warn);
+}
+
+.sheet-brief {
+  display: grid;
+  gap: 16px;
+}
+
+.sheet-brief .big {
+  font-size: var(--fs-heading);
+  font-weight: 750;
+}
+
+.sheet-hard {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+  padding-right: 4px;
+}
+
+@media (min-width: 701px) {
+  .sheet-open .sheet-dock {
+    flex-direction: column;
+    align-items: stretch;
+    padding-right: 494px;
+  }
+
+  .sheet-open .sheet-controls > .sheet-go {
+    flex: 1;
+  }
+}
+
+@media (max-width: 1100px) {
+  .sheet-dock {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .sheet-go {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .spot-name {
+    padding-inline: 6px;
+    font-size: var(--fs-label);
+  }
+}
+
+/* Any window that's narrow and has the height for six rows. */
+@media (max-width: 559px), (max-width: 700px) and (min-height: 561px) {
+  .sheet-top {
+    gap: 11px;
+    padding: 9px 14px 9px 10px;
+  }
+
+  .sheet-top .btn {
+    padding-inline: 10px;
+    font-size: var(--fs-sub);
+  }
+
+  .sheet-title h1 {
+    font-size: 1.375rem;
+  }
+
+  .sheet-setting small {
+    display: block;
+  }
+
+  .sheet-title p {
+    margin: 0;
+    line-height: 1.2;
+    white-space: normal;
+    font-size: var(--fs-label);
+  }
+
+  /* What the night means is in the Box too. The ground and the rain have to be here. */
+  .sheet-title .stage {
+    display: none;
+  }
+
+  .sheet-field {
+    width: 100%;
+    padding: 0 3px 4px;
+    grid-template-columns: repeat(12, 1fr);
+    grid-template-rows: 60px repeat(6, minmax(0, 1fr));
+  }
+
+  .sheet-edge {
+    justify-self: stretch;
+    min-width: 0;
+    margin-inline: 2px;
+    padding-inline: 2px;
+  }
+
+  .sheet-edge b {
+    font-size: var(--fs-label);
+    letter-spacing: -0.02em;
+    white-space: nowrap;
+  }
+
+  .edge-left { grid-area: 1 / 1 / 2 / 5; }
+  .edge-middle { grid-area: 1 / 5 / 2 / 9; }
+  .edge-right { grid-area: 1 / 9 / 2 / 13; }
+
+  .spot-name {
+    padding: 1px 4px 2px;
+    letter-spacing: -0.03em;
+  }
+
+  .spot-pl { grid-area: 2 / 1 / 3 / 5; }
+  .spot-hk { grid-area: 2 / 5 / 3 / 9; }
+  .spot-pr { grid-area: 2 / 9 / 3 / 13; }
+  .spot-srl { grid-area: 3 / 1 / 4 / 5; }
+  .spot-lk { grid-area: 3 / 5 / 4 / 9; }
+  .spot-srr { grid-area: 3 / 9 / 4 / 13; }
+  .spot-cl { grid-area: 4 / 1 / 5 / 4; }
+  .spot-fe { grid-area: 4 / 4 / 5 / 7; }
+  .spot-hb { grid-area: 4 / 7 / 5 / 10; }
+  .spot-cr { grid-area: 4 / 10 / 5 / 13; }
+  .spot-wl { grid-area: 5 / 1 / 6 / 5; }
+  .spot-fb { grid-area: 5 / 5 / 6 / 9; }
+  .spot-wr { grid-area: 5 / 9 / 6 / 13; }
+  .spot-int1 { grid-area: 6 / 1 / 7 / 4; }
+  .spot-int2 { grid-area: 6 / 4 / 7 / 7; }
+  .spot-int3 { grid-area: 6 / 7 / 7 / 10; }
+  .spot-int4 { grid-area: 6 / 10 / 7 / 13; }
+  .spot-int5 { grid-area: 7 / 1 / 8 / 4; }
+  .spot-int6 { grid-area: 7 / 4 / 8 / 7; }
+  .spot-res20 { grid-area: 7 / 7 / 8 / 10; }
+  .spot-res21 { grid-area: 7 / 10 / 8 / 13; }
+
+  .sheet-dock {
+    gap: 9px;
+    padding: 9px 14px 14px 10px;
+  }
+
+  /* Always two lines deep, so the team doesn't shuffle about when he's got more to say. */
+  .sheet-caption {
+    display: grid;
+    align-items: center;
+    height: 2.6em;
+    overflow: hidden;
+    font-size: var(--fs-sub);
+  }
+
+  .sheet-controls {
+    gap: 9px;
+  }
+
+  .sheet-controls .btn {
+    padding-inline: 9px;
+    font-size: var(--fs-sub);
+    line-height: 1.1;
+  }
+
+  .sheet-controls .sheet-straight {
+    flex: 0 1 7em;
+  }
+
+  .sheet-drawer {
+    inset: auto 0 0;
+    width: auto;
+    height: 64dvh;
+  }
+}
+
+/* The smallest phones need the room for names. */
+@media (max-width: 700px) and (max-height: 620px) {
+  .sheet-drawer {
+    height: 74dvh;
+  }
+}
+
+/* A phone on its side, or a squat window. */
+@media (max-height: 560px) and (min-width: 560px) {
+  .sheet-field {
+    grid-template-rows: 48px repeat(4, minmax(0, 1fr));
+  }
+
+  .sheet-top {
+    padding-block: 4px;
+  }
+
+  .sheet-title {
+    display: flex;
+    align-items: baseline;
+    gap: 14px;
+  }
+
+  .sheet-title h1 {
+    font-size: 1.25rem;
+    white-space: nowrap;
+  }
+
+  .sheet-dock {
+    flex-direction: row;
+    padding-block: 5px 9px;
+  }
+
+  .sheet-dock .btn {
+    min-height: 44px;
+    padding-inline: 10px;
+    font-size: var(--fs-sub);
+    line-height: 1.1;
+  }
+
+  .sheet-go {
+    min-width: 0;
+  }
+
+  .sheet-caption {
+    flex: 1;
+    min-width: 0;
+    font-size: var(--fs-label);
+    line-height: 1.2;
+  }
+
+  .spot-name,
+  .spot-name.long {
+    padding: 0 3px 1px;
+    font-size: var(--fs-label);
+    letter-spacing: -0.04em;
+  }
+
+  .sheet-drawer {
+    inset: 0 0 0 auto;
+    width: min(440px, 56vw);
+    height: auto;
+  }
+
+  .sheet-open .sheet-dock {
+    padding-right: calc(min(440px, 56vw) + 12px);
+  }
+
+  .sheet-open .sheet-caption,
+  .sheet-open .sheet-straight {
+    display: none;
+  }
+}
+
+@media (max-width: 360px) {
+  .sheet-edge b,
+  .spot-name {
+    font-size: 0.8125rem;
+    letter-spacing: -0.04em;
+  }
+
+  .sheet-count {
+    position: absolute;
+    clip-path: inset(50%);
+  }
+
+  .spot-name,
+  .spot-name.long {
+    padding-inline: 2px;
+  }
+}
+
+@media (max-width: 640px) and (max-height: 560px) {
+  .sheet-count {
+    position: absolute;
+    clip-path: inset(50%);
+  }
+
+  .sheet-controls .sheet-straight {
+    width: 6.6em;
+  }
+
+  .spot-name,
+  .spot-name.long {
+    padding-inline: 1px;
+    font-size: 0.8125rem;
+  }
+}

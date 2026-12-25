@@ -1,0 +1,269 @@
+/* Either side of a match. A picture with a line of words under it; the window never scrolls, only the drawer does. */
+.scene {
+  height: 100vh;
+  height: 100dvh;
+  display: grid;
+  grid-template: auto minmax(0, 1fr) auto / auto minmax(0, 1fr) auto;
+  grid-template-areas:
+    'top top drawer'
+    'side view drawer'
+    'band band band';
+  overflow: hidden;
+}
+
+.scene [hidden] {
+  display: none;
+}
+
+.scene-top {
+  grid-area: top;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 28px;
+  padding: 16px 24px 14px;
+}
+
+.scene-top h1 {
+  font-size: clamp(1.875rem, 3.1vw, 2.75rem);
+}
+
+.scene-title {
+  min-width: 0;
+}
+
+.scene-top p {
+  margin: 4px 0 0;
+  color: var(--text-dim);
+}
+
+.scene-side {
+  grid-area: side;
+  align-self: center;
+}
+
+.scene-view {
+  grid-area: view;
+  position: relative;
+  min-width: 0;
+  min-height: 0;
+}
+
+.scene-band {
+  grid-area: band;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px 20px;
+  padding: 16px 28px 22px 24px;
+}
+
+.scene-caption {
+  flex: 1 0 100%;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 18px;
+  font-size: var(--fs-heading);
+  line-height: 1.3;
+}
+
+.scene-caption p {
+  max-width: 96ch;
+  margin: 0;
+}
+
+.scene-tabs,
+.scene-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+}
+
+/* ---- The box ---- */
+.scene-drawer {
+  grid-area: drawer;
+  width: 460px;
+  margin: 12px 10px 0 0;
+}
+
+.scene-wide .scene-drawer {
+  grid-area: auto;
+  position: absolute;
+  inset: 12px 12px auto;
+  z-index: 3;
+  width: auto;
+  height: calc(100% - 100px);
+}
+
+@media (min-width: 1001px) and (min-height: 481px) {
+  .scene-wide .scene-caption {
+    visibility: hidden;
+  }
+}
+
+@media (max-width: 1180px) {
+  .scene-drawer {
+    width: 400px;
+  }
+}
+
+/* No room for it at the side: up from the bottom instead. */
+@media (max-width: 1000px) {
+  .scene {
+    grid-template: auto minmax(0, 1fr) auto auto / minmax(0, 1fr);
+    grid-template-areas: 'top' 'view' 'side' 'band';
+  }
+
+  .scene-side {
+    align-self: auto;
+  }
+
+  .scene-drawer,
+  .scene-wide .scene-drawer {
+    grid-area: auto;
+    position: absolute;
+    inset: auto 0 0;
+    z-index: 3;
+    width: auto;
+    height: 74%;
+    margin: 0;
+  }
+
+  .scene-wide .scene-drawer {
+    height: 100%;
+  }
+
+  /* It's up over these, so they're out of the way of the keyboard too. */
+  .scene:is(.scene-open, .scene-wide) :is(.scene-band, .scene-side) {
+    visibility: hidden;
+  }
+
+  .scene-wide .scene-top {
+    visibility: hidden;
+  }
+}
+
+@media (max-width: 700px) {
+  .scene-top {
+    gap: 6px 14px;
+    padding: 12px 14px 10px;
+  }
+
+  .scene-top h1 {
+    font-size: 1.625rem;
+  }
+
+  .scene-top p {
+    margin-top: 2px;
+    font-size: var(--fs-sub);
+    line-height: 1.3;
+  }
+
+  .scene-band {
+    gap: 10px;
+    padding: 12px 16px 14px 12px;
+  }
+
+  .scene-caption {
+    font-size: var(--fs-body);
+  }
+
+  .scene-tabs,
+  .scene-actions {
+    flex: 1 0 100%;
+    gap: 9px;
+  }
+
+  .scene-tabs .btn {
+    flex: 1 0 auto;
+    padding-inline: 5px;
+    font-size: var(--fs-label);
+  }
+
+  .scene-actions .btn {
+    flex: 1 1 auto;
+    padding-inline: 12px;
+  }
+}
+
+/* A phone on its side has no height to spare. */
+@media (max-height: 480px) {
+  .scene {
+    grid-template: auto minmax(0, 1fr) auto / minmax(0, 1fr) auto;
+    grid-template-areas: 'top side' 'view side' 'band band';
+  }
+
+  .scene-top {
+    padding: 6px 14px 5px;
+  }
+
+  .scene-top h1 {
+    font-size: 1.25rem;
+  }
+
+  .scene-band {
+    flex-wrap: nowrap;
+    gap: 9px;
+    padding: 6px 14px 9px 12px;
+  }
+
+  .scene-caption {
+    display: none;
+  }
+
+  .scene-tabs,
+  .scene-actions {
+    flex: 0 1 auto;
+    flex-wrap: nowrap;
+    gap: 8px;
+  }
+
+  .scene-band .btn {
+    min-height: 44px;
+    padding-inline: 9px;
+    font-size: var(--fs-sub);
+  }
+
+  .scene-drawer,
+  .scene-wide .scene-drawer {
+    grid-area: auto;
+    position: absolute;
+    inset: 0;
+    z-index: 3;
+    width: auto;
+    height: 100%;
+    margin: 0;
+  }
+}
+
+@media (max-width: 360px) {
+  .scene-actions .btn {
+    font-size: var(--fs-body);
+  }
+}
+
+/* The smallest phones, held sideways. */
+@media (max-height: 480px) and (max-width: 640px) {
+  .scene-band .btn {
+    padding-inline: 6px;
+    font-size: 0.8125rem;
+  }
+
+  .scene-tabs {
+    flex: none;
+    gap: 7px;
+  }
+
+  .scene-actions {
+    flex: 0 1 auto;
+    min-width: 0;
+  }
+
+  .scene-actions .btn {
+    min-width: 0;
+    line-height: 1.1;
+  }
+}

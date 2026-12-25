@@ -1,0 +1,120 @@
+.result-words {
+  min-width: 0;
+}
+
+/* The gold runs right up behind the words, so they're set in ink. It takes a moment to get there. */
+.scene.ours .scene-top {
+  color: var(--ink);
+  --text: var(--ink);
+  --text-dim: var(--ink);
+  --accent: var(--maroon);
+  --blue-text: var(--navy);
+  --line: var(--ink);
+  --tint: transparent;
+  --focus-ring: var(--ink);
+  animation: said 0.2s 0.45s backwards;
+}
+
+.scene.ours .scene-top .btn {
+  --plate: var(--maroon);
+  color: var(--paper);
+}
+
+@keyframes said {
+  from { opacity: 0; }
+}
+
+.scene-top .result-score {
+  color: var(--text);
+  font-size: var(--fs-heading);
+  font-weight: 850;
+}
+
+.scene-top .result-score.big {
+  font-size: 3rem;
+}
+
+.result-facts {
+  display: grid;
+  gap: 1px;
+  max-width: 34ch;
+  font-size: var(--fs-sub);
+  line-height: 1.35;
+  text-align: right;
+}
+
+.result-facts strong {
+  font-size: var(--fs-heading);
+  font-weight: 850;
+}
+
+.result .scene-top .series-scoreboard {
+  flex: none;
+  width: 380px;
+}
+
+/* A slip of gold: you've earned something. */
+.scene-caption .result-feat {
+  margin: 0;
+  padding: 3px 14px 5px;
+  background: var(--sun);
+  clip-path: polygon(1% 8%, 100% 0, 98.5% 100%, 0 94%);
+  color: var(--ink);
+  font-size: var(--fs-body);
+  font-weight: 750;
+}
+
+.result-moment b {
+  font-weight: 850;
+  color: var(--accent);
+}
+
+.result-moment.nsw b {
+  color: var(--blue-text);
+}
+
+@media (max-width: 1000px) {
+  .result .scene-top {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .result .scene-top .series-scoreboard {
+    width: auto;
+  }
+
+  .result-facts {
+    max-width: none;
+    text-align: left;
+  }
+
+  .result .scene-top .series-line {
+    display: none;
+  }
+}
+
+@media (max-height: 480px) {
+  .result .scene-top {
+    flex-direction: row;
+    align-items: center;
+  }
+
+  .result .scene-top .result-score {
+    font-size: var(--fs-body);
+  }
+
+  .result-flavour,
+  .result-facts span {
+    display: none;
+  }
+
+  .result .scene-top .series-scoreboard {
+    width: 300px;
+  }
+}
+
+@media (max-width: 700px) and (max-height: 700px) {
+  .result-flavour {
+    display: none;
+  }
+}

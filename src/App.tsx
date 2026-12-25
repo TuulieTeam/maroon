@@ -3,7 +3,7 @@ import type { BluesTeamSheet } from './data/bluesVariants'
 import type { Position } from './data/types'
 import { originLabel, simulateMatch } from './engine'
 import type { GamePlan, MatchResult, MatchSetup, SelectedTeam } from './engine'
-import { loadPlan, playFixture, savePlan } from './match/fixture'
+import { loadPlan, savePlan } from './match/fixture'
 import type { CoachLog, Fixture } from './match/fixture'
 import { readCount } from './match/reads'
 import { scoutingLine } from './match/scouting'
@@ -48,15 +48,13 @@ import { LiveMatchScreen } from './ui/screens/LiveMatchScreen'
 import { ResultScreen } from './ui/screens/ResultScreen'
 import { TitleScreen } from './ui/screens/TitleScreen'
 import { ScenarioBrowser } from './ui/components/ScenarioBrowser'
-import { Wordmark } from './ui/components/Wordmark'
+import { Page } from './ui/components/Page'
 import { SeriesHubScreen } from './ui/screens/SeriesHubScreen'
 import { DailySelectionScreen } from './ui/screens/DailySelectionScreen'
 import { DailyResultScreen } from './ui/screens/DailyResultScreen'
 import { OffseasonScreen } from './ui/screens/OffseasonScreen'
 import { GauntletResultScreen } from './ui/screens/GauntletResultScreen'
 import { ScenarioResultScreen } from './ui/screens/ScenarioResultScreen'
-import { Highlights } from './ui/components/Highlights'
-import { SlidingDoors } from './ui/components/SlidingDoors'
 import { STAKES_SHORT } from './ui/seriesStakes'
 
 type Phase =
@@ -98,6 +96,7 @@ function lineupIds(team: SelectedTeam): Record<Position, string> {
   }
   return map
 }
+
 
 export default function App() {
   // The dynasty owns the calendar: it adopts the live series as year one on first run, resolves the
@@ -184,16 +183,8 @@ export default function App() {
     setFixture({ ...match, plan })
     setPhase(live)
   }
-  const played = useMemo(() => (coachLog && fixture ? playFixture(fixture, coachLog.calls) : null), [coachLog, fixture])
-  // Once more with the tries, then what might have been.
-  const doors =
-    played && coachLog && fixture ? (
-      <>
-        <Highlights result={played} venue={fixture.setup.series?.venue} wet={fixture.setup.wet} />
-        <SlidingDoors fixture={fixture} log={coachLog} />
-      </>
-    ) : null
-  const preGame = match ? { plan, onPlan: choosePlan, scouting: scoutingLine(match.setup), wet: match.setup.wet } : null
+  const coached = fixture && coachLog ? { fixture, log: coachLog } : null
+  const preGame = match ? { plan, onPlan: choosePlan, scouting: scoutingLine(match.setup), theirs: match.setup.nsw.defence ?? 'HOLD', wet: match.setup.wet } : null
 
   const [gauntletResult, setGauntletResult] = useState<MatchResult | null>(null)
 
@@ -610,8 +601,11 @@ export default function App() {
     return shieldStreak(seasons)
   }, [careerSummary, state])
 
+  // What it's doing outside, for the two pages you read. Every other screen knows its own ground.
+  const wet = isWet(gameSeed(state.rootSeed, state.currentGame), currentContext.venue.id)
+
   if (phase === 'offseason' && offseasonReport) {
-    return <OffseasonScreen report={offseasonReport} board={boardOutcome} book={book} onContinue={handleBeginYear} />
+    return <OffseasonScreen venue={currentContext.venue} wet={wet} report={offseasonReport} board={boardOutcome} book={book} onContinue={handleBeginYear} />
   }
 
   if (phase === 'gauntlet-select' && gauntlet) {
@@ -635,8 +629,8 @@ export default function App() {
       <PreGameScreen
         result={gauntletResult}
         gameLabel="Best of three"
-        venueName={gauntlet.venue.stadium}
-        stakesLabel={`⚡ ${gauntlet.twist.label}${duel.theirs ? ` · ${duel.rival ?? 'your mate'} finished ${duel.theirs.score.qld}–${duel.theirs.score.nsw}` : ''}`}
+        venue={gauntlet.venue}
+        stakesLabel={`${gauntlet.twist.label}${duel.theirs ? `. ${duel.rival ?? 'your mate'} finished ${duel.theirs.score.qld}–${duel.theirs.score.nsw}` : ''}`}
         {...preGame}
         onKickOff={() => kickOff('gauntlet-live')}
       />
@@ -650,7 +644,7 @@ export default function App() {
         fixture={fixture}
         gameLabel="Best of three"
         venueName={gauntlet.venue.stadium}
-        stakesLabel={`⚡ ${gauntlet.twist.label}`}
+        stakesLabel={`${gauntlet.twist.label}`}
         onComplete={(final, log) => {
           setGauntletResult(final)
           setCoachLog(log)
@@ -661,11 +655,11 @@ export default function App() {
     )
   }
 
-  if (phase === 'gauntlet-result' && gauntlet && gauntletResult && myGo) {
+  if (phase === 'gauntlet-result' && gauntlet && gauntletResult && myGo && coached) {
     return (
       <GauntletResultScreen
         result={gauntletResult}
-        doors={doors}
+        {...coached}
         challenge={gauntlet}
         duel={duel}
         mine={myGo}
@@ -693,8 +687,8 @@ export default function App() {
       <PreGameScreen
         result={scenarioResult}
         gameLabel="This Day in Origin"
-        venueName={scenarioChallenge(activeScenario).venue.stadium}
-        stakesLabel={`🎯 ${activeScenario.winLabel}`}
+        venue={scenarioChallenge(activeScenario).venue}
+        stakesLabel={`${activeScenario.winLabel}`}
         {...preGame}
         onKickOff={() => kickOff('scenario-live')}
       />
@@ -708,17 +702,17 @@ export default function App() {
         fixture={fixture}
         gameLabel="This Day in Origin"
         venueName={scenarioChallenge(activeScenario).venue.stadium}
-        stakesLabel={`🎯 ${activeScenario.winLabel}`}
+        stakesLabel={`${activeScenario.winLabel}`}
         onComplete={handleScenarioComplete}
       />
     )
   }
 
-  if (phase === 'scenario-result' && activeScenario && scenarioResult && scenarioOutcome) {
+  if (phase === 'scenario-result' && activeScenario && scenarioResult && scenarioOutcome && coached) {
     return (
       <ScenarioResultScreen
         result={scenarioResult}
-        doors={doors}
+        {...coached}
         def={activeScenario}
         passed={scenarioOutcome.passed}
         detail={scenarioOutcome.detail}
@@ -748,8 +742,8 @@ export default function App() {
       <PreGameScreen
         result={dailyResult}
         gameLabel="The Daily Origin"
-        venueName={daily.challenge.venue.stadium}
-        stakesLabel={`⚡ ${daily.challenge.twist.label} · one attempt`}
+        venue={daily.challenge.venue}
+        stakesLabel={`${daily.challenge.twist.label}, one attempt`}
         {...preGame}
         onKickOff={() => kickOff('daily-live')}
       />
@@ -763,17 +757,17 @@ export default function App() {
         fixture={fixture}
         gameLabel="The Daily Origin"
         venueName={daily.challenge.venue.stadium}
-        stakesLabel={`⚡ ${daily.challenge.twist.label}`}
+        stakesLabel={`${daily.challenge.twist.label}`}
         onComplete={handleDailyComplete}
       />
     )
   }
 
-  if (phase === 'daily-result' && dailyResult && daily.todayRecord) {
+  if (phase === 'daily-result' && dailyResult && daily.todayRecord && coached) {
     return (
       <DailyResultScreen
         result={dailyResult}
-        doors={doors}
+        {...coached}
         record={daily.todayRecord}
         summary={daily.summary}
         featMints={recentMints}
@@ -824,13 +818,9 @@ export default function App() {
 
   if (phase === 'scenarios') {
     return (
-      <div className="app-shell hub-screen">
-        <button type="button" className="btn-ghost hub-menu" onClick={() => setPhase('title')}>
-          Menu
-        </button>
-        <Wordmark sub="This Day in Origin" />
+      <Page venue={currentContext.venue} wet={wet} back={() => setPhase('title')}>
         <ScenarioBrowser ledger={scenarios.ledger} onPlay={openScenario} />
-      </div>
+      </Page>
     )
   }
 
@@ -838,7 +828,7 @@ export default function App() {
     return (
       <SelectionScreen
         gameLabel={originLabel(state.currentGame)}
-        venueName={currentContext.venue.stadium}
+        venue={currentContext.venue}
         stakesLabel={STAKES_SHORT[currentContext.stakes]}
         seriesState={state}
         difficulty={state.difficulty ?? 'origin'}
@@ -862,7 +852,7 @@ export default function App() {
       <PreGameScreen
         result={result}
         gameLabel={originLabel(playingGame)}
-        venueName={currentContext.venue.stadium}
+        venue={currentContext.venue}
         stakesLabel={STAKES_SHORT[currentContext.stakes]}
         backPage={prePage}
         moments={moments}
@@ -885,11 +875,11 @@ export default function App() {
     )
   }
 
-  if (phase === 'result' && result) {
+  if (phase === 'result' && result && coached) {
     return (
       <ResultScreen
         result={result}
-        doors={doors}
+        {...coached}
         gameLabel={originLabel(playingGame)}
         seriesState={state}
         featMints={recentMints}
@@ -906,6 +896,7 @@ export default function App() {
     <SeriesHubScreen
       state={state}
       currentContext={currentContext}
+      wet={wet}
       careerSummary={careerSummary}
       seriesMvp={state.status === 'complete' && potms.length > 0 ? pickSeriesMvp(potms) : null}
       onMenu={() => setPhase('title')}

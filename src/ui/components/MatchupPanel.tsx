@@ -21,9 +21,9 @@ const EDGE_LABEL: Record<Channel, string> = {
 }
 
 const EDGE_OWNERS: Record<Channel, string> = {
-  LEFT: 'Left centre · left wing · left 2nd-row · five-eighth',
-  MIDDLE: 'Lock · props · hooker',
-  RIGHT: 'Right centre · right wing · right 2nd-row · halfback',
+  LEFT: 'Left centre, left wing, left second row, five-eighth',
+  MIDDLE: 'Lock, props, hooker',
+  RIGHT: 'Right centre, right wing, right second row, halfback',
 }
 
 /** Prompt to fill an incomplete edge, matching the channel’s plain-English name. */

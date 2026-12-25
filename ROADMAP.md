@@ -340,6 +340,25 @@ Recent feature work:
   - **Wet nights** (`match/weather.ts`, `WET` in `coaching.ts`) — rain on the pitch and in the speakers, mud that builds
     through the match, and a real reason to change your game plan.
 
+- **Full house** (2026-12-24):
+  - **One stadium behind everything** (`src/ui/ground/**`) — the match fills the window, every seat has somebody in it,
+    and the title, kick-off, a try and the shield are camera moves.
+  - **Name the side on the grass** (`ui/components/TeamSheet.tsx`) — a jersey laid out for each man, one to twenty-one.
+    Tap it, tap a name, and he runs on. Picking all 21 and a kicker by hand went from 43 taps to 23, and from hundreds
+    of screens of scrolling on a phone to less than one.
+  - **Either side of the match, on the grass** (`ui/components/Scene.tsx`) — your plan is chalked out in front of the men
+    who have to do it, the man of the match is chaired off, highlights replay on the ground, and The Eight is eight
+    plinths waiting for their shields. Reading everything across a whole series takes about a tenth of the scrolling on a
+    desktop and under half on a phone.
+  - Still long pages: the off-season, and This Day in Origin from the title screen.
+  - The 3D ground was turned down the same day and is gone. Naming the side and the pages either side of a match stayed.
+
+- **Cut paper** (2026-12-25):
+  - **One look for the whole game** (`src/ui/paper/**`, `design/flat-field/CONTRACT.md`) — the whole field, flat, from
+    above, printed like a mid-century poster. The score is mown into the grass and cane toads count the tackles.
+  - **Every other screen redrawn to match** — the title, the team sheet, the build-up, results, series page, off-season,
+    Daily, duels and This Day in Origin. Your greats stand in bronze on the letters of the title.
+
 ## Deferred backlog
 
 Paused 2026-06-16 — no committed dates. Roughly highest-leverage first.

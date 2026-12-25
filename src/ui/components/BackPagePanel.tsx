@@ -11,7 +11,7 @@ export function BackPagePanel({ page, settled = false }: { page: BackPage; settl
       <div className="back-page-masthead">
         <span>{page.paper}</span>
         {!settled && (
-          <span className={`back-page-stance ${page.stance}`}>{page.stance === 'backs' ? 'BACKS THE CALL' : 'SAVAGES THE CALL'}</span>
+          <span className={`back-page-stance ${page.stance}`}>{page.stance === 'backs' ? 'Backs the call' : 'Savages the call'}</span>
         )}
       </div>
       <h2 className="back-page-headline">{page.headline}</h2>
@@ -30,7 +30,7 @@ export function PressConferencePanel({ exchanges, coachSurname = 'Slater' }: { e
         <div key={i} className="press-exchange">
           <p className="press-q">“{e.question}”</p>
           <p className="press-a">
-            <strong>{coachSurname.toUpperCase()}:</strong> “{e.answer}”
+            <strong>{coachSurname}:</strong> “{e.answer}”
           </p>
         </div>
       ))}

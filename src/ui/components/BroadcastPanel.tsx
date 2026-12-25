@@ -8,9 +8,9 @@ interface BroadcastPanelProps {
 
 // "From the Desk" for the pre-game slot so it doesn't echo the screen's own "THE BUILD-UP" title.
 const SLOT_TITLE: Record<SegmentSlot, string> = {
-  preGame: 'From the Desk',
-  halfTime: 'Half-Time',
-  postGame: 'Full-Time Wrap',
+  preGame: 'From the desk',
+  halfTime: 'Half time',
+  postGame: 'Full-time wrap',
 }
 
 function roleClass(role: string): string {
